@@ -48,6 +48,7 @@ function emptyForm() {
         contactFormSync: false,
         contactFormTag: '',
         crmSettings: emptyCrmSettings(),
+        customObjectSettings: {},
     };
 }
 
@@ -68,7 +69,7 @@ function emptyCrmSettings() {
 }
 
 // Client-side tabs of the detail page; every card stays in this component, so saving is unchanged.
-const TABS = ['general', 'contacts', 'ecommerce', 'tracking', 'forms', 'sync'];
+const TABS = ['general', 'contacts', 'ecommerce', 'customObjects', 'tracking', 'forms', 'sync'];
 
 Shopware.Component.register('mvx-active-campaign-connection-detail', {
     template,
@@ -413,6 +414,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                     contactFormSync: !!connection.contactFormSync,
                     contactFormTag: connection.contactFormTag || '',
                     crmSettings: { ...emptyCrmSettings(), ...(connection.crmSettings || {}) },
+                    customObjectSettings: connection.customObjectSettings && !Array.isArray(connection.customObjectSettings) ? { ...connection.customObjectSettings } : {},
                 };
                 this.loadFormSubmissions();
 

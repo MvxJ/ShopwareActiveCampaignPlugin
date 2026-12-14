@@ -1,0 +1,58 @@
+{% block mvx_active_campaign_custom_object_card %}
+<sw-card
+    class="mvx-active-campaign-custom-object-card"
+    :title="$tc('mvx-active-campaign.customObjects.card')"
+    :is-loading="isLoading"
+    position-identifier="mvx-active-campaign-custom-object-card"
+>
+    <p>{{ $tc('mvx-active-campaign.customObjects.text') }}</p>
+
+    <sw-alert
+        v-if="notice"
+        :variant="notice.variant"
+        class="mvx-active-campaign-custom-object-card__notice"
+    >
+        {{ $tc(`mvx-active-campaign.customObjects.availability.${notice.key}`) }}
+        <a
+            v-if="notice.key === 'unavailable'"
+            href="https://www.activecampaign.com/pricing"
+            target="_blank"
+            rel="noopener"
+        >{{ $tc('mvx-active-campaign.customObjects.plans') }}</a>
+    </sw-alert>
+
+    <sw-alert
+        v-if="!status.moduleOn"
+        variant="info"
+    >
+        {{ $tc('mvx-active-campaign.customObjects.moduleOff') }}
+    </sw-alert>
+
+    <div
+        v-for="type in status.types"
+        :key="type.key"
+        class="mvx-active-campaign-custom-object-card__type"
+    >
+        <sw-switch-field
+            :value="isEnabled(type.key)"
+            :label="$tc(`mvx-active-campaign.customObjects.types.${type.key}`)"
+            :help-text="$tc('mvx-active-campaign.customObjects.typeHelp', 0, { slug: type.slug })"
+            :disabled="disabled"
+            bordered
+            @update:value="setEnabled(type.key, $event)"
+        />
+        <p class="mvx-active-campaign-custom-object-card__status">
+            {{ $tc('mvx-active-campaign.customObjects.schema') }}: {{ statusText(type) }}
+        </p>
+    </div>
+
+    <p>{{ $tc('mvx-active-campaign.customObjects.saveHint') }}</p>
+
+    <sw-button
+        :disabled="disabled || isLoading || status.availability === 'unavailable' || !status.moduleOn"
+        @click="onProvision"
+    >
+        {{ $tc('mvx-active-campaign.customObjects.provision') }}
+    </sw-button>
+</sw-card>
+{% endblock %}

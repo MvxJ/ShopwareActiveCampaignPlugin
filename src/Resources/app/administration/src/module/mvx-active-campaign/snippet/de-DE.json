@@ -20,7 +20,8 @@
                 "contact": "Kontakte",
                 "order": "Bestellungen",
                 "product": "Produkte",
-                "all": "Alles synchronisieren"
+                "all": "Alles synchronisieren",
+                "custom-object": "Custom Objects (Merkzettel, Bewertungen)"
             }
         },
         "modules": {
@@ -262,7 +263,8 @@
                     "ecommerce": "E-Commerce und CRM",
                     "tracking": "Tracking und Webhooks",
                     "forms": "Formulare und Ereignisse",
-                    "sync": "Synchronisation"
+                    "sync": "Synchronisation",
+                    "customObjects": "Custom Objects"
                 },
                 "personalData": {
                     "title": "An ActiveCampaign gesendete personenbezogene Daten",
@@ -594,7 +596,8 @@
             "ecom_order": "E-Commerce-Bestellungen",
             "product": "Produkte",
             "account": "CRM-Accounts",
-            "deal": "Deals"
+            "deal": "Deals",
+            "custom_object": "Custom-Object-Datensätze"
         },
         "dashboard": {
             "refresh": "Aktualisieren",
@@ -694,7 +697,9 @@
                 "customer": "Kunde",
                 "newsletter_recipient": "Newsletter-Empfänger",
                 "order": "Bestellung",
-                "product": "Produkt"
+                "product": "Produkt",
+                "customer_wishlist_product": "Merkzettel-Eintrag",
+                "product_review": "Produktbewertung"
             }
         },
         "log": {
@@ -918,6 +923,32 @@
                 "logEntries": "Protokolleinträge",
                 "erasures": "Löschungen"
             }
+        },
+        "customObjects": {
+            "card": "Custom Objects",
+            "text": "Überträgt Merkzettel-Einträge und Produktbewertungen registrierter Kunden als Custom-Object-Datensätze an ActiveCampaign, verknüpft mit dem Kontakt. Das Plugin legt die Schemas an und ergänzt nur Felder; es löscht nie Schemas oder Datensätze, die Sie angelegt haben.",
+            "availability": {
+                "unavailable": "Der ActiveCampaign-Tarif dieses Kontos enthält keine über die API geschriebenen Custom Objects (Enterprise-Tarif). Es wird nichts gesendet und es entstehen keine Fehler in der Warteschlange; testen Sie die Verbindung nach einem Upgrade erneut.",
+                "unknown": "Ob der Tarif Custom Objects enthält, ist noch nicht bekannt. Testen Sie die Verbindung, um es zu prüfen."
+            },
+            "plans": "Tarife vergleichen",
+            "moduleOff": "Aktivieren Sie das Modul „Custom Objects“ im Tab Allgemein, um Datensätze zu senden.",
+            "types": {
+                "wishlist_item": "Merkzettel-Einträge",
+                "product_review": "Produktbewertungen"
+            },
+            "typeHelp": "ActiveCampaign-Schema „{slug}“. Bestehende Datensätze werden gesendet, sobald das Schema bereit ist.",
+            "schema": "Schema",
+            "schemaStatus": {
+                "notCreated": "noch nicht angelegt",
+                "ready": "bereit (Version {version})",
+                "pending": "wird angelegt",
+                "error": "Fehler: {error}",
+                "unavailable": "im Tarif nicht verfügbar"
+            },
+            "saveHint": "Speichern Sie die Verbindung nach dem Ändern eines Schalters; die Schemas werden dann im Hintergrund angelegt.",
+            "provision": "Schemas anlegen oder aktualisieren",
+            "provisioned": "Die Schemas wurden geprüft."
         }
     },
     "sw-privileges": {

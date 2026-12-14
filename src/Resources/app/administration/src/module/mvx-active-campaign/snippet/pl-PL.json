@@ -20,7 +20,8 @@
                 "contact": "Kontakty",
                 "order": "Zamówienia",
                 "product": "Produkty",
-                "all": "Synchronizuj wszystko"
+                "all": "Synchronizuj wszystko",
+                "custom-object": "Obiekty niestandardowe (listy życzeń, opinie)"
             }
         },
         "modules": {
@@ -262,7 +263,8 @@
                     "ecommerce": "E-commerce i CRM",
                     "tracking": "Śledzenie i webhooki",
                     "forms": "Formularze i zdarzenia",
-                    "sync": "Synchronizacja"
+                    "sync": "Synchronizacja",
+                    "customObjects": "Obiekty niestandardowe"
                 },
                 "personalData": {
                     "title": "Dane osobowe wysyłane do ActiveCampaign",
@@ -594,7 +596,8 @@
             "ecom_order": "Zamówienia e-commerce",
             "product": "Produkty",
             "account": "Konta CRM",
-            "deal": "Szanse sprzedaży"
+            "deal": "Szanse sprzedaży",
+            "custom_object": "Rekordy obiektów niestandardowych"
         },
         "dashboard": {
             "refresh": "Odśwież",
@@ -694,7 +697,9 @@
                 "customer": "Klient",
                 "newsletter_recipient": "Odbiorca newslettera",
                 "order": "Zamówienie",
-                "product": "Produkt"
+                "product": "Produkt",
+                "customer_wishlist_product": "Pozycja listy życzeń",
+                "product_review": "Opinia o produkcie"
             }
         },
         "log": {
@@ -918,6 +923,32 @@
                 "logEntries": "Wpisy dziennika",
                 "erasures": "Usunięcia"
             }
+        },
+        "customObjects": {
+            "card": "Obiekty niestandardowe",
+            "text": "Wysyła pozycje list życzeń i opinie o produktach zarejestrowanych klientów do ActiveCampaign jako rekordy obiektów niestandardowych powiązane z kontaktem. Wtyczka tworzy schematy i tylko dodaje pola; nigdy nie usuwa schematów ani rekordów utworzonych przez Ciebie.",
+            "availability": {
+                "unavailable": "Plan ActiveCampaign tego konta nie obejmuje obiektów niestandardowych zapisywanych przez API (plan Enterprise). Nic nie jest wysyłane i w kolejce nie powstają błędy; po zmianie planu ponownie przetestuj połączenie.",
+                "unknown": "Nie wiadomo jeszcze, czy plan obejmuje obiekty niestandardowe. Przetestuj połączenie, aby to sprawdzić."
+            },
+            "plans": "Porównaj plany",
+            "moduleOff": "Włącz moduł „Obiekty niestandardowe” w zakładce Ogólne, aby wysyłać rekordy.",
+            "types": {
+                "wishlist_item": "Pozycje list życzeń",
+                "product_review": "Opinie o produktach"
+            },
+            "typeHelp": "Schemat ActiveCampaign „{slug}”. Istniejące rekordy zostaną wysłane, gdy schemat będzie gotowy.",
+            "schema": "Schemat",
+            "schemaStatus": {
+                "notCreated": "jeszcze nie utworzony",
+                "ready": "gotowy (wersja {version})",
+                "pending": "w trakcie tworzenia",
+                "error": "błąd: {error}",
+                "unavailable": "niedostępny w planie"
+            },
+            "saveHint": "Po zmianie przełącznika zapisz połączenie; schematy zostaną utworzone w tle.",
+            "provision": "Utwórz lub zaktualizuj schematy",
+            "provisioned": "Schematy zostały sprawdzone."
         }
     },
     "sw-privileges": {

@@ -14,7 +14,7 @@ Shopware.Component.register('mvx-active-campaign-overview', {
             loadFailed: false,
             version: null,
             modules: [],
-            reindexTypes: ['contact', 'order', 'product'],
+            reindexTypes: ['contact', 'order', 'product', 'custom-object'],
             reindexing: null,
         };
     },

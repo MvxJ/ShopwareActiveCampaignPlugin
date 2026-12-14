@@ -6,7 +6,7 @@ export const STATUSES = ['synced', 'pending', 'failed', 'skipped'];
 // Higher is worse: one failed remote type makes the whole record "failed".
 const SEVERITY = { synced: 0, skipped: 1, pending: 2, failed: 3 };
 
-export const REMOTE_TYPES = ['contact', 'ecom_customer', 'ecom_order', 'product', 'account', 'deal'];
+export const REMOTE_TYPES = ['contact', 'ecom_customer', 'ecom_order', 'product', 'account', 'deal', 'custom_object'];
 
 export function worstStatus(states) {
     let worst = null;

@@ -80,7 +80,7 @@ Shopware.Component.register('mvx-active-campaign-sync-records', {
         },
 
         entityOptions() {
-            return ['customer', 'newsletter_recipient', 'order', 'product'].map((value) => ({ value, label: this.$tc(`mvx-active-campaign.records.entities.${value}`) }));
+            return ['customer', 'newsletter_recipient', 'order', 'product', 'customer_wishlist_product', 'product_review'].map((value) => ({ value, label: this.$tc(`mvx-active-campaign.records.entities.${value}`) }));
         },
     },
 

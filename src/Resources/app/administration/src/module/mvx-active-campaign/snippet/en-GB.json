@@ -20,7 +20,8 @@
                 "contact": "Contacts",
                 "order": "Orders",
                 "product": "Products",
-                "all": "Synchronise all"
+                "all": "Synchronise all",
+                "custom-object": "Custom objects (wishlists, reviews)"
             }
         },
         "modules": {
@@ -262,7 +263,8 @@
                     "ecommerce": "E-commerce and CRM",
                     "tracking": "Tracking and webhooks",
                     "forms": "Forms and events",
-                    "sync": "Sync"
+                    "sync": "Sync",
+                    "customObjects": "Custom objects"
                 },
                 "personalData": {
                     "title": "Personal data sent to ActiveCampaign",
@@ -594,7 +596,8 @@
             "ecom_order": "E-commerce orders",
             "product": "Products",
             "account": "CRM accounts",
-            "deal": "Deals"
+            "deal": "Deals",
+            "custom_object": "Custom object records"
         },
         "dashboard": {
             "refresh": "Refresh",
@@ -694,7 +697,9 @@
                 "customer": "Customer",
                 "newsletter_recipient": "Newsletter recipient",
                 "order": "Order",
-                "product": "Product"
+                "product": "Product",
+                "customer_wishlist_product": "Wishlist item",
+                "product_review": "Product review"
             }
         },
         "log": {
@@ -918,6 +923,32 @@
                 "logEntries": "Log entries",
                 "erasures": "Erasures"
             }
+        },
+        "customObjects": {
+            "card": "Custom objects",
+            "text": "Sends wishlist items and product reviews of registered customers to ActiveCampaign as custom object records, linked to the contact. The plugin creates the schemas and only ever adds fields; it never deletes schemas or records you created.",
+            "availability": {
+                "unavailable": "The ActiveCampaign plan of this account does not include custom objects written through the API (Enterprise plan). Nothing is sent and no errors are queued; test the connection again after an upgrade.",
+                "unknown": "Whether the plan includes custom objects is not known yet. Test the connection to check it."
+            },
+            "plans": "Compare plans",
+            "moduleOff": "Switch on the module \"Custom objects\" in the general tab to send records.",
+            "types": {
+                "wishlist_item": "Wishlist items",
+                "product_review": "Product reviews"
+            },
+            "typeHelp": "ActiveCampaign schema \"{slug}\". Existing records are sent once the schema is ready.",
+            "schema": "Schema",
+            "schemaStatus": {
+                "notCreated": "not created yet",
+                "ready": "ready (version {version})",
+                "pending": "being created",
+                "error": "error: {error}",
+                "unavailable": "not available in the plan"
+            },
+            "saveHint": "Save the connection after changing a switch; the schemas are then created in the background.",
+            "provision": "Create or update schemas",
+            "provisioned": "The schemas were checked."
         }
     },
     "sw-privileges": {

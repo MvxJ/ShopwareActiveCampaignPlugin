@@ -678,6 +678,17 @@
             />
             {% endblock %}
 
+            {% block mvx_active_campaign_connection_detail_custom_objects %}
+            <mvx-active-campaign-custom-object-card
+                v-show="isTab('customObjects')"
+                v-if="!isCreate && !isLoading"
+                :connection-id="connectionId"
+                :settings="form.customObjectSettings"
+                :disabled="!canEdit"
+                @update:settings="form.customObjectSettings = $event"
+            />
+            {% endblock %}
+
             {% block mvx_active_campaign_connection_detail_webhooks %}
             <sw-card
                 v-show="isTab('tracking')"
