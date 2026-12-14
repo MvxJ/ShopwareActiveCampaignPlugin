@@ -111,6 +111,9 @@ final class ConnectionEntity extends Entity
 
     protected ?string $contactFormTag = null;
 
+    /** @var array<string, mixed>|null */
+    protected ?array $crmSettings = null;
+
     protected ?string $tagPrefix = null;
 
     /**
@@ -385,6 +388,16 @@ final class ConnectionEntity extends Entity
     public function getTrackingSetup(): array
     {
         return $this->trackingSetup ?? [];
+    }
+
+    /**
+     * CRM options as stored (read them through Crm\Settings\CrmSettingsProvider).
+     *
+     * @return array<string, mixed>
+     */
+    public function getCrmSettings(): array
+    {
+        return $this->crmSettings ?? [];
     }
 
     /**

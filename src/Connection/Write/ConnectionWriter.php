@@ -102,6 +102,10 @@ final readonly class ConnectionWriter
             'salesChannels' => array_map(static fn (string $salesChannelId): array => ['id' => $salesChannelId], $input->salesChannelIds),
         ];
 
+        if ($input->crmSettings !== null) {
+            // absent in the request: the stored CRM options stay
+            $data['crmSettings'] = $input->crmSettings->toArray();
+        }
         $features = $existing['features'] ?? [];
         $deepDataConnectionId = $existing['deepDataConnectionId'] ?? null;
 

@@ -148,6 +148,7 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(new StringField('webhook_bounce_action', 'webhookBounceAction', 16)),
             self::api(new BoolField('contact_form_sync', 'contactFormSync')),
             self::api(new StringField('contact_form_tag', 'contactFormTag')),
+            self::api(new JsonField('crm_settings', 'crmSettings')),
             self::api((new ManyToManyAssociationField(
                 'salesChannels',
                 SalesChannelDefinition::class,
