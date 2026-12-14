@@ -28,10 +28,11 @@ final readonly class Reindexer
 
     /**
      * @param list<string> $types keys of TYPES; empty means all
+     * @param list<string> $skip  indexer options to skip, e.g. ActiveCampaignContactIndexer::OPTION_ECOM_CUSTOMER
      *
      * @return list<string> names of the indexers started
      */
-    public function reindex(array $types = []): array
+    public function reindex(array $types = [], array $skip = []): array
     {
         $unknown = array_diff($types, array_keys(self::TYPES));
         if ($unknown !== []) {
@@ -40,7 +41,7 @@ final readonly class Reindexer
 
         $names = array_values(array_intersect_key(self::TYPES, array_flip($types === [] ? array_keys(self::TYPES) : $types)));
         foreach ($names as $name) {
-            $this->bus->dispatch(new IterateEntityIndexerMessage($name, null));
+            $this->bus->dispatch(new IterateEntityIndexerMessage($name, null, $skip));
         }
 
         return $names;
