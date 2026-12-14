@@ -22,6 +22,12 @@ class MvxActiveCampaignConnectionService extends ApiService {
             .then((response) => ApiService.handleResponse(response));
     }
 
+    runTrackingSetup(id) {
+        return this.httpClient
+            .post(`_action/${this.getApiBasePath()}/connection/${id}/tracking-setup`, {}, { headers: this.getBasicHeaders() })
+            .then((response) => ApiService.handleResponse(response));
+    }
+
     remove(id, { removeRemoteData = true, force = false } = {}) {
         return this.httpClient
             .delete(`_action/${this.getApiBasePath()}/connection/${id}`, {

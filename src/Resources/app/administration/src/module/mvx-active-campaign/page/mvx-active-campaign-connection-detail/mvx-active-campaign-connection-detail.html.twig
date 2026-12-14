@@ -499,6 +499,75 @@
             </sw-card>
             {% endblock %}
 
+            {% block mvx_active_campaign_connection_detail_tracking %}
+            <sw-card
+                v-if="trackingOn"
+                class="mvx-active-campaign-connection-detail__tracking"
+                :title="$tc('mvx-active-campaign.connection.detail.tracking.card')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-connection-detail-tracking"
+            >
+                <p>{{ $tc('mvx-active-campaign.connection.detail.tracking.text') }}</p>
+
+                <sw-alert
+                    v-for="hint in trackingHints"
+                    :key="hint"
+                    variant="warning"
+                >
+                    {{ $tc(`mvx-active-campaign.connection.detail.tracking.hint.${hint}`) }}
+                </sw-alert>
+
+                <sw-multi-tag-select
+                    :value="form.customTrackingEvents"
+                    :label="$tc('mvx-active-campaign.connection.detail.tracking.customEvents')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.tracking.customEventsHelp')"
+                    :placeholder="$tc('mvx-active-campaign.connection.detail.tracking.customEventsPlaceholder')"
+                    :disabled="!canEdit"
+                    @update:value="form.customTrackingEvents = $event"
+                />
+
+                <template v-if="trackingSetup">
+                    <h4>{{ $tc('mvx-active-campaign.connection.detail.tracking.status') }}</h4>
+                    <ul class="mvx-active-campaign-connection-detail__tracking-status">
+                        <li v-if="trackingSetup.siteTracking">
+                            {{ $tc('mvx-active-campaign.connection.detail.tracking.siteTracking') }}: {{ trackingSetup.siteTracking }}
+                            <template v-if="trackingSetup.accountId"> ({{ trackingSetup.accountId }})</template>
+                        </li>
+                        <li v-if="trackingSetup.eventTracking">
+                            {{ $tc('mvx-active-campaign.connection.detail.tracking.eventTracking') }}: {{ trackingSetup.eventTracking }}
+                        </li>
+                        <li
+                            v-for="domain in trackingSetup.domains || []"
+                            :key="domain.host"
+                        >
+                            {{ domain.host }}: {{ $tc(`mvx-active-campaign.connection.detail.tracking.domainStatus.${domain.status}`) }}
+                        </li>
+                        <li v-if="(trackingSetup.eventNames || []).length">
+                            {{ $tc('mvx-active-campaign.connection.detail.tracking.eventNames') }}:
+                            {{ trackingSetup.eventNames.map((event) => event.name).join(', ') }}
+                        </li>
+                        <li
+                            v-for="error in trackingSetup.errors || []"
+                            :key="error.step"
+                        >
+                            {{ error.step }}: {{ error.message }}
+                        </li>
+                        <li>{{ $tc('mvx-active-campaign.connection.detail.tracking.checkedAt') }}: {{ trackingSetup.checkedAt }}</li>
+                    </ul>
+                </template>
+
+                <p>{{ $tc('mvx-active-campaign.connection.detail.tracking.conversionHint') }}</p>
+
+                <sw-button
+                    v-if="!isCreate"
+                    :disabled="!canEdit || isTrackingSetupRunning"
+                    @click="onRunTrackingSetup"
+                >
+                    {{ $tc('mvx-active-campaign.connection.detail.tracking.runSetup') }}
+                </sw-button>
+            </sw-card>
+            {% endblock %}
+
             {% block mvx_active_campaign_connection_detail_events %}
             <sw-card
                 :title="$tc('mvx-active-campaign.connection.detail.eventsCard')"

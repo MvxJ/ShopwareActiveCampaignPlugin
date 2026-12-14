@@ -40,6 +40,7 @@ function emptyForm() {
         catalogSalesChannelId: null,
         catalogCategoryIds: [],
         catalogOnlyAvailable: false,
+        customTrackingEvents: [],
     };
 }
 
@@ -72,6 +73,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
             connection: null,
             globalModules: {},
             businessEvents: [],
+            isTrackingSetupRunning: false,
             takenSalesChannelIds: [],
             testResult: null,
             isLoading: false,
@@ -94,6 +96,31 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
     },
 
     computed: {
+        trackingOn() {
+            return this.isModuleOn('siteTracking') || this.isModuleOn('eventTracking');
+        },
+
+        trackingSetup() {
+            const setup = this.connection?.trackingSetup;
+
+            return setup && typeof setup === 'object' ? setup : null;
+        },
+
+        trackingHints() {
+            const hints = [];
+            if (this.isModuleOn('eventTracking') && !this.form.trackingAccountId) {
+                hints.push('missingAccountId');
+            }
+            if (this.isModuleOn('eventTracking') && !this.form.eventKey && !this.connection?.eventKeyHint) {
+                hints.push('missingEventKey');
+            }
+            if ((this.trackingSetup?.domains || []).some((domain) => domain.status === 'forbidden')) {
+                hints.push('domainsForbidden');
+            }
+
+            return hints;
+        },
+
         connectionRepository() {
             return this.repositoryFactory.create('activecampaign_connection');
         },
@@ -298,6 +325,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                     catalogSalesChannelId: connection.catalogSalesChannelId || null,
                     catalogCategoryIds: Array.isArray(connection.catalogCategoryIds) ? connection.catalogCategoryIds : [],
                     catalogOnlyAvailable: !!connection.catalogOnlyAvailable,
+                    customTrackingEvents: Array.isArray(connection.customTrackingEvents) ? connection.customTrackingEvents : [],
                 };
             });
         },
@@ -404,6 +432,22 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                 })
                 .finally(() => {
                     this.isImporting = false;
+                });
+        },
+
+        onRunTrackingSetup() {
+            this.isTrackingSetupRunning = true;
+
+            return this.mvxActiveCampaignConnectionService
+                .runTrackingSetup(this.connectionId)
+                .then(() => {
+                    this.createNotificationSuccess({ message: this.$tc('mvx-active-campaign.connection.detail.tracking.setupQueued') });
+                })
+                .catch((error) => {
+                    this.createNotificationError({ message: this.errorMessage(error) });
+                })
+                .finally(() => {
+                    this.isTrackingSetupRunning = false;
                 });
         },
 

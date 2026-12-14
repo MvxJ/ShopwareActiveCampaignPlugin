@@ -108,7 +108,8 @@
                 "eventGroup": {
                     "customer": "Klient",
                     "newsletter": "Newsletter",
-                    "order": "Zamówienie"
+                    "order": "Zamówienie",
+                    "tracking": "Śledzenie (wymaga zgody odwiedzającego na cookies)"
                 },
                 "contactsCard": "Kontakty i newsletter",
                 "doubleOptInHelp": "Shopware przechowuje dowód zgody: odbiorcy newslettera trafiają na listy dopiero po potwierdzeniu zapisu (lub przy zapisie bezpośrednim). Double opt-in wysyłany przez ActiveCampaign jest planowany.",
@@ -171,6 +172,32 @@
                     "counts": "Produkty: {synced} zsynchronizowane, {pending} oczekujące, {failed} z błędem, {skipped} pominięte.",
                     "syncButton": "Synchronizuj katalog",
                     "syncStarted": "Synchronizacja katalogu została rozpoczęta."
+                },
+                "tracking": {
+                    "card": "Śledzenie witryny i zdarzeń",
+                    "text": "Śledzenie zaczyna się dopiero po zaakceptowaniu przez odwiedzającego grupy cookies „ActiveCampaign”. Zdarzenia zalogowanych klientów i gości są wysyłane po stronie serwera; anonimowi odwiedzający nie są śledzeni. Poszczególne zdarzenia włączysz poniżej w karcie „Zdarzenia”.",
+                    "customEvents": "Własne zdarzenia",
+                    "customEventsHelp": "Nazwy, które sklep może śledzić przez window.MvxActiveCampaign.track(nazwa) lub atrybut data-mvx-active-campaign-event: a-z, 0-9 i _, maks. 32 znaki, maks. 20 zdarzeń.",
+                    "customEventsPlaceholder": "np. size_guide_opened",
+                    "status": "Konfiguracja w ActiveCampaign",
+                    "siteTracking": "Śledzenie witryny",
+                    "eventTracking": "Śledzenie zdarzeń",
+                    "eventNames": "Nazwy zdarzeń",
+                    "checkedAt": "Ostatnie sprawdzenie",
+                    "runSetup": "Uruchom konfigurację śledzenia",
+                    "setupQueued": "Konfiguracja śledzenia została zaplanowana; odśwież stronę za minutę, aby zobaczyć wynik.",
+                    "conversionHint": "Konwersje: ActiveCampaign nie ma API dla wyzwalacza konwersji. Utwórz konwersję w ActiveCampaign (Ustawienia > Konwersje) i jednorazowo dodaj wyzwalacz „Zdarzenie order_placed jest śledzone”; zobacz README.",
+                    "hint": {
+                        "missingAccountId": "Wpisz identyfikator konta śledzenia (actid) z Ustawienia > Śledzenie w ActiveCampaign; bez niego żadne zdarzenie nie zostanie wysłane.",
+                        "missingEventKey": "Wpisz klucz zdarzeń z Ustawienia > Śledzenie > Śledzenie zdarzeń; bez niego żadne zdarzenie nie zostanie wysłane.",
+                        "domainsForbidden": "ActiveCampaign odmówił dodania domen sklepu do białej listy (plan lub uprawnienia). Dodaj je w Ustawienia > Śledzenie > Biała lista."
+                    },
+                    "domainStatus": {
+                        "listed": "na białej liście",
+                        "added": "dodana",
+                        "forbidden": "odrzucona przez ActiveCampaign",
+                        "failed": "błąd"
+                    }
                 }
             },
             "delete": {
@@ -216,7 +243,15 @@
             "order_placed": "Złożenie zamówienia",
             "order_state_changed": "Zmiana statusu zamówienia",
             "order_payment_state_changed": "Zmiana statusu płatności (np. opłacone, zwrot)",
-            "order_delivery_state_changed": "Zmiana statusu dostawy (np. wysłane, zwrot)"
+            "order_delivery_state_changed": "Zmiana statusu dostawy (np. wysłane, zwrot)",
+            "product_viewed": "Wyświetlenie produktu",
+            "category_viewed": "Wyświetlenie kategorii",
+            "search": "Wyszukiwanie",
+            "added_to_cart": "Dodanie do koszyka",
+            "wishlist_added": "Dodanie do listy życzeń",
+            "review_submitted": "Dodanie opinii",
+            "checkout_started": "Rozpoczęcie zamówienia",
+            "customer_logged_in": "Logowanie klienta"
         },
         "contactReport": {
             "title": "Import kontaktów",

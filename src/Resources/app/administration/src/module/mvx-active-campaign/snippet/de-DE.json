@@ -108,7 +108,8 @@
                 "eventGroup": {
                     "customer": "Kunde",
                     "newsletter": "Newsletter",
-                    "order": "Bestellung"
+                    "order": "Bestellung",
+                    "tracking": "Tracking (erfordert die Cookie-Zustimmung des Besuchers)"
                 },
                 "contactsCard": "Kontakte und Newsletter",
                 "doubleOptInHelp": "Shopware behält den Nachweis der Einwilligung: Newsletter-Empfänger werden erst nach der Bestätigung (oder bei direkter Anmeldung) in Listen eingetragen. Double-Opt-in durch ActiveCampaign ist geplant.",
@@ -171,6 +172,32 @@
                     "counts": "Produkte: {synced} synchronisiert, {pending} ausstehend, {failed} fehlgeschlagen, {skipped} übersprungen.",
                     "syncButton": "Katalog synchronisieren",
                     "syncStarted": "Die Synchronisation des Katalogs wurde gestartet."
+                },
+                "tracking": {
+                    "card": "Site- und Event-Tracking",
+                    "text": "Das Tracking beginnt erst, wenn der Besucher die Cookie-Gruppe „ActiveCampaign“ akzeptiert hat. Ereignisse angemeldeter Kunden und Gäste werden serverseitig gesendet; anonyme Besucher werden nicht getrackt. Die einzelnen Ereignisse schalten Sie unten in der Karte „Ereignisse“ ein.",
+                    "customEvents": "Eigene Ereignisse",
+                    "customEventsHelp": "Namen, die die Storefront mit window.MvxActiveCampaign.track(name) oder dem Attribut data-mvx-active-campaign-event tracken darf: a-z, 0-9 und _, höchstens 32 Zeichen, höchstens 20 Ereignisse.",
+                    "customEventsPlaceholder": "z. B. size_guide_opened",
+                    "status": "Einrichtung in ActiveCampaign",
+                    "siteTracking": "Site-Tracking",
+                    "eventTracking": "Event-Tracking",
+                    "eventNames": "Ereignisnamen",
+                    "checkedAt": "Letzte Prüfung",
+                    "runSetup": "Tracking-Einrichtung ausführen",
+                    "setupQueued": "Die Tracking-Einrichtung wurde eingeplant; laden Sie die Seite in einer Minute neu, um das Ergebnis zu sehen.",
+                    "conversionHint": "Konversionen: ActiveCampaign bietet keine API für den Konversions-Auslöser. Legen Sie in ActiveCampaign eine Konversion an (Einstellungen > Konversionen) und fügen Sie einmalig den Auslöser „Ereignis order_placed wird getrackt“ hinzu; siehe README.",
+                    "hint": {
+                        "missingAccountId": "Geben Sie die Tracking-Konto-ID (actid) aus Einstellungen > Tracking in ActiveCampaign ein; ohne sie wird kein Ereignis gesendet.",
+                        "missingEventKey": "Geben Sie den Event-Schlüssel aus Einstellungen > Tracking > Event-Tracking ein; ohne ihn wird kein Ereignis gesendet.",
+                        "domainsForbidden": "ActiveCampaign hat die Freigabe der Shop-Domains abgelehnt (Tarif oder Berechtigung). Fügen Sie sie unter Einstellungen > Tracking > Whitelist hinzu."
+                    },
+                    "domainStatus": {
+                        "listed": "freigegeben",
+                        "added": "hinzugefügt",
+                        "forbidden": "von ActiveCampaign abgelehnt",
+                        "failed": "fehlgeschlagen"
+                    }
                 }
             },
             "delete": {
@@ -216,7 +243,15 @@
             "order_placed": "Bestellung aufgegeben",
             "order_state_changed": "Bestellstatus geändert",
             "order_payment_state_changed": "Zahlungsstatus geändert (z. B. bezahlt, erstattet)",
-            "order_delivery_state_changed": "Lieferstatus geändert (z. B. versandt, retourniert)"
+            "order_delivery_state_changed": "Lieferstatus geändert (z. B. versandt, retourniert)",
+            "product_viewed": "Produkt angesehen",
+            "category_viewed": "Kategorie angesehen",
+            "search": "Suche",
+            "added_to_cart": "In den Warenkorb gelegt",
+            "wishlist_added": "Zum Merkzettel hinzugefügt",
+            "review_submitted": "Bewertung abgegeben",
+            "checkout_started": "Checkout begonnen",
+            "customer_logged_in": "Kunde angemeldet"
         },
         "contactReport": {
             "title": "Kontaktimport",

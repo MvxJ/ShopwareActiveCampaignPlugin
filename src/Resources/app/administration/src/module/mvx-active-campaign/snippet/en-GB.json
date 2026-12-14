@@ -108,7 +108,8 @@
                 "eventGroup": {
                     "customer": "Customer",
                     "newsletter": "Newsletter",
-                    "order": "Order"
+                    "order": "Order",
+                    "tracking": "Tracking (needs the visitor's cookie consent)"
                 },
                 "contactsCard": "Contacts and newsletter",
                 "doubleOptInHelp": "Shopware keeps the proof of consent: newsletter recipients are added to lists only after they confirmed the subscription (or were subscribed directly). Double opt-in sent by ActiveCampaign is planned.",
@@ -171,6 +172,32 @@
                     "counts": "Products: {synced} synced, {pending} pending, {failed} failed, {skipped} skipped.",
                     "syncButton": "Synchronise catalog",
                     "syncStarted": "The catalog synchronisation has started."
+                },
+                "tracking": {
+                    "card": "Site and event tracking",
+                    "text": "Tracking starts only after the visitor accepted the cookie group \"ActiveCampaign\". Events of logged-in customers and guests are sent server side; anonymous visitors are not tracked. Switch the single events on in the \"Events\" card below.",
+                    "customEvents": "Custom events",
+                    "customEventsHelp": "Names that the storefront may track with window.MvxActiveCampaign.track(name) or the attribute data-mvx-active-campaign-event: a-z, 0-9 and _, at most 32 characters, at most 20 events.",
+                    "customEventsPlaceholder": "e.g. size_guide_opened",
+                    "status": "Setup in ActiveCampaign",
+                    "siteTracking": "Site tracking",
+                    "eventTracking": "Event tracking",
+                    "eventNames": "Event names",
+                    "checkedAt": "Last check",
+                    "runSetup": "Run tracking setup",
+                    "setupQueued": "The tracking setup was queued; reload the page in a minute to see the result.",
+                    "conversionHint": "Conversions: ActiveCampaign has no API for the conversion trigger. Create a conversion in ActiveCampaign (Settings > Conversions) and add the trigger \"Event order_placed is tracked\" once; see the README.",
+                    "hint": {
+                        "missingAccountId": "Enter the tracking account id (actid) from Settings > Tracking in ActiveCampaign; without it no event is sent.",
+                        "missingEventKey": "Enter the event key from Settings > Tracking > Event tracking; without it no event is sent.",
+                        "domainsForbidden": "ActiveCampaign refused to whitelist the shop domains (plan or permission). Add them in Settings > Tracking > Whitelist."
+                    },
+                    "domainStatus": {
+                        "listed": "whitelisted",
+                        "added": "added",
+                        "forbidden": "refused by ActiveCampaign",
+                        "failed": "failed"
+                    }
                 }
             },
             "delete": {
@@ -216,7 +243,15 @@
             "order_placed": "Order placed",
             "order_state_changed": "Order status changed",
             "order_payment_state_changed": "Payment status changed (e.g. paid, refunded)",
-            "order_delivery_state_changed": "Delivery status changed (e.g. shipped, returned)"
+            "order_delivery_state_changed": "Delivery status changed (e.g. shipped, returned)",
+            "product_viewed": "Product viewed",
+            "category_viewed": "Category viewed",
+            "search": "Search",
+            "added_to_cart": "Added to cart",
+            "wishlist_added": "Added to wishlist",
+            "review_submitted": "Review submitted",
+            "checkout_started": "Checkout started",
+            "customer_logged_in": "Customer logged in"
         },
         "contactReport": {
             "title": "Contact import",
