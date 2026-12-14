@@ -1,0 +1,101 @@
+{% block mvx_active_campaign_sync_record_modal %}
+<sw-modal
+    class="mvx-active-campaign-sync-record-modal"
+    :title="$tc('mvx-active-campaign.records.details')"
+    :is-loading="isLoading"
+    variant="large"
+    @modal-close="$emit('close')"
+>
+    <template v-if="record">
+        <dl class="mvx-active-campaign-dashboard__facts">
+            <div>
+                <dt>{{ $tc('mvx-active-campaign.records.record') }}</dt>
+                <dd>
+                    <router-link
+                        v-if="recordRoute"
+                        :to="recordRoute"
+                    >
+                        {{ $tc(`mvx-active-campaign.records.entities.${record.entityName}`) }} {{ record.entityId }}
+                    </router-link>
+                    <span v-else>{{ $tc(`mvx-active-campaign.records.entities.${record.entityName}`) }} {{ record.entityId }}</span>
+                </dd>
+            </div>
+            <div>
+                <dt>{{ $tc('mvx-active-campaign.dashboard.type') }}</dt>
+                <dd>{{ $tc(`mvx-active-campaign.remoteTypes.${record.remoteType}`) }} {{ record.remoteId ? `#${record.remoteId}` : '' }}</dd>
+            </div>
+            <div>
+                <dt>{{ $tc('mvx-active-campaign.sync.status') }}</dt>
+                <dd>
+                    <mvx-ac-status-badge
+                        :status="record.status"
+                        :given-up="givenUp"
+                    />
+                </dd>
+            </div>
+            <div>
+                <dt>{{ $tc('mvx-active-campaign.records.attempts') }}</dt>
+                <dd>{{ record.attempts }}</dd>
+            </div>
+            <div>
+                <dt>{{ $tc('mvx-active-campaign.records.nextAttempt') }}</dt>
+                <dd>{{ formatDate(record.nextAttemptAt) }}</dd>
+            </div>
+            <div>
+                <dt>{{ $tc('mvx-active-campaign.records.syncedAt') }}</dt>
+                <dd>{{ formatDate(record.syncedAt) }}</dd>
+            </div>
+        </dl>
+
+        <sw-alert
+            v-if="record.lastError || record.lastErrorCode"
+            variant="error"
+            :title="record.lastErrorCode || ''"
+        >
+            {{ record.lastError }}
+        </sw-alert>
+
+        <h4>{{ $tc('mvx-active-campaign.records.currentPayload') }}</h4>
+        <p class="mvx-active-campaign-sync-record-modal__hint">{{ $tc('mvx-active-campaign.records.currentPayloadHint') }}</p>
+        <pre
+            v-if="payloadJson"
+            class="mvx-active-campaign-sync-record-modal__json"
+        >{{ payloadJson }}</pre>
+        <sw-alert
+            v-else
+            variant="info"
+        >
+            {{ record.currentPayload.error || $tc('mvx-active-campaign.records.noPayload', 0, { reason: record.currentPayload.skipReason || '–' }) }}
+        </sw-alert>
+
+        <h4>{{ $tc('mvx-active-campaign.records.remoteRefs') }}</h4>
+        <pre class="mvx-active-campaign-sync-record-modal__json">{{ refsJson }}</pre>
+    </template>
+
+    <template #modal-footer>
+        <sw-button
+            size="small"
+            @click="$emit('close')"
+        >
+            {{ $tc('global.default.close') }}
+        </sw-button>
+        <sw-button
+            size="small"
+            :disabled="!canEdit || busy !== null"
+            :is-loading="busy === 'reset'"
+            @click="run('reset')"
+        >
+            {{ $tc('mvx-active-campaign.records.resend') }}
+        </sw-button>
+        <sw-button
+            variant="primary"
+            size="small"
+            :disabled="!canEdit || busy !== null"
+            :is-loading="busy === 'retry'"
+            @click="run('retry')"
+        >
+            {{ $tc('mvx-active-campaign.records.retry') }}
+        </sw-button>
+    </template>
+</sw-modal>
+{% endblock %}

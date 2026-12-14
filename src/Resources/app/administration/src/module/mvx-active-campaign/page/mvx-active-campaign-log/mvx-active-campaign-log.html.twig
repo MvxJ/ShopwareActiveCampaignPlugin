@@ -1,0 +1,127 @@
+{% block mvx_active_campaign_log %}
+<sw-page class="mvx-active-campaign-log">
+    <template #smart-bar-header>
+        <h2>{{ $tc('mvx-active-campaign.log.title') }} <span v-if="!isLoading">({{ total }})</span></h2>
+    </template>
+
+    <template #smart-bar-actions>
+        <sw-button
+            :is-loading="isLoading"
+            @click="load"
+        >
+            {{ $tc('mvx-active-campaign.dashboard.refresh') }}
+        </sw-button>
+    </template>
+
+    <template #content>
+        <sw-card-view>
+            <sw-card
+                :title="$tc('mvx-active-campaign.records.filter')"
+                position-identifier="mvx-active-campaign-log-filter"
+            >
+                <div class="mvx-active-campaign-filter">
+                    <sw-entity-single-select
+                        v-model:value="filter.connectionId"
+                        entity="activecampaign_connection"
+                        :label="$tc('mvx-active-campaign.records.connection')"
+                        @update:value="applyFilter"
+                    />
+                    <sw-single-select
+                        v-model:value="filter.level"
+                        :options="levelOptions"
+                        :label="$tc('mvx-active-campaign.log.level')"
+                        @update:value="applyFilter"
+                    />
+                    <sw-single-select
+                        v-model:value="filter.category"
+                        :options="categoryOptions"
+                        :label="$tc('mvx-active-campaign.log.category')"
+                        @update:value="applyFilter"
+                    />
+                    <sw-text-field
+                        v-model:value="filter.term"
+                        :label="$tc('mvx-active-campaign.log.search')"
+                        @update:value="applyFilter"
+                    />
+                    <sw-datepicker
+                        v-model:value="filter.from"
+                        date-type="datetime"
+                        :label="$tc('mvx-active-campaign.records.from')"
+                        @update:value="applyFilter"
+                    />
+                    <sw-datepicker
+                        v-model:value="filter.to"
+                        date-type="datetime"
+                        :label="$tc('mvx-active-campaign.records.to')"
+                        @update:value="applyFilter"
+                    />
+                </div>
+            </sw-card>
+
+            <sw-card position-identifier="mvx-active-campaign-log-grid">
+                <sw-entity-listing
+                    v-if="items && total > 0"
+                    :items="items"
+                    :repository="repository"
+                    :columns="columns"
+                    :is-loading="isLoading"
+                    :show-selection="false"
+                    :allow-inline-edit="false"
+                    :allow-column-edit="false"
+                    :full-page="false"
+                    :page="page"
+                    :limit="limit"
+                    identifier="mvx-active-campaign-log"
+                    @page-change="onPageChange"
+                >
+                    <template #column-createdAt="{ item }">
+                        {{ formatDate(item.createdAt) }}
+                    </template>
+                    <template #column-level="{ item }">
+                        <sw-label
+                            :variant="levelVariant(item.level)"
+                            appearance="pill"
+                            size="small"
+                        >
+                            {{ $tc(`mvx-active-campaign.log.levels.${item.level}`) }}
+                        </sw-label>
+                    </template>
+                    <template #column-category="{ item }">
+                        {{ $tc(`mvx-active-campaign.log.categories.${item.category}`) }}
+                    </template>
+                    <template #actions="{ item }">
+                        <sw-context-menu-item @click="detail = item">
+                            {{ $tc('mvx-active-campaign.records.details') }}
+                        </sw-context-menu-item>
+                    </template>
+                </sw-entity-listing>
+                <sw-empty-state
+                    v-else-if="!isLoading"
+                    :title="$tc('mvx-active-campaign.log.empty')"
+                    :absolute="false"
+                    icon="regular-file-text"
+                />
+                <sw-loader v-else />
+            </sw-card>
+        </sw-card-view>
+
+        <sw-modal
+            v-if="detail"
+            :title="detail.message"
+            variant="large"
+            @modal-close="detail = null"
+        >
+            <p>{{ formatDate(detail.createdAt) }} · {{ detail.level }} · {{ detail.category }} · {{ detail.code }}</p>
+            <pre class="mvx-active-campaign-sync-record-modal__json">{{ detailJson }}</pre>
+            <template #modal-footer>
+                <sw-button
+                    size="small"
+                    @click="detail = null"
+                >
+                    {{ $tc('global.default.close') }}
+                </sw-button>
+            </template>
+        </sw-modal>
+    </template>
+</sw-page>
+{% endblock %}

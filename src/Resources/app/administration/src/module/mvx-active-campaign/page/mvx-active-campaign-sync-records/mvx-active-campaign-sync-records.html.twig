@@ -1,0 +1,169 @@
+{% block mvx_active_campaign_sync_records %}
+<sw-page class="mvx-active-campaign-sync-records">
+    <template #smart-bar-header>
+        <h2>{{ $tc('mvx-active-campaign.records.title') }} <span v-if="!isLoading">({{ total }})</span></h2>
+    </template>
+
+    <template #smart-bar-actions>
+        <sw-button
+            :disabled="!canEdit || selectedIds.length === 0 || busy !== null"
+            :is-loading="busy === 'reset'"
+            @click="run('reset', selectedIds)"
+        >
+            {{ $tc('mvx-active-campaign.records.resend') }}
+        </sw-button>
+        <sw-button
+            variant="primary"
+            :disabled="!canEdit || selectedIds.length === 0 || busy !== null"
+            :is-loading="busy === 'retry'"
+            @click="run('retry', selectedIds)"
+        >
+            {{ $tc('mvx-active-campaign.records.retry') }}
+        </sw-button>
+    </template>
+
+    <template #content>
+        <sw-card-view>
+            {% block mvx_active_campaign_sync_records_filter %}
+            <sw-card
+                :title="$tc('mvx-active-campaign.records.filter')"
+                position-identifier="mvx-active-campaign-sync-records-filter"
+            >
+                <div class="mvx-active-campaign-filter">
+                    <sw-entity-single-select
+                        v-model:value="filter.connectionId"
+                        entity="activecampaign_connection"
+                        :label="$tc('mvx-active-campaign.records.connection')"
+                        @update:value="applyFilter"
+                    />
+                    <sw-single-select
+                        v-model:value="filter.remoteType"
+                        :options="remoteTypeOptions"
+                        :label="$tc('mvx-active-campaign.dashboard.type')"
+                        @update:value="applyFilter"
+                    />
+                    <sw-single-select
+                        v-model:value="filter.entityName"
+                        :options="entityOptions"
+                        :label="$tc('mvx-active-campaign.records.record')"
+                        @update:value="applyFilter"
+                    />
+                    <sw-single-select
+                        v-model:value="filter.status"
+                        :options="statusOptions"
+                        :label="$tc('mvx-active-campaign.sync.status')"
+                        @update:value="applyFilter"
+                    />
+                    <sw-text-field
+                        v-model:value="filter.errorCode"
+                        :label="$tc('mvx-active-campaign.records.error')"
+                        @update:value="applyFilter"
+                    />
+                    <sw-datepicker
+                        v-model:value="filter.from"
+                        date-type="datetime"
+                        :label="$tc('mvx-active-campaign.records.from')"
+                        @update:value="applyFilter"
+                    />
+                    <sw-datepicker
+                        v-model:value="filter.to"
+                        date-type="datetime"
+                        :label="$tc('mvx-active-campaign.records.to')"
+                        @update:value="applyFilter"
+                    />
+                    <sw-checkbox-field
+                        v-model:value="filter.givenUp"
+                        :label="$tc('mvx-active-campaign.records.givenUpOnly')"
+                        @update:value="applyFilter"
+                    />
+                </div>
+                <sw-button
+                    size="small"
+                    @click="resetFilter"
+                >
+                    {{ $tc('mvx-active-campaign.records.resetFilter') }}
+                </sw-button>
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_sync_records_grid %}
+            <sw-card
+                class="mvx-active-campaign-sync-records__grid"
+                position-identifier="mvx-active-campaign-sync-records-grid"
+            >
+                <sw-entity-listing
+                    v-if="items && total > 0"
+                    :items="items"
+                    :repository="repository"
+                    :columns="columns"
+                    :is-loading="isLoading"
+                    :show-selection="canEdit"
+                    :allow-inline-edit="false"
+                    :allow-column-edit="false"
+                    :full-page="false"
+                    :page="page"
+                    :limit="limit"
+                    identifier="mvx-active-campaign-sync-records"
+                    @page-change="onPageChange"
+                    @selection-change="onSelectionChange"
+                >
+                    <template #column-entityName="{ item }">
+                        <router-link
+                            v-if="recordRoute(item)"
+                            :to="recordRoute(item)"
+                        >
+                            {{ recordLabel(item) }}
+                        </router-link>
+                        <span v-else>{{ recordLabel(item) }}</span>
+                        <div class="mvx-active-campaign-sync-records__entity">{{ $tc(`mvx-active-campaign.records.entities.${item.entityName}`) }}</div>
+                    </template>
+                    <template #column-remoteType="{ item }">
+                        {{ $tc(`mvx-active-campaign.remoteTypes.${item.remoteType}`) }}
+                    </template>
+                    <template #column-status="{ item }">
+                        <mvx-ac-status-badge
+                            :status="item.status"
+                            :given-up="isGivenUp(item)"
+                        />
+                    </template>
+                    <template #column-updatedAt="{ item }">
+                        {{ formatDate(item.updatedAt || item.createdAt) }}
+                    </template>
+                    <template #actions="{ item }">
+                        <sw-context-menu-item @click="detailId = item.id">
+                            {{ $tc('mvx-active-campaign.records.details') }}
+                        </sw-context-menu-item>
+                        <sw-context-menu-item
+                            :disabled="!canEdit"
+                            @click="run('retry', [item.id])"
+                        >
+                            {{ $tc('mvx-active-campaign.records.retry') }}
+                        </sw-context-menu-item>
+                        <sw-context-menu-item
+                            :disabled="!canEdit"
+                            @click="run('reset', [item.id])"
+                        >
+                            {{ $tc('mvx-active-campaign.records.resend') }}
+                        </sw-context-menu-item>
+                    </template>
+                </sw-entity-listing>
+                <sw-empty-state
+                    v-else-if="!isLoading"
+                    :title="$tc('mvx-active-campaign.records.empty')"
+                    :absolute="false"
+                    icon="regular-sync"
+                />
+                <sw-loader v-else />
+            </sw-card>
+            {% endblock %}
+        </sw-card-view>
+
+        <mvx-active-campaign-sync-record-modal
+            v-if="detailId"
+            :sync-state-id="detailId"
+            @close="detailId = null"
+            @changed="load"
+        />
+    </template>
+</sw-page>
+{% endblock %}
