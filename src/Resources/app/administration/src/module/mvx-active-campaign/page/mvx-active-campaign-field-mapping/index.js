@@ -7,7 +7,7 @@ const { Criteria } = Shopware.Data;
 Shopware.Component.register('mvx-active-campaign-field-mapping', {
     template,
 
-    inject: ['repositoryFactory', 'acl', 'mvxActiveCampaignFieldMappingService'],
+    inject: ['repositoryFactory', 'acl', 'mvxActiveCampaignFieldMappingService', 'mvxActiveCampaignCrmService'],
 
     mixins: [Shopware.Mixin.getByName('notification')],
 
@@ -24,6 +24,8 @@ Shopware.Component.register('mvx-active-campaign-field-mapping', {
             mappings: [],
             sources: [],
             fields: [],
+            crmFields: { account: [], deal: [] },
+            targetObject: 'contact',
             fetchedAt: null,
             isLoading: false,
             isWorking: false,
@@ -52,8 +54,33 @@ Shopware.Component.register('mvx-active-campaign-field-mapping', {
             return this.acl.can('mvx_active_campaign_connection.editor');
         },
 
+        isContact() {
+            return this.targetObject === 'contact';
+        },
+
+        // the CRM targets (account, deal) need the CRM module on the connection and in the plan
+        crmAllowed() {
+            return !!this.connection?.moduleToggles?.crm && this.connection?.features?.crm !== 'unavailable';
+        },
+
+        targetOptions() {
+            return ['contact', 'account', 'deal'].map((value) => ({
+                value,
+                label: this.$tc(`mvx-active-campaign.fieldMapping.target.${value}`),
+            }));
+        },
+
+        activeFields() {
+            return this.isContact ? this.fields : this.crmFields[this.targetObject] || [];
+        },
+
+        // order sources are read by deal mappings only
+        activeSources() {
+            return this.targetObject === 'deal' ? this.sources : this.sources.filter((source) => source.group !== 'order');
+        },
+
         fieldsById() {
-            return Object.fromEntries(this.fields.map((field) => [`field:${field.id}`, field]));
+            return Object.fromEntries(this.activeFields.map((field) => [`field:${field.id}`, field]));
         },
 
         sourcesByPath() {
@@ -73,7 +100,7 @@ Shopware.Component.register('mvx-active-campaign-field-mapping', {
                     target: field ? fieldLabel(field) : mapping.targetFieldLabel || mapping.targetField,
                     missingField: !field && mapping.targetField.startsWith('field:'),
                     transformations: (mapping.transformations || []).map((item) => item.type).join(' → '),
-                    canSyncOptions: !!field && OPTION_TYPES.includes(field.type) && (source?.options || []).length > 0,
+                    canSyncOptions: this.isContact && !!field && OPTION_TYPES.includes(field.type) && (source?.options || []).length > 0,
                 };
             });
         },
@@ -111,7 +138,7 @@ Shopware.Component.register('mvx-active-campaign-field-mapping', {
         loadMappings() {
             const criteria = new Criteria(1, 500);
             criteria.addFilter(Criteria.equals('connectionId', this.connectionId));
-            criteria.addFilter(Criteria.equals('targetObject', 'contact'));
+            criteria.addFilter(Criteria.equals('targetObject', this.targetObject));
             criteria.addSorting(Criteria.sort('position', 'ASC'));
 
             return this.mappingRepository.search(criteria).then((result) => {
@@ -129,6 +156,24 @@ Shopware.Component.register('mvx-active-campaign-field-mapping', {
             return this.mvxActiveCampaignFieldMappingService.getFields(this.connectionId).then((result) => {
                 this.fields = result.fields;
                 this.fetchedAt = result.fetchedAt;
+            });
+        },
+
+        applyCrmFields(data) {
+            const fields = (items) => (items || []).map((item) => ({ id: item.id, title: item.name, type: item.status || 'text', perstag: '' }));
+            this.crmFields = { account: fields(data.accountFields), deal: fields(data.dealFields) };
+        },
+
+        loadCrmFields() {
+            return this.mvxActiveCampaignCrmService.metadata(this.connectionId).then((data) => this.applyCrmFields(data));
+        },
+
+        onTargetChange(target) {
+            this.targetObject = target || 'contact';
+            this.isLoading = true;
+
+            return Promise.all([this.loadMappings(), this.isContact ? Promise.resolve() : this.loadCrmFields()]).finally(() => {
+                this.isLoading = false;
             });
         },
 
@@ -154,6 +199,17 @@ Shopware.Component.register('mvx-active-campaign-field-mapping', {
         },
 
         onRefreshFields() {
+            if (!this.isContact) {
+                return this.run(
+                    () => this.mvxActiveCampaignCrmService.refresh(this.connectionId),
+                    () => this.$tc('mvx-active-campaign.fieldMapping.refreshed'),
+                ).then((result) => {
+                    if (result) {
+                        this.applyCrmFields(result);
+                    }
+                });
+            }
+
             return this.run(
                 () => this.mvxActiveCampaignFieldMappingService.refreshFields(this.connectionId),
                 () => this.$tc('mvx-active-campaign.fieldMapping.refreshed'),
@@ -191,7 +247,7 @@ Shopware.Component.register('mvx-active-campaign-field-mapping', {
         onAdd() {
             const mapping = this.mappingRepository.create();
             mapping.connectionId = this.connectionId;
-            mapping.targetObject = 'contact';
+            mapping.targetObject = this.targetObject;
             mapping.direction = 'out';
             mapping.active = true;
             mapping.sourceType = 'field';

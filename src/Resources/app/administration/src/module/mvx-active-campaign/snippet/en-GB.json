@@ -82,7 +82,8 @@
                 },
                 "feature": {
                     "deepData": "DeepData",
-                    "customObjects": "Custom objects"
+                    "customObjects": "Custom objects",
+                    "crm": "CRM"
                 },
                 "credentialsUnreadable": "The stored API key cannot be decrypted (the encryption key of the shop changed). Enter the API key again and save.",
                 "salesChannelsCard": "Sales channels",
@@ -391,7 +392,8 @@
                 "billingAddress": "Billing address",
                 "shippingAddress": "Shipping address",
                 "aggregate": "Order statistics",
-                "context": "Shop"
+                "context": "Shop",
+                "order": "Order"
             },
             "type": {
                 "text": "Text",
@@ -432,7 +434,14 @@
                 "both": "Both directions"
             },
             "directionLabel": "Direction",
-            "directionHelp": "Webhooks write values back into customers only for writable customer fields (first and last name, title, birthday, customer custom fields) and reversible transformations (trim, yes/no, value map, date format)."
+            "directionHelp": "Webhooks write values back into customers only for writable customer fields (first and last name, title, birthday, customer custom fields) and reversible transformations (trim, yes/no, value map, date format).",
+            "targetObject": "ActiveCampaign object",
+            "target": {
+                "contact": "Contact",
+                "account": "Account (company)",
+                "deal": "Deal (order)"
+            },
+            "crmHelp": "Account and deal mappings write custom fields of the object (outbound only). Deal mappings may also read order values. Standard fields are set by the CRM sync."
         },
         "tags": {
             "title": "Tags: {name}",
@@ -506,6 +515,50 @@
             },
             "hint": "Data from ActiveCampaign webhooks and an hourly pull, not live. Only customers (also guests) are matched, not anonymous visitors.",
             "scoreHint": "Score values are read from ActiveCampaign a few seconds after each login (at most every 6 hours), not live. Only customers (also guests) are matched."
+        },
+        "crm": {
+            "card": "CRM: deals, accounts, tasks",
+            "text": "Orders become deals in the pipeline below; the company of a B2B customer becomes an account. The stage rules decide the stage when the order's states change. Deals are not deleted when an order or this connection is deleted.",
+            "noPipelines": "No pipelines cached yet. Create the pipeline \"Shopware Orders\" or refresh.",
+            "createPipeline": "Create pipeline \"Shopware Orders\"",
+            "pipelineCreated": "Pipeline \"Shopware Orders\" and its stage rules are ready. Save the connection to keep further changes.",
+            "refresh": "Refresh from ActiveCampaign",
+            "pipeline": "Pipeline",
+            "defaultStage": "Stage of new deals",
+            "rules": "Stage rules",
+            "rulesHint": "The first rule whose state matches the order wins. A deal is only moved when the matched stage changes, so manual moves in ActiveCampaign stay until the order reaches another rule.",
+            "ruleMachine": "State of",
+            "ruleState": "State",
+            "ruleStage": "Stage",
+            "ruleStatus": "Status",
+            "addRule": "Add rule",
+            "removeRule": "Remove",
+            "deals": "Deals",
+            "dealScope": "Orders that become deals",
+            "minAmount": "Minimum net amount (default currency)",
+            "owner": "Deal owner",
+            "task": "Follow-up task",
+            "taskHint": "Orders at or above the net amount (default currency) get one task for the assignee.",
+            "taskThreshold": "Task from net amount",
+            "taskDueDays": "Due in days",
+            "taskAssignee": "Assignee (default: deal owner)",
+            "taskType": "Task type (default: the first one)",
+            "accounts": "Accounts for companies",
+            "accountsHelp": "The company (customer company or billing address company, VAT id) becomes one ActiveCampaign account per company; customers are linked as contacts.",
+            "machine": {
+                "order": "Order",
+                "payment": "Payment",
+                "delivery": "Delivery"
+            },
+            "status": {
+                "keep": "Keep",
+                "won": "Won",
+                "lost": "Lost"
+            },
+            "scope": {
+                "b2b": "B2B orders (company set)",
+                "all": "All orders"
+            }
         }
     },
     "sw-privileges": {

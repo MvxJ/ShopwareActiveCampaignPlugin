@@ -597,6 +597,15 @@
             </sw-card>
             {% endblock %}
 
+            {% block mvx_active_campaign_connection_detail_crm %}
+            <mvx-active-campaign-crm-card
+                v-if="!isCreate && isModuleOn('crm') && !isLoading"
+                :connection-id="connectionId"
+                :settings="form.crmSettings"
+                :disabled="!canEdit"
+            />
+            {% endblock %}
+
             {% block mvx_active_campaign_connection_detail_webhooks %}
             <sw-card
                 v-if="webhooksOn"

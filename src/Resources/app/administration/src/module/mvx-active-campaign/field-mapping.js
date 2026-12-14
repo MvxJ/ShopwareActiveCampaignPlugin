@@ -40,5 +40,10 @@ export function sourceLabel(source, tc) {
 }
 
 export function fieldLabel(field) {
-    return field ? `${field.title} (%${field.perstag}%, ${field.type})` : '';
+    if (!field) {
+        return '';
+    }
+
+    // custom fields of deals and accounts have no personalization tag
+    return field.perstag ? `${field.title} (%${field.perstag}%, ${field.type})` : `${field.title} (${field.type})`;
 }

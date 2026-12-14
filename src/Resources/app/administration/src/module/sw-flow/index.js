@@ -51,6 +51,14 @@ function describe(type, config, translator) {
         return line('event', config.eventName) + (config.eventData ? line('eventData', config.eventData) : '') + consent();
     case 'update_field':
         return line('field', config.fieldLabel || config.field) + line('value', config.value ?? '');
+    case 'create_deal':
+        return line('pipeline', config.pipelineName || config.pipelineId || t('defaultPipeline'))
+            + (config.stageId ? line('stage', config.stageName || config.stageId) : '');
+    case 'add_note':
+        return line('note', config.text || '');
+    case 'create_task':
+        return line('task', config.title || '') + line('dueDays', config.dueDays ?? 2)
+            + (config.assigneeId ? line('assignee', config.assigneeName || config.assigneeId) : '');
     default:
         return '';
     }

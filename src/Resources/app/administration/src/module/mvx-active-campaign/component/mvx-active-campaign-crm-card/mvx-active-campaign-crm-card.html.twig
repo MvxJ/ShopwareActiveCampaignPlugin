@@ -1,0 +1,190 @@
+{% block mvx_active_campaign_crm_card %}
+<sw-card
+    class="mvx-active-campaign-crm-card"
+    :title="$tc('mvx-active-campaign.crm.card')"
+    :is-loading="isLoading"
+    position-identifier="mvx-active-campaign-crm-card"
+>
+    <p>{{ $tc('mvx-active-campaign.crm.text') }}</p>
+
+    <sw-alert
+        v-if="!metadata.pipelines.length"
+        variant="info"
+    >
+        {{ $tc('mvx-active-campaign.crm.noPipelines') }}
+    </sw-alert>
+
+    <div class="mvx-active-campaign-crm-card__actions">
+        <sw-button
+            :disabled="disabled || isLoading"
+            @click="onCreatePipeline"
+        >
+            {{ $tc('mvx-active-campaign.crm.createPipeline') }}
+        </sw-button>
+        <sw-button
+            :disabled="isLoading"
+            @click="onRefresh"
+        >
+            {{ $tc('mvx-active-campaign.crm.refresh') }}
+        </sw-button>
+    </div>
+
+    <sw-single-select
+        :value="settings.pipelineId"
+        :options="pipelineOptions"
+        :label="$tc('mvx-active-campaign.crm.pipeline')"
+        :disabled="disabled"
+        @update:value="set('pipelineId', $event)"
+    />
+
+    <sw-single-select
+        :value="settings.defaultStageId"
+        :options="stageOptions"
+        :label="$tc('mvx-active-campaign.crm.defaultStage')"
+        :disabled="disabled"
+        @update:value="set('defaultStageId', $event)"
+    />
+
+    <h4>{{ $tc('mvx-active-campaign.crm.rules') }}</h4>
+    <p class="mvx-active-campaign-crm-card__hint">{{ $tc('mvx-active-campaign.crm.rulesHint') }}</p>
+
+    <div
+        v-for="(rule, index) in settings.stageRules"
+        :key="index"
+        class="mvx-active-campaign-crm-card__rule"
+    >
+        <sw-single-select
+            :value="rule.machine"
+            :options="machineOptions"
+            :label="$tc('mvx-active-campaign.crm.ruleMachine')"
+            :disabled="disabled"
+            @update:value="setRule(index, 'machine', $event)"
+        />
+        <sw-single-select
+            :value="rule.state"
+            :options="states[rule.machine] || []"
+            :label="$tc('mvx-active-campaign.crm.ruleState')"
+            :disabled="disabled"
+            @update:value="setRule(index, 'state', $event)"
+        />
+        <sw-single-select
+            :value="rule.stageId"
+            :options="stageOptions"
+            :label="$tc('mvx-active-campaign.crm.ruleStage')"
+            :disabled="disabled"
+            @update:value="setRule(index, 'stageId', $event)"
+        />
+        <sw-single-select
+            :value="rule.status || ''"
+            :options="statusOptions"
+            :label="$tc('mvx-active-campaign.crm.ruleStatus')"
+            :disabled="disabled"
+            @update:value="setRule(index, 'status', $event)"
+        />
+        <div class="mvx-active-campaign-crm-card__rule-buttons">
+            <sw-button
+                size="small"
+                :disabled="disabled || index === 0"
+                @click="moveRule(index, -1)"
+            >
+                ↑
+            </sw-button>
+            <sw-button
+                size="small"
+                :disabled="disabled || index === settings.stageRules.length - 1"
+                @click="moveRule(index, 1)"
+            >
+                ↓
+            </sw-button>
+            <sw-button
+                size="small"
+                :disabled="disabled"
+                @click="removeRule(index)"
+            >
+                {{ $tc('mvx-active-campaign.crm.removeRule') }}
+            </sw-button>
+        </div>
+    </div>
+
+    <sw-button
+        size="small"
+        :disabled="disabled"
+        @click="addRule"
+    >
+        {{ $tc('mvx-active-campaign.crm.addRule') }}
+    </sw-button>
+
+    <h4>{{ $tc('mvx-active-campaign.crm.deals') }}</h4>
+
+    <sw-single-select
+        :value="settings.dealScope"
+        :options="scopeOptions"
+        :label="$tc('mvx-active-campaign.crm.dealScope')"
+        :disabled="disabled"
+        @update:value="set('dealScope', $event)"
+    />
+
+    <sw-number-field
+        :value="settings.minAmount"
+        number-type="float"
+        :min="0"
+        :label="$tc('mvx-active-campaign.crm.minAmount')"
+        :disabled="disabled"
+        @update:value="set('minAmount', $event)"
+    />
+
+    <sw-single-select
+        :value="settings.dealOwnerId"
+        :options="userOptions"
+        :label="$tc('mvx-active-campaign.crm.owner')"
+        :disabled="disabled"
+        @update:value="set('dealOwnerId', $event)"
+    />
+
+    <h4>{{ $tc('mvx-active-campaign.crm.task') }}</h4>
+    <p class="mvx-active-campaign-crm-card__hint">{{ $tc('mvx-active-campaign.crm.taskHint') }}</p>
+
+    <sw-number-field
+        :value="settings.taskThreshold"
+        number-type="float"
+        :min="0"
+        :label="$tc('mvx-active-campaign.crm.taskThreshold')"
+        :disabled="disabled"
+        @update:value="set('taskThreshold', $event)"
+    />
+
+    <sw-number-field
+        :value="settings.taskDueDays"
+        number-type="int"
+        :min="0"
+        :max="365"
+        :label="$tc('mvx-active-campaign.crm.taskDueDays')"
+        :disabled="disabled"
+        @update:value="set('taskDueDays', $event)"
+    />
+
+    <sw-single-select
+        :value="settings.taskAssigneeId"
+        :options="userOptions"
+        :label="$tc('mvx-active-campaign.crm.taskAssignee')"
+        :disabled="disabled"
+        @update:value="set('taskAssigneeId', $event)"
+    />
+
+    <sw-single-select
+        :value="settings.taskTypeId"
+        :options="taskTypeOptions"
+        :label="$tc('mvx-active-campaign.crm.taskType')"
+        :disabled="disabled"
+        @update:value="set('taskTypeId', $event)"
+    />
+
+    <sw-switch-field
+        :value="settings.accountsEnabled !== false"
+        :label="$tc('mvx-active-campaign.crm.accounts')"
+        :help-text="$tc('mvx-active-campaign.crm.accountsHelp')"
+        :disabled="disabled"
+        @update:value="set('accountsEnabled', $event)"
+    />
+</sw-card>
+{% endblock %}

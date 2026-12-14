@@ -6,13 +6,14 @@
 
     <template #smart-bar-actions>
         <sw-button
+            v-if="isContact"
             :disabled="isWorking"
             @click="showPreviewModal = true"
         >
             {{ $tc('mvx-active-campaign.fieldMapping.preview') }}
         </sw-button>
         <sw-button
-            v-if="canEdit"
+            v-if="canEdit && isContact"
             :disabled="isWorking"
             @click="showCreateModal = true"
         >
@@ -64,8 +65,17 @@
                 :is-loading="isLoading"
                 position-identifier="mvx-active-campaign-field-mapping-list"
             >
+                <sw-single-select
+                    v-if="crmAllowed"
+                    class="mvx-active-campaign-field-mapping__target"
+                    :value="targetObject"
+                    :options="targetOptions"
+                    :label="$tc('mvx-active-campaign.fieldMapping.targetObject')"
+                    @update:value="onTargetChange"
+                />
+
                 <p class="mvx-active-campaign-field-mapping__help">
-                    {{ $tc('mvx-active-campaign.fieldMapping.help') }}
+                    {{ isContact ? $tc('mvx-active-campaign.fieldMapping.help') : $tc('mvx-active-campaign.fieldMapping.crmHelp') }}
                 </p>
 
                 <table
@@ -158,14 +168,17 @@
                         {{ $tc('mvx-active-campaign.fieldMapping.refreshFields') }}
                     </sw-button>
                     <sw-button
-                        v-if="canEdit"
+                        v-if="canEdit && isContact"
                         size="small"
                         :disabled="isWorking"
                         @click="onCreateDefaults"
                     >
                         {{ $tc('mvx-active-campaign.fieldMapping.createDefaults') }}
                     </sw-button>
-                    <span class="mvx-active-campaign-field-mapping__fetched">
+                    <span
+                        v-if="isContact"
+                        class="mvx-active-campaign-field-mapping__fetched"
+                    >
                         {{ fetchedAt
                             ? $tc('mvx-active-campaign.fieldMapping.fetchedAt', 0, { date: new Date(fetchedAt).toLocaleString() })
                             : $tc('mvx-active-campaign.fieldMapping.neverFetched') }}
@@ -177,8 +190,8 @@
         <mvx-active-campaign-field-mapping-modal
             v-if="editMapping"
             :mapping="editMapping"
-            :sources="sources"
-            :fields="fields"
+            :sources="activeSources"
+            :fields="activeFields"
             @close="editMapping = null"
             @saved="onMappingSaved"
         />

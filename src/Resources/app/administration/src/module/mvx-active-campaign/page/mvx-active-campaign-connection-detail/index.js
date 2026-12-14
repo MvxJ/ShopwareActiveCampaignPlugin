@@ -8,6 +8,7 @@ const MODULE_FEATURES = {
     productCatalog: 'deepData',
     abandonedCart: 'deepData',
     customObjects: 'customObjects',
+    crm: 'crm',
 };
 
 const ENABLED_BY_DEFAULT = ['contacts'];
@@ -45,6 +46,23 @@ function emptyForm() {
         webhookBounceAction: 'record',
         contactFormSync: false,
         contactFormTag: '',
+        crmSettings: emptyCrmSettings(),
+    };
+}
+
+function emptyCrmSettings() {
+    return {
+        pipelineId: null,
+        defaultStageId: null,
+        stageRules: [],
+        dealScope: 'b2b',
+        minAmount: null,
+        dealOwnerId: null,
+        taskThreshold: null,
+        taskDueDays: 2,
+        taskAssigneeId: null,
+        taskTypeId: null,
+        accountsEnabled: true,
     };
 }
 
@@ -371,6 +389,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                     webhookBounceAction: connection.webhookBounceAction || 'record',
                     contactFormSync: !!connection.contactFormSync,
                     contactFormTag: connection.contactFormTag || '',
+                    crmSettings: { ...emptyCrmSettings(), ...(connection.crmSettings || {}) },
                 };
                 this.loadFormSubmissions();
 

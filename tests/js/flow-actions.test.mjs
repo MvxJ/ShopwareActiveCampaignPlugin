@@ -4,7 +4,8 @@ import { escapeHtml, isConnectionBound, needsConsent, titleKey, typeOf, validate
 
 test('recognises only the plugin actions', () => {
     assert.equal(typeOf('action.mvx_active_campaign.add_tag'), 'add_tag');
-    assert.equal(typeOf('action.mvx_active_campaign.create_deal'), null);
+    assert.equal(typeOf('action.mvx_active_campaign.create_deal'), 'create_deal');
+    assert.equal(typeOf('action.mvx_active_campaign.create_quote'), null);
     assert.equal(typeOf('action.add.order.tag'), null);
     assert.equal(typeOf(undefined), null);
 });
@@ -31,4 +32,14 @@ test('validates configs like the server', () => {
 
 test('escapes descriptions', () => {
     assert.equal(escapeHtml('<b>"x"</b>'), '&lt;b&gt;&quot;x&quot;&lt;/b&gt;');
+});
+
+test('CRM actions: note text and task title are required, the note needs no connection', () => {
+    assert.equal(isConnectionBound('add_note'), false);
+    assert.equal(isConnectionBound('create_task'), true);
+    assert.deepEqual(validateConfig('add_note', { text: '  ' }), { text: 'required' });
+    assert.deepEqual(validateConfig('add_note', { text: 'x'.repeat(5001) }), { text: 'noteTooLong' });
+    assert.deepEqual(validateConfig('create_deal', { connectionId: 'c' }), {});
+    assert.deepEqual(validateConfig('create_task', { connectionId: 'c', title: 'Call', dueDays: 400 }), { dueDays: 'invalidDueDays' });
+    assert.deepEqual(validateConfig('create_task', { connectionId: 'c', title: '' }), { title: 'required' });
 });

@@ -28,7 +28,10 @@
                 "add_automation": "ActiveCampaign: dodaj do automatyzacji",
                 "remove_automation": "ActiveCampaign: usuń z automatyzacji",
                 "track_event": "ActiveCampaign: wyślij zdarzenie",
-                "update_field": "ActiveCampaign: ustaw pole kontaktu"
+                "update_field": "ActiveCampaign: ustaw pole kontaktu",
+                "create_deal": "ActiveCampaign: utwórz deal",
+                "add_note": "ActiveCampaign: dodaj notatkę do deala",
+                "create_task": "ActiveCampaign: utwórz zadanie deala"
             },
             "description": {
                 "tags": "Tagi",
@@ -40,7 +43,14 @@
                 "value": "Wartość",
                 "consent": "Zgoda",
                 "newsletterConsent": "tylko ze zgodą na newsletter",
-                "otherLegalBasis": "zadeklarowano inną podstawę prawną"
+                "otherLegalBasis": "zadeklarowano inną podstawę prawną",
+                "pipeline": "Pipeline",
+                "defaultPipeline": "pipeline połączenia",
+                "stage": "Etap",
+                "note": "Notatka",
+                "task": "Zadanie",
+                "dueDays": "Termin w dniach",
+                "assignee": "Przypisany"
             },
             "modal": {
                 "connection": "Połączenie ActiveCampaign",
@@ -79,8 +89,21 @@
                     "tooMany": "Maksymalnie 20 tagów.",
                     "invalidTag": "Nazwy tagów nie mogą być puste, zaczynać się ani kończyć spacją, zawierać przecinków ani przekraczać 200 znaków.",
                     "invalidEventName": "Użyj od 1 do 32 znaków: a-z, 0-9 i _.",
-                    "tooLong": "Maksymalnie 1000 znaków."
-                }
+                    "tooLong": "Maksymalnie 1000 znaków.",
+                    "invalidDueDays": "Wpisz liczbę od 0 do 365.",
+                    "noteTooLong": "Maksymalnie 5000 znaków."
+                },
+                "noCrmConnection": "Żadne aktywne połączenie nie ma włączonych modułów Flow Builder i CRM.",
+                "createDealHelp": "Tworzy deal zamówienia także wtedy, gdy zamówienie jest poza zakresem deali połączenia. Bez pipeline'u lub etapu obowiązują ustawienia CRM połączenia.",
+                "pipeline": "Pipeline",
+                "stage": "Etap",
+                "note": "Notatka",
+                "noteHelp": "Stały tekst. Notatka trafia do deala zamówienia albo do kontaktu, gdy zamówienie nie ma deala.",
+                "taskTitle": "Tytuł zadania",
+                "dueDays": "Termin w dniach",
+                "assignee": "Przypisany",
+                "taskType": "Typ zadania",
+                "taskHelp": "Zadanie trafia do deala zamówienia; dopóki deal jest tworzony, akcja jest ponawiana. Bez przypisanego użytkownika zadanie dostaje właściciel deala."
             }
         }
     }

@@ -1,6 +1,6 @@
 import template from './mvx-ac-flow-action-modal.html.twig';
 import './mvx-ac-flow-action-modal.scss';
-import { STANDARD_FIELDS, typeOf, isConnectionBound, needsConsent, validateConfig } from '../../actions';
+import { STANDARD_FIELDS, typeOf, isConnectionBound, isCrm, needsConsent, validateConfig } from '../../actions';
 
 /**
  * Config modal of every ActiveCampaign flow action. Lists, automations and fields come from the
@@ -64,6 +64,28 @@ Shopware.Component.register('mvx-ac-flow-action-modal', {
 
         isAutomation() {
             return this.type === 'add_automation' || this.type === 'remove_automation';
+        },
+
+        isCrm() {
+            return isCrm(this.type);
+        },
+
+        pipelineOptions() {
+            return (this.options?.pipelines || []).map((item) => ({ value: String(item.id), label: item.name }));
+        },
+
+        stageOptions() {
+            return (this.options?.stages || [])
+                .filter((item) => !this.config.pipelineId || item.parentId === this.config.pipelineId)
+                .map((item) => ({ value: String(item.id), label: item.name }));
+        },
+
+        userOptions() {
+            return (this.options?.users || []).map((item) => ({ value: String(item.id), label: item.name }));
+        },
+
+        taskTypeOptions() {
+            return (this.options?.taskTypes || []).map((item) => ({ value: String(item.id), label: item.name }));
         },
 
         connectionOptions() {
@@ -131,6 +153,9 @@ Shopware.Component.register('mvx-ac-flow-action-modal', {
             if (this.consentOption) {
                 config.otherLegalBasis = stored.otherLegalBasis === true;
             }
+            if (this.type === 'create_task') {
+                config.dueDays = Number.isInteger(stored.dueDays) ? stored.dueDays : 2;
+            }
 
             return config;
         },
@@ -140,7 +165,8 @@ Shopware.Component.register('mvx-ac-flow-action-modal', {
 
             return this.mvxActiveCampaignFlowService.connections()
                 .then(({ connections }) => {
-                    this.connections = connections;
+                    // CRM actions only offer connections with the crm module
+                    this.connections = this.isCrm ? connections.filter((connection) => connection.crm) : connections;
                     if (!this.config.connectionId && connections.length === 1) {
                         this.config.connectionId = connections[0].id;
                     }
@@ -183,6 +209,10 @@ Shopware.Component.register('mvx-ac-flow-action-modal', {
             delete this.config.listId;
             delete this.config.automationId;
             delete this.config.field;
+            delete this.config.pipelineId;
+            delete this.config.stageId;
+            delete this.config.assigneeId;
+            delete this.config.taskTypeId;
             this.loadOptions();
         },
 
@@ -200,6 +230,16 @@ Shopware.Component.register('mvx-ac-flow-action-modal', {
             this.config.field = field || null;
             this.config.fieldLabel = this.fieldOptions.find((option) => option.value === field)?.label || null;
             this.config.value = '';
+        },
+
+        // keeps the name of a chosen pipeline, stage, user or task type for the description
+        onSelect(key, nameKey, items, value) {
+            this.config[key] = value || null;
+            this.config[nameKey] = (items || []).find((item) => String(item.id) === value)?.name || null;
+            if (key === 'pipelineId') {
+                this.config.stageId = null;
+                this.config.stageName = null;
+            }
         },
 
         errorFor(key) {

@@ -8,6 +8,7 @@ import './service/mvx-active-campaign-tag.service';
 import './service/mvx-active-campaign-form.service';
 import './service/mvx-active-campaign-flow.service';
 import './service/mvx-active-campaign-rule.service';
+import './service/mvx-active-campaign-crm.service';
 import './module/mvx-active-campaign';
 import './module/sw-cms';
 import './module/sw-flow';

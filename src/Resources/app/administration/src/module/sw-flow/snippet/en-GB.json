@@ -28,7 +28,10 @@
                 "add_automation": "ActiveCampaign: add to automation",
                 "remove_automation": "ActiveCampaign: remove from automation",
                 "track_event": "ActiveCampaign: track event",
-                "update_field": "ActiveCampaign: set contact field"
+                "update_field": "ActiveCampaign: set contact field",
+                "create_deal": "ActiveCampaign: create deal",
+                "add_note": "ActiveCampaign: add deal note",
+                "create_task": "ActiveCampaign: create deal task"
             },
             "description": {
                 "tags": "Tags",
@@ -40,7 +43,14 @@
                 "value": "Value",
                 "consent": "Consent",
                 "newsletterConsent": "only with newsletter consent",
-                "otherLegalBasis": "other legal basis declared"
+                "otherLegalBasis": "other legal basis declared",
+                "pipeline": "Pipeline",
+                "defaultPipeline": "pipeline of the connection",
+                "stage": "Stage",
+                "note": "Note",
+                "task": "Task",
+                "dueDays": "Due in days",
+                "assignee": "Assignee"
             },
             "modal": {
                 "connection": "ActiveCampaign connection",
@@ -79,8 +89,21 @@
                     "tooMany": "At most 20 tags.",
                     "invalidTag": "Tag names must not be empty, start or end with spaces, contain commas or exceed 200 characters.",
                     "invalidEventName": "Use 1 to 32 characters: a-z, 0-9 and _.",
-                    "tooLong": "At most 1000 characters."
-                }
+                    "tooLong": "At most 1000 characters.",
+                    "invalidDueDays": "Enter a number from 0 to 365.",
+                    "noteTooLong": "At most 5000 characters."
+                },
+                "noCrmConnection": "No active connection has the Flow Builder and CRM modules switched on.",
+                "createDealHelp": "Creates the deal of the order even when the order is outside the deal scope of the connection. Without a pipeline or stage the connection's CRM settings apply.",
+                "pipeline": "Pipeline",
+                "stage": "Stage",
+                "note": "Note",
+                "noteHelp": "Static text. The note is added to the order's deal, or to the contact when the order has no deal.",
+                "taskTitle": "Task title",
+                "dueDays": "Due in days",
+                "assignee": "Assignee",
+                "taskType": "Task type",
+                "taskHelp": "The task is added to the order's deal; while the deal is still being created the action is retried. Without an assignee the deal owner gets the task."
             }
         }
     }

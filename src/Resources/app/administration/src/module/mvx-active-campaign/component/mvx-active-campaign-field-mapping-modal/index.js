@@ -101,7 +101,7 @@ Shopware.Component.register('mvx-active-campaign-field-mapping-modal', {
         canReadFromActiveCampaign() {
             const source = this.sources.find((item) => item.path === this.sourcePath);
 
-            return !this.isConstant && !!source?.inbound
+            return (this.mapping.targetObject || 'contact') === 'contact' && !this.isConstant && !!source?.inbound
                 && this.transformations.every((transformation) => REVERSIBLE.includes(transformation.type));
         },
 

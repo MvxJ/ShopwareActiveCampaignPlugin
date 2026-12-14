@@ -82,7 +82,8 @@
                 },
                 "feature": {
                     "deepData": "DeepData",
-                    "customObjects": "Custom Objects"
+                    "customObjects": "Custom Objects",
+                    "crm": "CRM"
                 },
                 "credentialsUnreadable": "Der gespeicherte API-Schlüssel kann nicht entschlüsselt werden (der Schlüssel des Shops hat sich geändert). Gib den API-Schlüssel erneut ein und speichere.",
                 "salesChannelsCard": "Verkaufskanäle",
@@ -391,7 +392,8 @@
                 "billingAddress": "Rechnungsadresse",
                 "shippingAddress": "Lieferadresse",
                 "aggregate": "Bestellstatistik",
-                "context": "Shop"
+                "context": "Shop",
+                "order": "Bestellung"
             },
             "type": {
                 "text": "Text",
@@ -432,7 +434,14 @@
                 "both": "Beide Richtungen"
             },
             "directionLabel": "Richtung",
-            "directionHelp": "Webhooks schreiben Werte nur in beschreibbare Kundenfelder zurück (Vor- und Nachname, Titel, Geburtstag, Kunden-Zusatzfelder) und nur mit umkehrbaren Transformationen (Trimmen, Ja/Nein, Wertezuordnung, Datumsformat)."
+            "directionHelp": "Webhooks schreiben Werte nur in beschreibbare Kundenfelder zurück (Vor- und Nachname, Titel, Geburtstag, Kunden-Zusatzfelder) und nur mit umkehrbaren Transformationen (Trimmen, Ja/Nein, Wertezuordnung, Datumsformat).",
+            "targetObject": "ActiveCampaign-Objekt",
+            "target": {
+                "contact": "Kontakt",
+                "account": "Account (Firma)",
+                "deal": "Deal (Bestellung)"
+            },
+            "crmHelp": "Account- und Deal-Zuordnungen schreiben benutzerdefinierte Felder des Objekts (nur ausgehend). Deal-Zuordnungen können auch Bestellwerte lesen. Standardfelder setzt die CRM-Synchronisation."
         },
         "tags": {
             "title": "Tags: {name}",
@@ -506,6 +515,50 @@
             },
             "hint": "Daten aus ActiveCampaign-Webhooks und einem stündlichen Abgleich, nicht live. Nur Kunden (auch Gäste) werden geprüft, keine anonymen Besucher.",
             "scoreHint": "Score-Werte werden einige Sekunden nach jedem Login aus ActiveCampaign gelesen (höchstens alle 6 Stunden), nicht live. Nur Kunden (auch Gäste) werden geprüft."
+        },
+        "crm": {
+            "card": "CRM: Deals, Accounts, Aufgaben",
+            "text": "Bestellungen werden zu Deals in der Pipeline unten; die Firma eines B2B-Kunden wird zu einem Account. Die Phasenregeln bestimmen die Phase, wenn sich die Status der Bestellung ändern. Deals werden nicht gelöscht, wenn eine Bestellung oder diese Verbindung gelöscht wird.",
+            "noPipelines": "Noch keine Pipelines zwischengespeichert. Legen Sie die Pipeline \"Shopware Orders\" an oder aktualisieren Sie.",
+            "createPipeline": "Pipeline \"Shopware Orders\" anlegen",
+            "pipelineCreated": "Die Pipeline \"Shopware Orders\" und ihre Phasenregeln sind bereit. Speichern Sie die Verbindung, um weitere Änderungen zu behalten.",
+            "refresh": "Aus ActiveCampaign aktualisieren",
+            "pipeline": "Pipeline",
+            "defaultStage": "Phase neuer Deals",
+            "rules": "Phasenregeln",
+            "rulesHint": "Die erste Regel, deren Status zur Bestellung passt, gilt. Ein Deal wird nur verschoben, wenn sich die ermittelte Phase ändert; manuelle Verschiebungen in ActiveCampaign bleiben, bis die Bestellung eine andere Regel erreicht.",
+            "ruleMachine": "Status von",
+            "ruleState": "Status",
+            "ruleStage": "Phase",
+            "ruleStatus": "Ergebnis",
+            "addRule": "Regel hinzufügen",
+            "removeRule": "Entfernen",
+            "deals": "Deals",
+            "dealScope": "Bestellungen, die Deals werden",
+            "minAmount": "Mindestbetrag netto (Standardwährung)",
+            "owner": "Deal-Inhaber",
+            "task": "Folgeaufgabe",
+            "taskHint": "Bestellungen ab dem Nettobetrag (Standardwährung) erhalten eine Aufgabe für den zuständigen Benutzer.",
+            "taskThreshold": "Aufgabe ab Nettobetrag",
+            "taskDueDays": "Fällig in Tagen",
+            "taskAssignee": "Zuständig (Standard: Deal-Inhaber)",
+            "taskType": "Aufgabentyp (Standard: der erste)",
+            "accounts": "Accounts für Firmen",
+            "accountsHelp": "Die Firma (Firma des Kunden oder der Rechnungsadresse, USt-IdNr.) wird zu einem ActiveCampaign-Account pro Firma; Kunden werden als Kontakte verknüpft.",
+            "machine": {
+                "order": "Bestellung",
+                "payment": "Zahlung",
+                "delivery": "Versand"
+            },
+            "status": {
+                "keep": "Beibehalten",
+                "won": "Gewonnen",
+                "lost": "Verloren"
+            },
+            "scope": {
+                "b2b": "B2B-Bestellungen (Firma gesetzt)",
+                "all": "Alle Bestellungen"
+            }
         }
     },
     "sw-privileges": {

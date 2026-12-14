@@ -12,7 +12,14 @@ export const ACTIONS = {
     remove_automation: { icon: 'regular-rocket' },
     track_event: { icon: 'regular-megaphone' },
     update_field: { icon: 'regular-pencil-s' },
+    create_deal: { icon: 'regular-shopping-bag' },
+    add_note: { icon: 'regular-file-text' },
+    create_task: { icon: 'regular-clock' },
 };
+
+// CRM actions work on the deal of the flow's order and need the crm module of the connection
+export const CRM_ACTIONS = ['create_deal', 'add_note', 'create_task'];
+export const MAX_NOTE_LENGTH = 5000;
 
 export const STANDARD_FIELDS = ['firstName', 'lastName', 'phone'];
 export const EVENT_NAME_PATTERN = /^[a-z0-9_]{1,32}$/;
@@ -28,7 +35,11 @@ export function typeOf(actionName) {
 }
 
 export function isConnectionBound(type) {
-    return !['add_tag', 'remove_tag', 'track_event'].includes(type);
+    return !['add_tag', 'remove_tag', 'track_event', 'add_note'].includes(type);
+}
+
+export function isCrm(type) {
+    return CRM_ACTIONS.includes(type);
 }
 
 export function needsConsent(type) {
@@ -100,6 +111,25 @@ export function validateConfig(type, config) {
             errors.value = 'tooLong';
         }
         break;
+    case 'add_note': {
+        const text = String(config.text ?? '').trim();
+        if (text === '') {
+            errors.text = 'required';
+        } else if (text.length > MAX_NOTE_LENGTH) {
+            errors.text = 'noteTooLong';
+        }
+        break;
+    }
+    case 'create_task': {
+        if (String(config.title ?? '').trim() === '') {
+            errors.title = 'required';
+        }
+        const dueDays = config.dueDays ?? 2;
+        if (!Number.isInteger(dueDays) || dueDays < 0 || dueDays > 365) {
+            errors.dueDays = 'invalidDueDays';
+        }
+        break;
+    }
     default:
         break;
     }

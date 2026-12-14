@@ -11,7 +11,7 @@
             v-if="!isLoading && connections.length === 0"
             variant="warning"
         >
-            {{ $tc('mvx-active-campaign.flow.modal.noConnection') }}
+            {{ isCrm ? $tc('mvx-active-campaign.flow.modal.noCrmConnection') : $tc('mvx-active-campaign.flow.modal.noConnection') }}
         </sw-alert>
 
         <sw-single-select
@@ -142,6 +142,73 @@
             />
             <p class="mvx-ac-flow-action-modal__hint">{{ $tc('mvx-active-campaign.flow.modal.valueHelp') }}</p>
         </div>
+    </div>
+
+    <div v-if="type === 'create_deal'">
+        <p class="mvx-ac-flow-action-modal__hint">{{ $tc('mvx-active-campaign.flow.modal.createDealHelp') }}</p>
+        <sw-single-select
+            class="mvx-ac-flow-action-modal__pipeline"
+            :value="config.pipelineId"
+            :options="pipelineOptions"
+            :label="$tc('mvx-active-campaign.flow.modal.pipeline')"
+            :disabled="!config.connectionId"
+            @update:value="onSelect('pipelineId', 'pipelineName', options && options.pipelines, $event)"
+        />
+        <sw-single-select
+            class="mvx-ac-flow-action-modal__stage"
+            :value="config.stageId"
+            :options="stageOptions"
+            :label="$tc('mvx-active-campaign.flow.modal.stage')"
+            :disabled="!config.connectionId"
+            @update:value="onSelect('stageId', 'stageName', options && options.stages, $event)"
+        />
+    </div>
+
+    <div v-if="type === 'add_note'">
+        <sw-textarea-field
+            v-model:value="config.text"
+            class="mvx-ac-flow-action-modal__note"
+            :label="$tc('mvx-active-campaign.flow.modal.note')"
+            :error="errorFor('text')"
+            required
+        />
+        <p class="mvx-ac-flow-action-modal__hint">{{ $tc('mvx-active-campaign.flow.modal.noteHelp') }}</p>
+    </div>
+
+    <div v-if="type === 'create_task'">
+        <sw-text-field
+            v-model:value="config.title"
+            class="mvx-ac-flow-action-modal__task-title"
+            :label="$tc('mvx-active-campaign.flow.modal.taskTitle')"
+            :error="errorFor('title')"
+            required
+        />
+        <sw-number-field
+            v-model:value="config.dueDays"
+            class="mvx-ac-flow-action-modal__due-days"
+            number-type="int"
+            :min="0"
+            :max="365"
+            :label="$tc('mvx-active-campaign.flow.modal.dueDays')"
+            :error="errorFor('dueDays')"
+        />
+        <sw-single-select
+            class="mvx-ac-flow-action-modal__assignee"
+            :value="config.assigneeId"
+            :options="userOptions"
+            :label="$tc('mvx-active-campaign.flow.modal.assignee')"
+            :disabled="!config.connectionId"
+            @update:value="onSelect('assigneeId', 'assigneeName', options && options.users, $event)"
+        />
+        <sw-single-select
+            class="mvx-ac-flow-action-modal__task-type"
+            :value="config.taskTypeId"
+            :options="taskTypeOptions"
+            :label="$tc('mvx-active-campaign.flow.modal.taskType')"
+            :disabled="!config.connectionId"
+            @update:value="onSelect('taskTypeId', 'taskTypeName', options && options.taskTypes, $event)"
+        />
+        <p class="mvx-ac-flow-action-modal__hint">{{ $tc('mvx-active-campaign.flow.modal.taskHelp') }}</p>
     </div>
 
     <div v-if="consentOption">

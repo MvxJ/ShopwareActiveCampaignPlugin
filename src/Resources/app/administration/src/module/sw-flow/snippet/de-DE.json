@@ -28,7 +28,10 @@
                 "add_automation": "ActiveCampaign: zu Automatisierung hinzufügen",
                 "remove_automation": "ActiveCampaign: aus Automatisierung entfernen",
                 "track_event": "ActiveCampaign: Event senden",
-                "update_field": "ActiveCampaign: Kontaktfeld setzen"
+                "update_field": "ActiveCampaign: Kontaktfeld setzen",
+                "create_deal": "ActiveCampaign: Deal anlegen",
+                "add_note": "ActiveCampaign: Deal-Notiz hinzufügen",
+                "create_task": "ActiveCampaign: Deal-Aufgabe anlegen"
             },
             "description": {
                 "tags": "Tags",
@@ -40,7 +43,14 @@
                 "value": "Wert",
                 "consent": "Einwilligung",
                 "newsletterConsent": "nur mit Newsletter-Einwilligung",
-                "otherLegalBasis": "andere Rechtsgrundlage erklärt"
+                "otherLegalBasis": "andere Rechtsgrundlage erklärt",
+                "pipeline": "Pipeline",
+                "defaultPipeline": "Pipeline der Verbindung",
+                "stage": "Phase",
+                "note": "Notiz",
+                "task": "Aufgabe",
+                "dueDays": "Fällig in Tagen",
+                "assignee": "Zuständig"
             },
             "modal": {
                 "connection": "ActiveCampaign-Verbindung",
@@ -79,8 +89,21 @@
                     "tooMany": "Höchstens 20 Tags.",
                     "invalidTag": "Tag-Namen dürfen nicht leer sein, nicht mit Leerzeichen beginnen oder enden, keine Kommas enthalten und höchstens 200 Zeichen haben.",
                     "invalidEventName": "1 bis 32 Zeichen verwenden: a-z, 0-9 und _.",
-                    "tooLong": "Höchstens 1000 Zeichen."
-                }
+                    "tooLong": "Höchstens 1000 Zeichen.",
+                    "invalidDueDays": "Geben Sie eine Zahl von 0 bis 365 ein.",
+                    "noteTooLong": "Höchstens 5000 Zeichen."
+                },
+                "noCrmConnection": "Keine aktive Verbindung hat die Module Flow Builder und CRM eingeschaltet.",
+                "createDealHelp": "Legt den Deal der Bestellung auch dann an, wenn die Bestellung außerhalb des Deal-Umfangs der Verbindung liegt. Ohne Pipeline oder Phase gelten die CRM-Einstellungen der Verbindung.",
+                "pipeline": "Pipeline",
+                "stage": "Phase",
+                "note": "Notiz",
+                "noteHelp": "Fester Text. Die Notiz wird zum Deal der Bestellung hinzugefügt oder zum Kontakt, wenn die Bestellung keinen Deal hat.",
+                "taskTitle": "Titel der Aufgabe",
+                "dueDays": "Fällig in Tagen",
+                "assignee": "Zuständig",
+                "taskType": "Aufgabentyp",
+                "taskHelp": "Die Aufgabe wird zum Deal der Bestellung hinzugefügt; solange der Deal noch angelegt wird, wird die Aktion wiederholt. Ohne zuständigen Benutzer erhält der Deal-Inhaber die Aufgabe."
             }
         }
     }

@@ -82,7 +82,8 @@
                 },
                 "feature": {
                     "deepData": "DeepData",
-                    "customObjects": "Obiekty niestandardowe"
+                    "customObjects": "Obiekty niestandardowe",
+                    "crm": "CRM"
                 },
                 "credentialsUnreadable": "Zapisanego klucza API nie można odszyfrować (zmienił się klucz szyfrowania sklepu). Wpisz klucz API ponownie i zapisz.",
                 "salesChannelsCard": "Kanały sprzedaży",
@@ -391,7 +392,8 @@
                 "billingAddress": "Adres rozliczeniowy",
                 "shippingAddress": "Adres dostawy",
                 "aggregate": "Statystyki zamówień",
-                "context": "Sklep"
+                "context": "Sklep",
+                "order": "Zamówienie"
             },
             "type": {
                 "text": "Tekst",
@@ -432,7 +434,14 @@
                 "both": "Oba kierunki"
             },
             "directionLabel": "Kierunek",
-            "directionHelp": "Webhooki zapisują wartości z powrotem tylko w zapisywalnych polach klienta (imię, nazwisko, tytuł, data urodzenia, pola dodatkowe klienta) i tylko przy odwracalnych transformacjach (przycięcie, tak/nie, mapa wartości, format daty)."
+            "directionHelp": "Webhooki zapisują wartości z powrotem tylko w zapisywalnych polach klienta (imię, nazwisko, tytuł, data urodzenia, pola dodatkowe klienta) i tylko przy odwracalnych transformacjach (przycięcie, tak/nie, mapa wartości, format daty).",
+            "targetObject": "Obiekt ActiveCampaign",
+            "target": {
+                "contact": "Kontakt",
+                "account": "Konto (firma)",
+                "deal": "Deal (zamówienie)"
+            },
+            "crmHelp": "Mapowania konta i deala zapisują pola własne obiektu (tylko wychodzące). Mapowania deala mogą też czytać wartości zamówienia. Pola standardowe ustawia synchronizacja CRM."
         },
         "tags": {
             "title": "Tagi: {name}",
@@ -506,6 +515,50 @@
             },
             "hint": "Dane z webhooków ActiveCampaign i cogodzinnej synchronizacji, nie na żywo. Sprawdzani są tylko klienci (także goście), nie anonimowi odwiedzający.",
             "scoreHint": "Wartości scoringu są pobierane z ActiveCampaign kilka sekund po każdym logowaniu (najczęściej co 6 godzin), nie na żywo. Sprawdzani są tylko klienci (także goście)."
+        },
+        "crm": {
+            "card": "CRM: deale, konta, zadania",
+            "text": "Zamówienia stają się dealami w pipelinie poniżej; firma klienta B2B staje się kontem. Reguły etapów wyznaczają etap, gdy zmieniają się statusy zamówienia. Deale nie są usuwane po usunięciu zamówienia ani tego połączenia.",
+            "noPipelines": "Brak pipeline'ów w pamięci. Utwórz pipeline \"Shopware Orders\" albo odśwież.",
+            "createPipeline": "Utwórz pipeline \"Shopware Orders\"",
+            "pipelineCreated": "Pipeline \"Shopware Orders\" i jego reguły etapów są gotowe. Zapisz połączenie, aby zachować dalsze zmiany.",
+            "refresh": "Odśwież z ActiveCampaign",
+            "pipeline": "Pipeline",
+            "defaultStage": "Etap nowych deali",
+            "rules": "Reguły etapów",
+            "rulesHint": "Wygrywa pierwsza reguła, której status pasuje do zamówienia. Deal jest przesuwany tylko wtedy, gdy zmieni się wyznaczony etap, więc ręczne przesunięcia w ActiveCampaign zostają, dopóki zamówienie nie trafi do innej reguły.",
+            "ruleMachine": "Status",
+            "ruleState": "Wartość",
+            "ruleStage": "Etap",
+            "ruleStatus": "Wynik",
+            "addRule": "Dodaj regułę",
+            "removeRule": "Usuń",
+            "deals": "Deale",
+            "dealScope": "Zamówienia, które stają się dealami",
+            "minAmount": "Minimalna kwota netto (waluta domyślna)",
+            "owner": "Właściciel deala",
+            "task": "Zadanie follow-up",
+            "taskHint": "Zamówienia od kwoty netto (waluta domyślna) dostają jedno zadanie dla przypisanego użytkownika.",
+            "taskThreshold": "Zadanie od kwoty netto",
+            "taskDueDays": "Termin w dniach",
+            "taskAssignee": "Przypisany (domyślnie: właściciel deala)",
+            "taskType": "Typ zadania (domyślnie: pierwszy)",
+            "accounts": "Konta dla firm",
+            "accountsHelp": "Firma (firma klienta lub adresu rozliczeniowego, NIP) staje się jednym kontem ActiveCampaign na firmę; klienci są powiązani jako kontakty.",
+            "machine": {
+                "order": "Zamówienie",
+                "payment": "Płatność",
+                "delivery": "Dostawa"
+            },
+            "status": {
+                "keep": "Bez zmian",
+                "won": "Wygrany",
+                "lost": "Przegrany"
+            },
+            "scope": {
+                "b2b": "Zamówienia B2B (podana firma)",
+                "all": "Wszystkie zamówienia"
+            }
         }
     },
     "sw-privileges": {
