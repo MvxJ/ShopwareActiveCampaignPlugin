@@ -23,7 +23,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Webhook`     | Webhooks from ActiveCampaign: endpoint, inbox, handlers, loop prevention, registration (module webhooks) |
 | `Indexer`     | Entity indexers that detect changes and dispatch sync messages              |
 | `Subscriber`  | Event subscribers that dispatch sync messages                                |
-| `Flow`        | Flow Builder actions                                                         |
+| `Flow`        | Flow Builder actions, triggers from webhooks, action queue (module flowBuilder) |
 | `Rule`        | Rule Builder conditions                                                      |
 | `Cms`         | CMS element data resolvers and structs (forms)                               |
 | `Form`        | CMS form use cases: slot config, validation, submissions, double opt-in, queue, contact form (module cmsForms) |
@@ -36,8 +36,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.15.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Ecom`, `Form`, `Indexer`,
-`Lifecycle`, `Mapping`, `Migration`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
+Present in 0.16.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Ecom`, `Flow`, `Form`,
+`Indexer`, `Lifecycle`, `Mapping`, `Migration`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
 
 ### Dependency direction
 
@@ -48,6 +48,7 @@ Contact (builders, writers, reactions) ──► Sync, Mapping, Connection, Api,
 Ecom (builders, writers, carts, reactions) ──► Sync, Connection, Api, Contact\Consent
 Tracking (consent, reaction, handler, setup) ──► Sync, Connection, Api, Subscriber\BusinessEvent
 Webhook (endpoint, inbox, handlers, setup) ──► Sync, Connection, Mapping, Api, Indexer\RecordChangeProcessor
+Flow (actions, queue, triggers) ──► Sync, Connection, Contact\Tag\Remote, Tracking\Event, Webhook (event, finder), Api
 Form (config, submissions, queue) ──► Sync, Connection, Mapping\Field\Remote, Contact\Tag\Remote, Ecom\Url, Api
 Cms (resolvers) ──► Form, Connection, Mapping\Field\Remote
 Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config
@@ -185,6 +186,9 @@ retry task, operation messages ────────────────�
   (500 ids), submits them and polls the batch with `BulkImportStatusMessage` every minute for up to a
   day. Without a bulk writer the bulk lane sends record messages. Contacts have bulk writers (see *Contacts*).
 - `Sync\Metadata\MetadataRefresherInterface` (auto-tagged) is run hourly per active connection.
+  `Sync\Metadata\Remote` caches named objects per connection and kind (`activecampaign_remote_metadata`:
+  lists, automations; later modules add kinds to `RemoteMetadataKind` and the refresher); read by
+  the administration only.
 
 Configuration of the transports is bundle configuration in
 `Resources/config/packages/mvx_active_campaign_messenger.php`; `MvxActiveCampaign::build()` loads the
@@ -628,8 +632,55 @@ Connection\Removal\WebhookCleanup · Lifecycle\Uninstall\WebhookUninstallCleaner
 - Connection columns `webhook_token_ciphertext`/`_hint` (unmapped), `webhook_setup`,
   `webhook_subscribe_sources`, `webhook_bounce_action` (`record|unsubscribe`); migration 1797984000.
 - **Not handled** (scope): sent/open/click/forward/reply, creating records, e-mail changes, writing
-  customer tags, deal mapping, Flow triggers, removal on plugin deactivation, the `api` source and a
+  customer tags, deal mapping, removal on plugin deactivation, the `api` source and a
   periodic reconciliation of list statuses.
+
+## Flow Builder
+
+```
+Flow\Action\*Action (FlowAction, tag flow.action + key) ─► Dispatch\FlowActionDispatcher
+   FlowTargetResolver (store ids only: order customer, else customer) · connection (trigger's, else ConnectionModuleGate flowBuilder)
+   · Config\FlowActionConfig · connection-bound ids · FlowConsentChecker (subscribe, track event)
+   ─► Queue\FlowActionMessage (live lane, 15 s delay) | Tracking\Event\TrackEventMessage (track event)
+Queue\FlowActionHandler ─ contact id (trigger) or contact/sync(e-mail) ─ OperationRetrier ─► Execution\*ActionExecutor (tagged) ─► Api
+Webhook\Event\ActiveCampaignWebhookReceivedEvent ─► Trigger\WebhookFlowBridge ─ ContactRecordFinder ─► Trigger\Event\* (FlowEventAware)
+   ─► Shopware FlowDispatcher (in the worker) · Aware\ActiveCampaignContactStorer (contact + connection id in the flow store)
+Trigger\FlowTriggerCollector (BusinessEventCollectorEvent) · Validation\FlowSequenceConfigValidator (PreWriteValidationEvent)
+Admin\Controller\FlowMetadataController (connections, cached options, refresh) · Lifecycle\Uninstall\FlowCleaner
+```
+
+- **Actions** extend `FlowAction` (6.6 and 6.7 share the contract); `services.php` tags them
+  `flow.action` with the action name as `key` (both versions look actions up by that key). They
+  require `CustomerAware`, `OrderAware` or `ActiveCampaignContactAware` (OR in the administration),
+  read only ids from the flow store and are not `TransactionalAction`s (no database writes). The
+  base class catches every `Throwable`, so an action never stops the flow.
+- **Execution timing**: Shopware runs flows right after the event; with the feature flag
+  `FLOW_EXECUTION_AFTER_BUSINESS_PROCESS` (6.8 default) after the request, console command or
+  worker message (`WorkerMessageHandledEvent`), so the webhook triggers also run in the worker. The
+  15 s delay of the message is a heuristic for the debounced contact sync; without it the handler
+  still finds or creates the contact by e-mail.
+- **Config** (`flow_sequence.config`): names (tags, event) are portable; list, automation and field
+  ids carry `connectionId` and are skipped with a warning on another connection. Consent actions
+  have `otherLegalBasis` (default false). The validator checks keys, names and that the connection
+  exists, never remote ids (the handler drops unknown ids as permanent errors).
+- **Ownership**: executors never touch `remoteRefs.tags` or `remoteRefs.lists`, so the tag planner
+  and `ListStatusPlanner` neither remove nor revert flow changes (a flow tag that a rule meets is
+  recorded `own: false`).
+- **Idempotency**: add tag tolerates 422; list status is idempotent; add automation checks the
+  contact's automations only on a retry (`attempt > 0`), so a legitimate re-entry still works;
+  removals tolerate 404.
+- **Triggers**: one event class per webhook type (unsubscribe, subscribe, contact_tag_added/removed,
+  deal_update), each `FlowEventAware`, `CustomerAware`, `MailAware`, `ScalarValuesAware` and
+  `ActiveCampaignContactAware` (custom aware interface with `#[IsFlowEventAware]`). Dispatched once
+  per sales channel of the connection with a customer of the contact (registered before guests);
+  newsletter-only contacts are not bridged. Context: sales channel source of the customer's channel.
+  Dedupe comes from the webhook inbox; the `api` source is never registered, so no loops.
+- **Administration**: one modal `mvx-ac-flow-action-modal` for all actions (override of
+  `sw-flow-sequence-action.modalName`); labels, icons, the group and descriptions through
+  `flowBuilderService` (`addLabels`, `addIcons`, `addGroups`, `addActionGroupMapping`,
+  `addDescriptionCallbacks`, present in 6.6 and 6.7). Text fields in the modal carry no help-text
+  tooltip: on 6.7 the `mt-*` tooltip of a field inside the flow modal breaks the sequence rendering
+  when the modal closes; hints are plain text instead. Trigger labels: `sw-flow.triggers.*`.
 
 ## Forms
 
@@ -743,6 +794,7 @@ connections are not removed on uninstall (use `mvx-active-campaign:cleanup-remot
 
 Current local cleaners: `ScheduledTaskCleaner` (`scheduled_task` rows in the plugin namespace),
 `FormMailCleaner` (flows on the form double opt-in event, its mail templates and type),
+`FlowCleaner` (flows on the ActiveCampaign triggers, sequences of the ActiveCampaign actions),
 `SystemConfigCleaner` (every key `MvxActiveCampaign.%`, also keys written by code),
 `MessengerQueueCleaner` (rows of the plugin transports and the plugin's messages in the `failed`
 transport in `messenger_messages`; other transport types cannot be purged) and `DropTablesCleaner`

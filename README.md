@@ -609,7 +609,7 @@ unsubscribes (GDPR).
   - *bounce*: stored per contact; the connection option *Bounces* can unsubscribe the newsletter on
     a hard bounce.
   - *deal_update* (with the CRM module): only `ActiveCampaignWebhookReceivedEvent` is dispatched,
-    as for every processed event, for later Flow Builder and CRM features.
+    as for every processed event; the Flow Builder module turns it into the trigger *Deal / Updated*.
   - Contacts unknown in Shopware are ignored; events older than the recorded list status are
     ignored as stale.
 - **No loop**: the webhook never subscribes the source `api`, so the plugin's own API writes are
@@ -634,6 +634,75 @@ Not verified on a live account (`@todo sandbox`): the field names of the deliver
 personalization tag in `contact[fields]`, the tag of tag events, `bounce[type]`), the time zone of
 `date_time` (read as UTC without an offset), the encoding of the signature (hex and base64 are
 accepted) and the shape of the signature header in the webhook request.
+
+## Flow Builder
+
+Module `flowBuilder` (off by default; switch it on in the plugin configuration and on the
+connection). It adds an action group *ActiveCampaign* and webhook triggers to Shopware's Flow
+Builder (6.6 and 6.7).
+
+**Actions** (on every trigger with a customer or an order, guests included, and on the
+ActiveCampaign triggers):
+
+| Action | Config | ActiveCampaign call |
+|---|---|---|
+| Add tags / remove tags | tag names (1-20) | tags created on demand; removing never creates a tag |
+| Subscribe to list / unsubscribe from list | connection, list | `contactLists` status 1 / 2 |
+| Add to automation / remove from automation | connection, automation | `contactAutomations` add / every run of the automation deleted |
+| Track event | event name (`a-z0-9_`, 32), optional static event data | event tracking (`trackcmp.net`) |
+| Set contact field | connection, standard or custom field, static value | `contact/sync` with only that field |
+
+- **Asynchronous**: an action only queues a message (live lane) and never throws, so an
+  ActiveCampaign problem never stops the other actions of a flow. Messages wait 15 seconds
+  (`mvx_active_campaign.flow.dispatch_delay_seconds`) so that the debounced contact sync creates or
+  refreshes the contact first; the worker then finds the contact by e-mail (`contact/sync` with the
+  e-mail only, nothing else changes) or uses the contact id of an ActiveCampaign trigger. Temporary
+  errors are retried with the sync backoff, permanent ones (unknown list or automation, inactive
+  automation) are logged once and dropped. Track event messages go directly to event tracking
+  (event tracking must be set up for the connection); their names are registered by the tracking
+  setup.
+- **Connections**: the action runs with the connection of the order's or customer's sales channel
+  (the ActiveCampaign triggers carry theirs). Lists, automations and custom fields belong to one
+  account: their actions store the connection and are skipped with a warning on other connections
+  (add one action per connection, e.g. behind a sales channel condition). Tag and event names work
+  on every connection.
+- **Consent**: *Subscribe to list* and *Track event* run only when the e-mail has a newsletter
+  consent (recipient status `optIn` or `direct`) in the sales channel, because a flow runs on the
+  server without the visitor's cookie choice. The action option *The shop has another legal basis*
+  removes that check; the merchant is responsible for the legal basis.
+- **Ownership**: tags and lists set by flows are not owned by the plugin. Tag rules never remove a
+  tag that a flow added first (it is seen as already present), and a flow that removes a rule's tag
+  does not change the rule's record (the rule adds it again only after its result changes). The
+  record sync neither repeats nor reverts a flow's list change. *Set contact field* on a field with
+  a field mapping is overwritten by the next sync (the modal warns).
+- **Modals**: lists, automations and fields come from a cache per connection (table
+  `activecampaign_remote_metadata`, refreshed hourly and with *Refresh from ActiveCampaign*);
+  inactive automations are marked. Configs are validated in the modal and on every write of
+  `flow_sequence` (Admin API too): required keys, tag and event names, an existing connection.
+
+**Triggers** (from webhooks, so the `webhooks` module must run; one flow per sales channel that
+has a customer with the contact's e-mail, registered customers first):
+
+| Trigger | Webhook | Variables |
+|---|---|---|
+| ActiveCampaign / Contact / Unsubscribed | unsubscribe | `listId`, `source` |
+| ActiveCampaign / Contact / Subscribed | subscribe | `listId`, `source` |
+| ActiveCampaign / Contact / Tag added, Tag removed | contact_tag_added/removed | `tagName`, `source` |
+| ActiveCampaign / Deal / Updated | deal_update (CRM module) | `dealId`, `dealTitle`, `stageId`, `previousStageId`, `pipelineId`, `status` |
+
+Every trigger also has `customer`, `email` and `activeCampaignContactId`, can send mails to the
+customer and use every customer action. *Deal / Updated* fires on every deal change; narrow it
+with a condition on the stage. Contacts that are only newsletter recipients (no customer) start no
+flow. Changes made by the plugin itself are never delivered (source `api`), so a flow that adds the
+tag it was triggered by does not loop.
+
+Uninstalling without *keep user data* deletes flows on the ActiveCampaign triggers and the
+ActiveCampaign actions of other flows.
+
+Not verified on a live account (`@todo sandbox`): the answer for a contact that is already in an
+automation (422 assumed), the shape and status values of `contacts/{id}/contactAutomations`, and
+the deal keys of `deal_update` (`deal[stage]`, `deal[pipeline]`, `deal[status]`; a previous stage
+only when delivered).
 
 ## CMS forms
 
