@@ -51,6 +51,44 @@ A disabled module does nothing.
 
 Diagnostics: `debugLogging` and `logPayloads` (payloads may contain personal data).
 
+## Connections
+
+An ActiveCampaign *connection* is one account (API URL and API key) assigned to one or more sales
+channels: *Settings > Extensions > ActiveCampaign > Manage connections*. Several connections, also
+to different accounts, can exist side by side.
+
+- **One account per sales channel**: a sales channel belongs to at most one connection. A channel
+  without an (active) connection sends nothing; there is no default or fallback account.
+- **Saving credentials** (new connection, new API key or changed API URL) runs the connection test
+  first; an invalid key or an unreachable account blocks the save with an error message. Other
+  fields (name, active, sales channels, defaults, module switches) are saved without calling
+  ActiveCampaign. Leave the key field empty to keep the stored key.
+- **Module switches**: a module runs for a sales channel only when it is enabled in the plugin
+  configuration (globally or for the channel), switched on in the connection and offered by the
+  account plan (DeepData, custom objects).
+- **DeepData**: with the DeepData module switched on, saving creates the e-commerce connection in
+  ActiveCampaign (external id = connection id, name and link = domain of the first sales channel).
+  A failure is shown as a warning and retried on the next save.
+- **Deleting** in the administration removes the DeepData connection (and with it its e-commerce
+  customers and orders) in ActiveCampaign first; if that fails, the connection is kept unless
+  "delete in the shop only" is chosen. Deleting through the plain Admin API removes it locally only.
+
+### Encryption of API keys
+
+API keys and event keys are encrypted (XChaCha20-Poly1305, libsodium) in columns that the Admin API
+does not map at all; responses only contain the last four characters. The key is taken from the
+environment variable `MVX_ACTIVE_CAMPAIGN_SECRET_KEY` (32 random bytes, base64) or, when it is not
+set, derived from `APP_SECRET`:
+
+```bash
+MVX_ACTIVE_CAMPAIGN_SECRET_KEY=$(openssl rand -base64 32)   # add to .env.local
+```
+
+**Set the variable in production.** When the encryption key changes (`APP_SECRET` rotated, database
+restored into another environment), stored keys can no longer be read: the connection shows the
+status "API key unreadable", stops syncing, and the API key has to be entered again. Keep the
+variable identical across all servers and when restoring backups.
+
 ## ActiveCampaign API client
 
 `Mvx\ActiveCampaign\Api` is the only code that talks to ActiveCampaign. A client is created per
@@ -136,6 +174,9 @@ Administration assets: run `shopware-cli extension build .` on the host (one bui
 Stop and remove: `docker compose -p ac67 down -v`. A devenv setup is not provided.
 
 ### Integration tests
+
+In the test environment (`services_test.php`) the HTTP client of the API layer is a
+`MockHttpClient` (service `mvx_active_campaign.http_client`), so tests never reach ActiveCampaign.
 
 Integration tests need a shop; run them inside the container. The test bootstrapper installs a
 separate `shopware_test` database on first run.

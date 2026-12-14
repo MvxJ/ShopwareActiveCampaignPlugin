@@ -27,17 +27,18 @@ Only layers that contain code exist as directories. Planned layers:
 | `StoreApi`    | Store API routes                                                             |
 | `Command`     | Console commands                                                             |
 | `Config`      | Module flags and plugin configuration access                                |
+| `Connection`  | ActiveCampaign connections: entity, encrypted secrets, resolver, use cases  |
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.2.0: `Admin`, `Api`, `Command`, `Config`, `Lifecycle`.
+Present in 0.3.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Lifecycle`, `Migration`.
 
 ### Dependency direction
 
 ```
-Subscriber, Indexer, Flow, Rule, Cms ──► Sync ──► Api
+Subscriber, Indexer, Flow, Rule, Cms ──► Sync ──► Connection ──► Api
                                           └────► Mapping
-Admin, Storefront, StoreApi, Command ──► Sync, Config
+Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config
 ```
 
 - `Api` depends on nothing else in the plugin; `Mapping` depends only on Shopware entities.
@@ -77,17 +78,42 @@ probes on plans without DeepData or Custom Objects (assumed 402/403/404), the ac
 `/settings/account`, the response of `/import/info`, the paths of goals and conversions, and API
 hosts other than `api-us1`.
 
+## Connection layer
+
+- `activecampaign_connection` (DAL entity) holds one account; `activecampaign_connection_sales_channel`
+  assigns sales channels to it. `sales_channel_id` is unique there: a channel has at most one
+  connection, which makes leaking data into another account structurally impossible.
+- `Connection\ConnectionResolver::forSalesChannel()` returns the channel's connection only when it
+  is active, has an API key and usable credentials; there is no fallback.
+- `Connection\ConnectionClientProvider` builds API clients: `forConnection(id)` for queue messages
+  (they carry the connection id), `forSalesChannel()` for request code.
+- `Connection\ConnectionModuleGate` is the single place that decides whether a module runs for a
+  sales channel (configuration flag AND connection switch AND plan feature). Sync code must use it
+  instead of `ModuleConfig`.
+- Secrets: the API key and event key columns are not mapped in the DAL definition; only
+  `Secret\ConnectionSecretStore` reads and writes them, encrypted with `Secret\SecretCipher`
+  (format `v1:<key id>:<base64>`, bound to row and field). A changed key is detected by the key id
+  and marks the connection `credentials_unreadable`.
+- Writes of credentials go through `Write\ConnectionWriter` (action route
+  `POST /api/_action/mvx-active-campaign/connection`), which tests new credentials before saving.
+  Status fields (`apiUrl`, hints, `status`, `features`, ...) are write protected in the DAL.
+- Deleting (`DELETE /api/_action/mvx-active-campaign/connection/{id}`) runs every
+  `Removal\ConnectionRemoteCleanupInterface` (auto-tagged) before the local delete. Contract for
+  webhooks: URLs registered for a connection contain `/mvx-active-campaign/webhook/<connection id>`,
+  so a webhook cleanup can find exactly the connection's webhooks.
+
 ## Module flags
 
 Every feature module (`Config\Module`) has a global boolean flag in the plugin configuration
 (`MvxActiveCampaign.config.<module>`). The flag is a kill switch: when it is off, the module does
-nothing. Values can be overridden per sales channel. Later tasks combine the flag with settings of
-the individual ActiveCampaign connection. Only `contacts` is enabled by default.
+nothing. Values can be overridden per sales channel. `ConnectionModuleGate` combines the flag with
+the module switch of the sales channel's connection and the features of the account plan. Only `contacts` is enabled by default.
 
 ## Service configuration
 
 `src/Resources/config/services.php` autowires and autoconfigures every class under `src/` except
-`Resources`, `Migration`, `Lifecycle` and the plugin class. Commands register via `#[AsCommand]`,
+`Resources`, `Migration`, `Lifecycle`, `Api`, `Connection/Entity` and the plugin class (entity
+definitions and the API services are registered explicitly). Commands register via `#[AsCommand]`,
 message handlers via `#[AsMessageHandler]`. Shopware tags (entity definitions, entity indexers,
 scheduled tasks) are added explicitly by the code that introduces them. Routes are imported from
 controller attributes in `src/Resources/config/routes.php`. No XML service or route files are used.
@@ -113,6 +139,9 @@ Cleaners run by descending priority:
 | <= 0     | local  | uninstall aborts                | scheduled tasks, system config, message queue, tables |
 
 Remote cleaners run first, while credentials and local data still exist.
+
+Remote cleanup of connections at uninstall (DeepData connections, webhooks) is not implemented yet;
+it will be added as a remote cleaner together with the webhook registration.
 
 Current local cleaners: `ScheduledTaskCleaner` (`scheduled_task` rows in the plugin namespace),
 `SystemConfigCleaner` (every key `MvxActiveCampaign.%`, also keys written by code) and
