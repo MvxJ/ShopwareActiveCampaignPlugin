@@ -22,6 +22,8 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
                 'activecampaign_field_mapping:read',
                 'activecampaign_list_mapping:read',
                 'activecampaign_tag_rule:read',
+                'rule:read',
+                'rule_condition:read',
                 'activecampaign_sync_state:read',
                 'sales_channel:read',
                 'sales_channel_domain:read',

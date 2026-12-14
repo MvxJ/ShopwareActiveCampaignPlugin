@@ -8,6 +8,10 @@ import './component/mvx-active-campaign-field-mapping-card';
 import './component/mvx-active-campaign-field-mapping-modal';
 import './component/mvx-active-campaign-field-create-modal';
 import './component/mvx-active-campaign-field-preview-modal';
+import './page/mvx-active-campaign-tags';
+import './component/mvx-active-campaign-tag-card';
+import './extension/sw-settings-rule-detail-assignments';
+import './rule-awareness';
 
 Shopware.Module.register('mvx-active-campaign', {
     type: 'plugin',
@@ -56,6 +60,17 @@ Shopware.Module.register('mvx-active-campaign', {
         fieldMapping: {
             component: 'mvx-active-campaign-field-mapping',
             path: 'connection/detail/:id/fields',
+            props: {
+                default: (route) => ({ connectionId: route.params.id }),
+            },
+            meta: {
+                parentPath: 'mvx.active.campaign.connectionList',
+                privilege: 'mvx_active_campaign_connection.viewer',
+            },
+        },
+        tags: {
+            component: 'mvx-active-campaign-tags',
+            path: 'connection/detail/:id/tags',
             props: {
                 default: (route) => ({ connectionId: route.params.id }),
             },

@@ -1,0 +1,302 @@
+{% block mvx_active_campaign_tags %}
+<sw-page class="mvx-active-campaign-tags">
+    <template #smart-bar-header>
+        <h2>{{ $tc('mvx-active-campaign.tags.title', 0, { name: connection ? connection.name : '' }) }}</h2>
+    </template>
+
+    <template #smart-bar-actions>
+        <sw-button
+            v-if="canEdit"
+            class="mvx-active-campaign-tags__save"
+            variant="primary"
+            :disabled="isWorking || isLoading"
+            @click="onSave"
+        >
+            {{ $tc('global.default.save') }}
+        </sw-button>
+    </template>
+
+    <template #content>
+        <sw-card-view>
+            <sw-alert
+                v-if="showRecheckPrompt"
+                class="mvx-active-campaign-tags__recheck"
+                variant="warning"
+                :title="$tc('mvx-active-campaign.tags.recheckTitle')"
+            >
+                <p>{{ $tc('mvx-active-campaign.tags.recheckText') }}</p>
+                <div class="mvx-active-campaign-tags__actions">
+                    <sw-button
+                        v-if="canEdit"
+                        size="small"
+                        variant="primary"
+                        :disabled="isWorking"
+                        @click="onRecheck(false)"
+                    >
+                        {{ $tc('mvx-active-campaign.tags.recheckNow') }}
+                    </sw-button>
+                    <sw-button
+                        v-if="canEdit"
+                        size="small"
+                        :disabled="isWorking"
+                        @click="onRecheck(true)"
+                    >
+                        {{ $tc('mvx-active-campaign.tags.recheckLater') }}
+                    </sw-button>
+                </div>
+            </sw-alert>
+
+            {% block mvx_active_campaign_tags_rules %}
+            <sw-card
+                :title="$tc('mvx-active-campaign.tags.rulesCard')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-tags-rules"
+            >
+                <p class="mvx-active-campaign-tags__help">{{ $tc('mvx-active-campaign.tags.rulesHelp') }}</p>
+
+                <table
+                    v-if="tagRules && tagRules.length > 0"
+                    class="mvx-active-campaign-tags__table"
+                >
+                    <thead>
+                        <tr>
+                            <th>{{ $tc('mvx-active-campaign.tags.columnRule') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.tags.columnAction') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.tags.columnTag') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.tags.columnActive') }}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="tagRule in tagRules"
+                            :key="tagRule.id"
+                            class="mvx-active-campaign-tags__row"
+                        >
+                            <td class="mvx-active-campaign-tags__rule">
+                                <sw-select-rule-create
+                                    :rule-id="tagRule.ruleId"
+                                    :rule-aware-group-key="ruleAwareGroupKey"
+                                    :disabled="!canEdit"
+                                    @save-rule="(ruleId) => { tagRule.ruleId = ruleId; checkRules(); }"
+                                    @dismiss-rule="tagRule.ruleId = null"
+                                />
+                                <span
+                                    v-if="incompatible(tagRule).length > 0"
+                                    class="mvx-active-campaign-tags__warning"
+                                >
+                                    {{ $tc('mvx-active-campaign.tags.incompatible', 0, { types: incompatible(tagRule).join(', ') }) }}
+                                </span>
+                                <span
+                                    v-if="timeBased(tagRule)"
+                                    class="mvx-active-campaign-tags__hint"
+                                >
+                                    {{ $tc('mvx-active-campaign.tags.timeBased') }}
+                                </span>
+                            </td>
+                            <td class="mvx-active-campaign-tags__action">
+                                <sw-single-select
+                                    :value="tagRule.action"
+                                    :options="actionOptions"
+                                    :disabled="!canEdit"
+                                    @update:value="tagRule.action = $event"
+                                />
+                            </td>
+                            <td>
+                                <sw-text-field
+                                    v-model:value="tagRule.tagName"
+                                    :disabled="!canEdit"
+                                    :placeholder="$tc('mvx-active-campaign.tags.tagPlaceholder')"
+                                />
+                                <span class="mvx-active-campaign-tags__hint">
+                                    {{ $tc('mvx-active-campaign.tags.fullName', 0, { name: fullName(tagRule.tagName) }) }}
+                                </span>
+                            </td>
+                            <td>
+                                <sw-switch-field
+                                    :value="tagRule.active"
+                                    :disabled="!canEdit"
+                                    @update:value="tagRule.active = $event"
+                                />
+                            </td>
+                            <td>
+                                <sw-button
+                                    v-if="canEdit"
+                                    size="x-small"
+                                    variant="danger"
+                                    :disabled="isWorking"
+                                    @click="onRemoveTagRule(tagRule)"
+                                >
+                                    {{ $tc('global.default.delete') }}
+                                </sw-button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <p
+                    v-else-if="!isLoading"
+                    class="mvx-active-campaign-tags__help"
+                >
+                    {{ $tc('mvx-active-campaign.tags.empty') }}
+                </p>
+
+                <div class="mvx-active-campaign-tags__actions">
+                    <sw-button
+                        v-if="canEdit"
+                        class="mvx-active-campaign-tags__add"
+                        size="small"
+                        :disabled="isWorking || !tagRules"
+                        @click="onAddTagRule"
+                    >
+                        {{ $tc('mvx-active-campaign.tags.addRule') }}
+                    </sw-button>
+                </div>
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_tags_options %}
+            <sw-card
+                v-if="connection"
+                :title="$tc('mvx-active-campaign.tags.optionsCard')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-tags-options"
+            >
+                <sw-text-field
+                    v-model:value="connection.tagPrefix"
+                    name="mvx-tag-prefix"
+                    :label="$tc('mvx-active-campaign.tags.prefix')"
+                    :help-text="$tc('mvx-active-campaign.tags.prefixHelp')"
+                    :disabled="!canEdit"
+                    :maxlength="32"
+                />
+                <sw-alert
+                    v-if="!prefix"
+                    variant="warning"
+                >
+                    {{ $tc('mvx-active-campaign.tags.prefixEmpty') }}
+                </sw-alert>
+
+                <h4 class="mvx-active-campaign-tags__subtitle">{{ $tc('mvx-active-campaign.tags.eventTags') }}</h4>
+                <p class="mvx-active-campaign-tags__help">{{ $tc('mvx-active-campaign.tags.eventTagsHelp') }}</p>
+                <div
+                    v-for="(option, key) in eventTags"
+                    :key="key"
+                    class="mvx-active-campaign-tags__event"
+                >
+                    <sw-switch-field
+                        :value="option.enabled"
+                        :label="$tc(`mvx-active-campaign.tags.event.${key}`)"
+                        :disabled="!canEdit"
+                        @update:value="option.enabled = $event"
+                    />
+                    <sw-text-field
+                        v-model:value="option.name"
+                        :disabled="!canEdit || !option.enabled"
+                        :help-text="$tc('mvx-active-campaign.tags.fullName', 0, { name: fullName(option.name) })"
+                    />
+                </div>
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_tags_remote %}
+            <sw-card
+                :title="$tc('mvx-active-campaign.tags.remoteCard')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-tags-remote"
+            >
+                <div class="mvx-active-campaign-tags__actions">
+                    <sw-text-field
+                        v-model:value="remoteSearch"
+                        class="mvx-active-campaign-tags__search"
+                        :placeholder="$tc('mvx-active-campaign.tags.search')"
+                        @keyup.enter="onSearchRemote"
+                    />
+                    <sw-button
+                        size="small"
+                        :disabled="isWorking"
+                        @click="onSearchRemote"
+                    >
+                        {{ $tc('mvx-active-campaign.tags.searchButton') }}
+                    </sw-button>
+                </div>
+
+                <table
+                    v-if="remoteTags.length > 0"
+                    class="mvx-active-campaign-tags__table"
+                >
+                    <tbody>
+                        <tr
+                            v-for="tag in remoteTags"
+                            :key="tag.id"
+                        >
+                            <td>
+                                {{ tag.name }}
+                                <sw-label
+                                    v-if="tag.managed"
+                                    size="small"
+                                >
+                                    {{ $tc('mvx-active-campaign.tags.managed') }}
+                                </sw-label>
+                            </td>
+                            <td class="mvx-active-campaign-tags__id">#{{ tag.id }}</td>
+                            <td>
+                                <sw-button
+                                    v-if="canEdit"
+                                    size="x-small"
+                                    @click="onUseTag(tag)"
+                                >
+                                    {{ $tc('mvx-active-campaign.tags.useTag') }}
+                                </sw-button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p
+                    v-else
+                    class="mvx-active-campaign-tags__help"
+                >
+                    {{ $tc('mvx-active-campaign.tags.noRemoteTags') }}
+                </p>
+
+                <div class="mvx-active-campaign-tags__actions">
+                    <sw-button
+                        size="x-small"
+                        :disabled="remotePage <= 1 || isWorking"
+                        @click="onRemotePage(-1)"
+                    >
+                        ‹
+                    </sw-button>
+                    <span class="mvx-active-campaign-tags__help">{{ remotePage }} / {{ remotePages }}</span>
+                    <sw-button
+                        size="x-small"
+                        :disabled="remotePage >= remotePages || isWorking"
+                        @click="onRemotePage(1)"
+                    >
+                        ›
+                    </sw-button>
+                </div>
+
+                <div
+                    v-if="canEdit"
+                    class="mvx-active-campaign-tags__actions"
+                >
+                    <sw-text-field
+                        v-model:value="newTagName"
+                        class="mvx-active-campaign-tags__search"
+                        :placeholder="$tc('mvx-active-campaign.tags.newTag')"
+                    />
+                    <sw-button
+                        size="small"
+                        :disabled="isWorking || !newTagName.trim()"
+                        @click="onCreateTag"
+                    >
+                        {{ $tc('mvx-active-campaign.tags.createTag') }}
+                    </sw-button>
+                </div>
+            </sw-card>
+            {% endblock %}
+        </sw-card-view>
+    </template>
+</sw-page>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% block mvx_active_campaign_tag_card %}
+<sw-card
+    class="mvx-active-campaign-tag-card"
+    :title="$tc('mvx-active-campaign.tags.cardTitle')"
+    :is-loading="isLoading"
+    position-identifier="mvx-active-campaign-tag-card"
+>
+    <sw-alert
+        v-if="changedAt"
+        variant="warning"
+    >
+        {{ $tc('mvx-active-campaign.tags.recheckText') }}
+    </sw-alert>
+
+    <p>{{ $tc('mvx-active-campaign.tags.cardText', total, { count: total }) }}</p>
+    <p>{{ prefix ? $tc('mvx-active-campaign.tags.cardPrefix', 0, { prefix }) : $tc('mvx-active-campaign.tags.prefixEmpty') }}</p>
+
+    <router-link :to="{ name: 'mvx.active.campaign.tags', params: { id: connectionId } }">
+        {{ $tc('mvx-active-campaign.tags.open') }}
+    </router-link>
+</sw-card>
+{% endblock %}
