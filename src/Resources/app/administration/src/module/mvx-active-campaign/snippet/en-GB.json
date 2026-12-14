@@ -123,7 +123,38 @@
                     "delete": "Delete the contact in ActiveCampaign",
                     "keep": "Keep the contact"
                 },
-                "listConsentHelp": "List mappings require newsletter consent by default. A customer list mapping without this requirement adds every customer account; the merchant is legally responsible for that choice."
+                "listConsentHelp": "List mappings require newsletter consent by default. A customer list mapping without this requirement adds every customer account; the merchant is legally responsible for that choice.",
+                "ecom": {
+                    "card": "E-commerce (DeepData)",
+                    "unavailable": "The ActiveCampaign plan of this account has no e-commerce (DeepData). Orders and abandoned carts are not sent.",
+                    "missingConnection": "The DeepData connection does not exist yet. Assign a sales channel with a domain and save the connection.",
+                    "cancelledModeLabel": "Cancelled and refunded orders",
+                    "cancelledModeHelp": "ActiveCampaign has no order status. Cancelled orders and refunded payments either keep the order with all amounts set to 0 (purchase history stays, revenue is corrected) or delete it.",
+                    "cancelledMode": {
+                        "zero": "Keep with amounts 0",
+                        "delete": "Delete in ActiveCampaign"
+                    },
+                    "importMonths": "Historical import window (months)",
+                    "importMonthsHelp": "Orders placed before the start of the live sync are imported only when they are younger than this many months before it. 0 imports all orders.",
+                    "cartDelay": "Cart abandoned after (minutes)",
+                    "cartDelayHelp": "A cart that has not changed for this time is sent as an abandoned cart (15 to 1440 minutes).",
+                    "cartMaxAge": "Ignore carts older than (days)",
+                    "cartLinkDays": "Recovery link valid for (days)",
+                    "cartLinkDaysHelp": "The link in the abandoned cart e-mail restores the products in the cart's language and currency. It never logs the customer in.",
+                    "cartConsentLabel": "Abandoned carts are sent for",
+                    "cartConsentHelp": "By default only carts of customers with newsletter consent are sent.",
+                    "cartConsent": {
+                        "newsletter": "Customers with marketing consent",
+                        "all": "All customers with an e-mail address"
+                    },
+                    "cartConsentAllWarning": "You are responsible for the legal basis of abandoned cart e-mails to customers without marketing consent.",
+                    "importTitle": "Historical orders",
+                    "importText": "Sends all orders of the assigned sales channels within the import window. Orders placed before the start of the live sync run no automations in ActiveCampaign. The import runs on the message queue.",
+                    "since": "Live sync since {date}.",
+                    "counts": "Orders: {synced} synced, {pending} pending, {failed} failed, {skipped} skipped.",
+                    "importButton": "Import historical orders",
+                    "importStarted": "The import of historical orders has started."
+                }
             },
             "delete": {
                 "title": "Delete connection",

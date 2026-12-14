@@ -123,7 +123,38 @@
                     "delete": "Kontakt in ActiveCampaign löschen",
                     "keep": "Kontakt behalten"
                 },
-                "listConsentHelp": "Listenzuordnungen setzen standardmäßig eine Newsletter-Einwilligung voraus. Eine Kundenlisten-Zuordnung ohne diese Voraussetzung trägt jedes Kundenkonto ein; der Händler ist für diese Entscheidung rechtlich verantwortlich."
+                "listConsentHelp": "Listenzuordnungen setzen standardmäßig eine Newsletter-Einwilligung voraus. Eine Kundenlisten-Zuordnung ohne diese Voraussetzung trägt jedes Kundenkonto ein; der Händler ist für diese Entscheidung rechtlich verantwortlich.",
+                "ecom": {
+                    "card": "E-Commerce (DeepData)",
+                    "unavailable": "Der ActiveCampaign-Tarif dieses Kontos enthält kein E-Commerce (DeepData). Bestellungen und abgebrochene Warenkörbe werden nicht gesendet.",
+                    "missingConnection": "Die DeepData-Verbindung existiert noch nicht. Ordnen Sie einen Verkaufskanal mit Domain zu und speichern Sie die Verbindung.",
+                    "cancelledModeLabel": "Stornierte und erstattete Bestellungen",
+                    "cancelledModeHelp": "ActiveCampaign kennt keinen Bestellstatus. Stornierte Bestellungen und erstattete Zahlungen behalten die Bestellung mit allen Beträgen auf 0 (die Kaufhistorie bleibt, der Umsatz wird korrigiert) oder löschen sie.",
+                    "cancelledMode": {
+                        "zero": "Mit Beträgen 0 behalten",
+                        "delete": "In ActiveCampaign löschen"
+                    },
+                    "importMonths": "Zeitraum des Imports (Monate)",
+                    "importMonthsHelp": "Bestellungen vor dem Start der Live-Synchronisation werden nur importiert, wenn sie höchstens so viele Monate davor liegen. 0 importiert alle Bestellungen.",
+                    "cartDelay": "Warenkorb abgebrochen nach (Minuten)",
+                    "cartDelayHelp": "Ein Warenkorb, der sich so lange nicht geändert hat, wird als abgebrochener Warenkorb gesendet (15 bis 1440 Minuten).",
+                    "cartMaxAge": "Warenkörbe ignorieren, die älter sind als (Tage)",
+                    "cartLinkDays": "Wiederherstellungslink gültig für (Tage)",
+                    "cartLinkDaysHelp": "Der Link in der E-Mail zum abgebrochenen Warenkorb stellt die Produkte in Sprache und Währung des Warenkorbs wieder her. Er meldet den Kunden nie an.",
+                    "cartConsentLabel": "Abgebrochene Warenkörbe werden gesendet für",
+                    "cartConsentHelp": "Standardmäßig werden nur Warenkörbe von Kunden mit Newsletter-Einwilligung gesendet.",
+                    "cartConsent": {
+                        "newsletter": "Kunden mit Marketing-Einwilligung",
+                        "all": "Alle Kunden mit E-Mail-Adresse"
+                    },
+                    "cartConsentAllWarning": "Sie sind für die Rechtsgrundlage von E-Mails zu abgebrochenen Warenkörben an Kunden ohne Marketing-Einwilligung verantwortlich.",
+                    "importTitle": "Historische Bestellungen",
+                    "importText": "Sendet alle Bestellungen der zugeordneten Verkaufskanäle im Importzeitraum. Bestellungen vor dem Start der Live-Synchronisation starten in ActiveCampaign keine Automationen. Der Import läuft über die Message Queue.",
+                    "since": "Live-Synchronisation seit {date}.",
+                    "counts": "Bestellungen: {synced} synchronisiert, {pending} ausstehend, {failed} fehlgeschlagen, {skipped} übersprungen.",
+                    "importButton": "Historische Bestellungen importieren",
+                    "importStarted": "Der Import der historischen Bestellungen wurde gestartet."
+                }
             },
             "delete": {
                 "title": "Verbindung löschen",

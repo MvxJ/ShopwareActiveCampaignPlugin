@@ -31,13 +31,27 @@ function emptyForm() {
         syncGuests: false,
         contactNote: true,
         contactDeleteMode: 'delete',
+        ecomCancelledMode: 'zero',
+        ecomImportMonths: 24,
+        abandonedCartDelayMinutes: 60,
+        abandonedCartMaxAgeDays: 7,
+        abandonedCartLinkDays: 30,
+        abandonedCartConsent: 'newsletter',
     };
 }
 
 Shopware.Component.register('mvx-active-campaign-connection-detail', {
     template,
 
-    inject: ['repositoryFactory', 'acl', 'mvxActiveCampaignConnectionService', 'mvxActiveCampaignStatusService', 'systemConfigApiService'],
+    inject: [
+        'repositoryFactory',
+        'acl',
+        'mvxActiveCampaignConnectionService',
+        'mvxActiveCampaignStatusService',
+        'mvxActiveCampaignReindexService',
+        'mvxActiveCampaignSyncReportService',
+        'systemConfigApiService',
+    ],
 
     mixins: [Shopware.Mixin.getByName('notification')],
 
@@ -63,6 +77,8 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
             isSaveSuccessful: false,
             showDeleteModal: false,
             shopDoubleOptIn: false,
+            orderCounts: null,
+            isImporting: false,
         };
     },
 
@@ -150,6 +166,38 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
             }));
         },
 
+        cancelledModeOptions() {
+            return ['zero', 'delete'].map((value) => ({
+                value,
+                label: this.$tc(`mvx-active-campaign.connection.detail.ecom.cancelledMode.${value}`),
+            }));
+        },
+
+        cartConsentOptions() {
+            return ['newsletter', 'all'].map((value) => ({
+                value,
+                label: this.$tc(`mvx-active-campaign.connection.detail.ecom.cartConsent.${value}`),
+            }));
+        },
+
+        isEcomOn() {
+            return this.isModuleOn('deepData') || this.isModuleOn('abandonedCart');
+        },
+
+        deepDataUnavailable() {
+            return this.features.deepData === 'unavailable';
+        },
+
+        deepDataMissing() {
+            return !this.isCreate && this.isEcomOn && !this.deepDataUnavailable && !this.connection?.deepDataConnectionId;
+        },
+
+        deepDataSince() {
+            const since = this.connection?.deepDataSince;
+
+            return since ? Shopware.Utils.format.date(since) : null;
+        },
+
         showDoubleOptInWarning() {
             return this.form.doubleOptInMode === 'none' && this.shopDoubleOptIn;
         },
@@ -174,7 +222,13 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
             this.isLoading = true;
             this.testResult = null;
 
-            return Promise.all([this.loadConnection(), this.loadTakenSalesChannels(), this.loadGlobalModules(), this.loadShopDoubleOptIn()])
+            return Promise.all([
+                this.loadConnection(),
+                this.loadTakenSalesChannels(),
+                this.loadGlobalModules(),
+                this.loadShopDoubleOptIn(),
+                this.loadOrderCounts(),
+            ])
                 .finally(() => {
                     this.isLoading = false;
                 });
@@ -210,6 +264,12 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                     syncGuests: !!connection.syncGuests,
                     contactNote: connection.contactNote !== false,
                     contactDeleteMode: connection.contactDeleteMode || 'delete',
+                    ecomCancelledMode: connection.ecomCancelledMode || 'zero',
+                    ecomImportMonths: connection.ecomImportMonths ?? 24,
+                    abandonedCartDelayMinutes: connection.abandonedCartDelayMinutes ?? 60,
+                    abandonedCartMaxAgeDays: connection.abandonedCartMaxAgeDays ?? 7,
+                    abandonedCartLinkDays: connection.abandonedCartLinkDays ?? 30,
+                    abandonedCartConsent: connection.abandonedCartConsent || 'newsletter',
                 };
             });
         },
@@ -247,6 +307,39 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                 })
                 .catch(() => {
                     this.shopDoubleOptIn = false;
+                });
+        },
+
+        loadOrderCounts() {
+            if (this.isCreate) {
+                this.orderCounts = null;
+
+                return Promise.resolve();
+            }
+
+            return this.mvxActiveCampaignSyncReportService
+                .getReport(this.connectionId, { remoteType: 'ecom_order', limit: 1 })
+                .then((report) => {
+                    this.orderCounts = report.counts || {};
+                })
+                .catch(() => {
+                    this.orderCounts = null;
+                });
+        },
+
+        onImportOrders() {
+            this.isImporting = true;
+
+            return this.mvxActiveCampaignReindexService
+                .reindex(['order'])
+                .then(() => {
+                    this.createNotificationSuccess({ message: this.$tc('mvx-active-campaign.connection.detail.ecom.importStarted') });
+                })
+                .catch((error) => {
+                    this.createNotificationError({ message: this.errorMessage(error) });
+                })
+                .finally(() => {
+                    this.isImporting = false;
                 });
         },
 

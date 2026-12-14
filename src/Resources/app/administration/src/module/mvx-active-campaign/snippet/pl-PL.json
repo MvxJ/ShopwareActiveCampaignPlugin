@@ -123,7 +123,38 @@
                     "delete": "Usuń kontakt w ActiveCampaign",
                     "keep": "Zachowaj kontakt"
                 },
-                "listConsentHelp": "Mapowania list domyślnie wymagają zgody na newsletter. Mapowanie listy klientów bez tego wymogu dodaje każde konto klienta; odpowiedzialność prawną za ten wybór ponosi sprzedawca."
+                "listConsentHelp": "Mapowania list domyślnie wymagają zgody na newsletter. Mapowanie listy klientów bez tego wymogu dodaje każde konto klienta; odpowiedzialność prawną za ten wybór ponosi sprzedawca.",
+                "ecom": {
+                    "card": "E-commerce (DeepData)",
+                    "unavailable": "Plan ActiveCampaign tego konta nie obejmuje e-commerce (DeepData). Zamówienia i porzucone koszyki nie są wysyłane.",
+                    "missingConnection": "Połączenie DeepData jeszcze nie istnieje. Przypisz kanał sprzedaży z domeną i zapisz połączenie.",
+                    "cancelledModeLabel": "Anulowane i zwrócone zamówienia",
+                    "cancelledModeHelp": "ActiveCampaign nie ma statusu zamówienia. Anulowane zamówienia i zwrócone płatności zostają z kwotami ustawionymi na 0 (historia zakupów zostaje, przychód jest korygowany) albo są usuwane.",
+                    "cancelledMode": {
+                        "zero": "Zostaw z kwotami 0",
+                        "delete": "Usuń w ActiveCampaign"
+                    },
+                    "importMonths": "Okres importu historycznego (miesiące)",
+                    "importMonthsHelp": "Zamówienia sprzed startu synchronizacji na żywo są importowane tylko, jeśli są młodsze niż tyle miesięcy przed nim. 0 importuje wszystkie zamówienia.",
+                    "cartDelay": "Koszyk porzucony po (minuty)",
+                    "cartDelayHelp": "Koszyk, który nie zmienił się przez ten czas, jest wysyłany jako porzucony (od 15 do 1440 minut).",
+                    "cartMaxAge": "Pomijaj koszyki starsze niż (dni)",
+                    "cartLinkDays": "Link odzyskania ważny przez (dni)",
+                    "cartLinkDaysHelp": "Link w e-mailu o porzuconym koszyku przywraca produkty w języku i walucie koszyka. Nigdy nie loguje klienta.",
+                    "cartConsentLabel": "Porzucone koszyki są wysyłane dla",
+                    "cartConsentHelp": "Domyślnie wysyłane są tylko koszyki klientów ze zgodą na newsletter.",
+                    "cartConsent": {
+                        "newsletter": "Klientów ze zgodą marketingową",
+                        "all": "Wszystkich klientów z adresem e-mail"
+                    },
+                    "cartConsentAllWarning": "Odpowiadasz za podstawę prawną e-maili o porzuconym koszyku do klientów bez zgody marketingowej.",
+                    "importTitle": "Zamówienia historyczne",
+                    "importText": "Wysyła wszystkie zamówienia przypisanych kanałów sprzedaży z okresu importu. Zamówienia sprzed startu synchronizacji na żywo nie uruchamiają automatyzacji w ActiveCampaign. Import działa przez kolejkę wiadomości.",
+                    "since": "Synchronizacja na żywo od {date}.",
+                    "counts": "Zamówienia: {synced} zsynchronizowane, {pending} oczekujące, {failed} błędne, {skipped} pominięte.",
+                    "importButton": "Importuj zamówienia historyczne",
+                    "importStarted": "Import zamówień historycznych został uruchomiony."
+                }
             },
             "delete": {
                 "title": "Usuń połączenie",

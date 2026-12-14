@@ -302,6 +302,122 @@
             </sw-card>
             {% endblock %}
 
+            {% block mvx_active_campaign_connection_detail_ecom %}
+            <sw-card
+                v-if="isEcomOn || deepDataUnavailable"
+                class="mvx-active-campaign-connection-detail__ecom"
+                :title="$tc('mvx-active-campaign.connection.detail.ecom.card')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-connection-detail-ecom"
+            >
+                <sw-alert
+                    v-if="deepDataUnavailable"
+                    variant="warning"
+                >
+                    {{ $tc('mvx-active-campaign.connection.detail.ecom.unavailable') }}
+                </sw-alert>
+
+                <sw-alert
+                    v-else-if="deepDataMissing"
+                    variant="warning"
+                >
+                    {{ $tc('mvx-active-campaign.connection.detail.ecom.missingConnection') }}
+                </sw-alert>
+
+                <template v-if="!deepDataUnavailable">
+                    <sw-single-select
+                        :value="form.ecomCancelledMode"
+                        :options="cancelledModeOptions"
+                        :label="$tc('mvx-active-campaign.connection.detail.ecom.cancelledModeLabel')"
+                        :help-text="$tc('mvx-active-campaign.connection.detail.ecom.cancelledModeHelp')"
+                        :disabled="!canEdit"
+                        @update:value="form.ecomCancelledMode = $event"
+                    />
+
+                    <sw-number-field
+                        v-model:value="form.ecomImportMonths"
+                        number-type="int"
+                        :min="0"
+                        :max="240"
+                        :label="$tc('mvx-active-campaign.connection.detail.ecom.importMonths')"
+                        :help-text="$tc('mvx-active-campaign.connection.detail.ecom.importMonthsHelp')"
+                        :disabled="!canEdit"
+                    />
+
+                    <sw-number-field
+                        v-model:value="form.abandonedCartDelayMinutes"
+                        number-type="int"
+                        :min="15"
+                        :max="1440"
+                        :label="$tc('mvx-active-campaign.connection.detail.ecom.cartDelay')"
+                        :help-text="$tc('mvx-active-campaign.connection.detail.ecom.cartDelayHelp')"
+                        :disabled="!canEdit"
+                    />
+
+                    <sw-number-field
+                        v-model:value="form.abandonedCartMaxAgeDays"
+                        number-type="int"
+                        :min="1"
+                        :max="90"
+                        :label="$tc('mvx-active-campaign.connection.detail.ecom.cartMaxAge')"
+                        :disabled="!canEdit"
+                    />
+
+                    <sw-number-field
+                        v-model:value="form.abandonedCartLinkDays"
+                        number-type="int"
+                        :min="1"
+                        :max="365"
+                        :label="$tc('mvx-active-campaign.connection.detail.ecom.cartLinkDays')"
+                        :help-text="$tc('mvx-active-campaign.connection.detail.ecom.cartLinkDaysHelp')"
+                        :disabled="!canEdit"
+                    />
+
+                    <sw-single-select
+                        :value="form.abandonedCartConsent"
+                        :options="cartConsentOptions"
+                        :label="$tc('mvx-active-campaign.connection.detail.ecom.cartConsentLabel')"
+                        :help-text="$tc('mvx-active-campaign.connection.detail.ecom.cartConsentHelp')"
+                        :disabled="!canEdit"
+                        @update:value="form.abandonedCartConsent = $event"
+                    />
+
+                    <sw-alert
+                        v-if="form.abandonedCartConsent === 'all'"
+                        variant="info"
+                    >
+                        {{ $tc('mvx-active-campaign.connection.detail.ecom.cartConsentAllWarning') }}
+                    </sw-alert>
+
+                    <div
+                        v-if="!isCreate"
+                        class="mvx-active-campaign-connection-detail__ecom-import"
+                    >
+                        <h4>{{ $tc('mvx-active-campaign.connection.detail.ecom.importTitle') }}</h4>
+                        <p>{{ $tc('mvx-active-campaign.connection.detail.ecom.importText') }}</p>
+                        <p v-if="deepDataSince">
+                            {{ $tc('mvx-active-campaign.connection.detail.ecom.since', 0, { date: deepDataSince }) }}
+                        </p>
+                        <p v-if="orderCounts">
+                            {{ $tc('mvx-active-campaign.connection.detail.ecom.counts', 0, {
+                                synced: orderCounts.synced || 0,
+                                pending: orderCounts.pending || 0,
+                                failed: orderCounts.failed || 0,
+                                skipped: orderCounts.skipped || 0,
+                            }) }}
+                        </p>
+                        <sw-button
+                            :disabled="!canEdit || !connection || !connection.deepDataConnectionId"
+                            :is-loading="isImporting"
+                            @click="onImportOrders"
+                        >
+                            {{ $tc('mvx-active-campaign.connection.detail.ecom.importButton') }}
+                        </sw-button>
+                    </div>
+                </template>
+            </sw-card>
+            {% endblock %}
+
             {% block mvx_active_campaign_connection_detail_events %}
             <sw-card
                 :title="$tc('mvx-active-campaign.connection.detail.eventsCard')"
