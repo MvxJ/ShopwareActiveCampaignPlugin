@@ -1,0 +1,22 @@
+// ActiveCampaign form elements: theme variables only, the default theme's form styles do the rest.
+.mvx-ac-form__hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.mvx-ac-form__title {
+    margin-bottom: $spacer;
+}
+
+.mvx-ac-form__success:focus {
+    outline: none;
+}
+
+.mvx-ac-embed--floating-bar,
+.mvx-ac-embed--floating-box,
+.mvx-ac-embed--modal {
+    min-height: 0;
+}

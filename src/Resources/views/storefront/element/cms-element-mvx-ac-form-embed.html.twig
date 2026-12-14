@@ -1,0 +1,28 @@
+{#
+ # Embedded ActiveCampaign form. No ActiveCampaign script in the markup: the storefront plugin loads
+ # it only after the visitor allowed the cookie "ActiveCampaign forms"; until then a placeholder is shown.
+ # Floating and modal forms are placed by ActiveCampaign's script and have no in-page box.
+ #}
+{% block element_mvx_ac_form_embed %}
+    {% set mvxEmbed = element.data %}
+    {% if mvxEmbed and mvxEmbed.available %}
+        <div class="cms-element-mvx-ac-form-embed mvx-ac-embed mvx-ac-embed--{{ mvxEmbed.formType }}"
+             data-mvx-ac-embed
+             data-mvx-ac-embed-options="{{ {
+                 scriptUrl: mvxEmbed.scriptUrl,
+                 visibility: mvxEmbed.visibility,
+                 stateUrl: path('frontend.mvx-active-campaign.form.state')
+             }|json_encode }}"
+             {% if mvxEmbed.visibility != 'all' %}hidden{% endif %}>
+            {% block element_mvx_ac_form_embed_placeholder %}
+                <div class="mvx-ac-embed__placeholder alert alert-info" data-mvx-ac-embed-placeholder>
+                    <p class="mb-2">{{ 'mvx-active-campaign.form.embedPlaceholder'|trans|sw_sanitize }}</p>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-mvx-ac-embed-allow>
+                        {{ 'mvx-active-campaign.form.embedAllow'|trans|sw_sanitize }}
+                    </button>
+                </div>
+            {% endblock %}
+            <div class="{{ mvxEmbed.containerClass }}" data-mvx-ac-embed-container></div>
+        </div>
+    {% endif %}
+{% endblock %}

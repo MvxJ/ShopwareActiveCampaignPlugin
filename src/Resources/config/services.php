@@ -9,6 +9,9 @@ use Mvx\ActiveCampaign\Api\Logging\ApiLogger;
 use Mvx\ActiveCampaign\Api\Logging\Redactor;
 use Mvx\ActiveCampaign\Api\RateLimit\AccountRateLimiter;
 use Mvx\ActiveCampaign\Api\RateLimit\CooldownRegistry;
+use Mvx\ActiveCampaign\Cms\Resolver\EmbedFormCmsElementResolver;
+use Mvx\ActiveCampaign\Cms\Resolver\NativeFormCmsElementResolver;
+use Mvx\ActiveCampaign\Cms\Resolver\NewsletterFormCmsElementResolver;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionSalesChannelDefinition;
 use Mvx\ActiveCampaign\Connection\Secret\SecretKey;
@@ -23,10 +26,15 @@ use Mvx\ActiveCampaign\Indexer\ActiveCampaignProductIndexer;
 use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\MailingList\Entity\ListMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\Tag\Entity\TagRuleDefinition;
+use Mvx\ActiveCampaign\StoreApi\Route\AbstractFormConfirmRoute;
+use Mvx\ActiveCampaign\StoreApi\Route\AbstractFormSubmitRoute;
+use Mvx\ActiveCampaign\StoreApi\Route\FormConfirmRoute;
+use Mvx\ActiveCampaign\StoreApi\Route\FormSubmitRoute;
 use Mvx\ActiveCampaign\Storefront\Cart\CartRecoveryController;
 use Mvx\ActiveCampaign\Storefront\Cookie\TrackingCookieAvailability;
 use Mvx\ActiveCampaign\Storefront\Cookie\TrackingCookieListener;
 use Mvx\ActiveCampaign\Storefront\Cookie\TrackingCookieProvider;
+use Mvx\ActiveCampaign\Storefront\Form\FormController as StorefrontFormController;
 use Mvx\ActiveCampaign\Storefront\Tracking\TrackingController;
 use Mvx\ActiveCampaign\Storefront\Tracking\TrackingPageSubscriber;
 use Mvx\ActiveCampaign\Sync\State\Entity\SyncStateDefinition;
@@ -119,6 +127,11 @@ return static function (ContainerConfigurator $configurator): void {
         ->public();
     $services->load('Mvx\\ActiveCampaign\\Webhook\\Controller\\', '../../Webhook/Controller/')
         ->public();
+    // Store API routes are controllers (public); the abstract routes are the extension points.
+    $services->load('Mvx\\ActiveCampaign\\StoreApi\\Route\\', '../../StoreApi/Route/*Route.php')
+        ->public();
+    $services->alias(AbstractFormSubmitRoute::class, FormSubmitRoute::class);
+    $services->alias(AbstractFormConfirmRoute::class, FormConfirmRoute::class);
 
     // Shared by all workers on hosts that share cache.app (and the lock store). Multi-host setups
     // need Redis for cache.app and LOCK_DSN.
@@ -173,7 +186,7 @@ return static function (ContainerConfigurator $configurator): void {
     }
 
     // Storefront controllers are wired like Shopware's own (container for the storefront helpers).
-    foreach ([CartRecoveryController::class, TrackingController::class] as $controller) {
+    foreach ([CartRecoveryController::class, TrackingController::class, StorefrontFormController::class] as $controller) {
         $services->set($controller)
             ->autoconfigure(false)
             ->public()
@@ -209,6 +222,10 @@ return static function (ContainerConfigurator $configurator): void {
     }
 
     $services->alias(TagIdStoreInterface::class, RemoteTagStore::class);
+
+    foreach ([NativeFormCmsElementResolver::class, NewsletterFormCmsElementResolver::class, EmbedFormCmsElementResolver::class] as $resolver) {
+        $services->set($resolver)->tag('shopware.cms.data_resolver');
+    }
 
     $services->set(SecretKey::class)
         ->factory([SecretKey::class, 'fromConfiguration'])

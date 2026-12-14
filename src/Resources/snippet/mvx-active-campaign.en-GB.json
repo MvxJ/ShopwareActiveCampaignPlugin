@@ -9,8 +9,33 @@
         },
         "cookie": {
             "groupName": "ActiveCampaign",
-            "groupDescription": "Lets us connect your visits and actions in our shop (viewed products, cart, orders) with your contact in our e-mail marketing tool ActiveCampaign, to send you more relevant messages.",
-            "trackingName": "ActiveCampaign tracking"
+            "groupDescription": "Lets us connect your visits and actions in our shop (viewed products, cart, orders) with your contact in our e-mail marketing tool ActiveCampaign, to send you more relevant messages, and shows sign-up forms provided by ActiveCampaign.",
+            "trackingName": "ActiveCampaign tracking",
+            "formsName": "ActiveCampaign forms"
+        },
+        "form": {
+            "required": "Required",
+            "submit": "Subscribe",
+            "consentDefault": "I agree to receive marketing e-mails and can withdraw my consent at any time.",
+            "privacyLink": "Privacy policy",
+            "success": "Thank you for signing up!",
+            "successPending": "Thank you! Please check your inbox and confirm your sign-up with the link in the e-mail.",
+            "confirmed": "Thank you! Your sign-up is confirmed.",
+            "sending": "Sending…",
+            "noscript": "Please enable JavaScript to use this form.",
+            "selectPlaceholder": "Please select",
+            "embedPlaceholder": "This form is provided by ActiveCampaign. Allow ActiveCampaign cookies to show it.",
+            "embedAllow": "Cookie settings",
+            "error": {
+                "required": "Please fill in this field.",
+                "email": "Please enter a valid e-mail address.",
+                "consent": "Please confirm your consent.",
+                "invalid": "Please check this field.",
+                "tooManyRequests": "Too many attempts. Please try again later.",
+                "unavailable": "This form is currently not available.",
+                "general": "The form could not be sent. Please try again.",
+                "invalidConfirmation": "The confirmation link is invalid or has expired."
+            }
         }
     }
 }

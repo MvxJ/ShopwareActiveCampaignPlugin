@@ -1,0 +1,110 @@
+{#
+ # Native ActiveCampaign form. The markup holds no visitor data (cacheable); prefill and visibility
+ # come from the private form state in the browser. Lists, tags and the automation stay on the server.
+ #}
+{% block element_mvx_ac_form %}
+    {% set mvxForm = element.data %}
+    {% if mvxForm and mvxForm.available %}
+        {% set formId = 'mvx-ac-' ~ mvxForm.slotId %}
+        {% set mvxFormOptions = {
+            submitUrl: path('frontend.mvx-active-campaign.form.submit', { slotId: mvxForm.slotId }),
+            stateUrl: path('frontend.mvx-active-campaign.form.state'),
+            visibility: mvxForm.visibility,
+            listId: mvxForm.listId,
+            messages: {
+                general: 'mvx-active-campaign.form.error.general'|trans|sw_sanitize,
+                sending: 'mvx-active-campaign.form.sending'|trans|sw_sanitize
+            }
+        } %}
+
+        <div class="cms-element-mvx-ac-form mvx-ac-form"
+             data-mvx-ac-form
+             data-mvx-ac-form-options="{{ mvxFormOptions|json_encode }}"
+             {% if mvxForm.visibility != 'all' %}hidden{% endif %}>
+            {% block element_mvx_ac_form_title %}
+                {% if mvxForm.title %}
+                    <h2 class="h3 mvx-ac-form__title" id="{{ formId }}-title">{{ mvxForm.title }}</h2>
+                {% endif %}
+            {% endblock %}
+
+            <form class="mvx-ac-form__form"
+                  method="post"
+                  action="{{ mvxFormOptions.submitUrl }}"
+                  novalidate
+                  {% if mvxForm.title %}aria-labelledby="{{ formId }}-title"{% endif %}>
+                <div class="row g-2">
+                    {% block element_mvx_ac_form_fields %}
+                        {% for field in mvxForm.fields %}
+                            {% sw_include '@MvxActiveCampaign/storefront/element/mvx-ac-form/field.html.twig' with {
+                                field: field,
+                                fieldId: formId ~ '-' ~ loop.index
+                            } %}
+                        {% endfor %}
+                    {% endblock %}
+
+                    {% block element_mvx_ac_form_consent %}
+                        {% if mvxForm.consentRequired %}
+                            <div class="col-12 mb-2" data-mvx-ac-field="consent">
+                                <div class="form-check">
+                                    <input type="checkbox"
+                                           class="form-check-input"
+                                           id="{{ formId }}-consent"
+                                           name="consent"
+                                           value="1"
+                                           required
+                                           aria-required="true"
+                                           aria-describedby="{{ formId }}-consent-feedback">
+                                    <label class="form-check-label" for="{{ formId }}-consent">
+                                        {% if mvxForm.consentText %}
+                                            {{ mvxForm.consentText|sw_sanitize }}
+                                        {% else %}
+                                            {{ 'mvx-active-campaign.form.consentDefault'|trans|sw_sanitize }}
+                                            {% set privacyPage = config('core.basicInformation.privacyPage') %}
+                                            {% if privacyPage %}
+                                                <a href="{{ path('frontend.cms.page', { id: privacyPage }) }}" target="_blank" rel="noopener">{{ 'mvx-active-campaign.form.privacyLink'|trans|sw_sanitize }}</a>
+                                            {% endif %}
+                                        {% endif %}
+                                        <span aria-hidden="true">*</span>
+                                    </label>
+                                    <div class="invalid-feedback" id="{{ formId }}-consent-feedback"></div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% endblock %}
+
+                    {% block element_mvx_ac_form_hidden %}
+                        {# honeypot: people leave it empty #}
+                        <div class="mvx-ac-form__hp" aria-hidden="true">
+                            <label for="{{ formId }}-hp">Website</label>
+                            <input type="text" id="{{ formId }}-hp" name="hp" value="" tabindex="-1" autocomplete="off">
+                        </div>
+                        {% if mvxForm.entity and mvxForm.entityId %}
+                            <input type="hidden" name="entity" value="{{ mvxForm.entity }}">
+                            <input type="hidden" name="entityId" value="{{ mvxForm.entityId }}">
+                        {% endif %}
+                    {% endblock %}
+
+                    {% block element_mvx_ac_form_captcha %}
+                        {% sw_include '@Storefront/storefront/component/captcha/base.html.twig' with { additionalClass: 'col-12', formId: formId } %}
+                    {% endblock %}
+
+                    {% block element_mvx_ac_form_status %}
+                        <div class="col-12">
+                            <div class="mvx-ac-form__status" role="status" aria-live="polite"></div>
+                        </div>
+                    {% endblock %}
+
+                    {% block element_mvx_ac_form_submit %}
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary mvx-ac-form__submit">
+                                {{ mvxForm.buttonText ?: 'mvx-active-campaign.form.submit'|trans|sw_sanitize }}
+                            </button>
+                        </div>
+                    {% endblock %}
+                </div>
+            </form>
+
+            <noscript><p class="mvx-ac-form__noscript">{{ 'mvx-active-campaign.form.noscript'|trans|sw_sanitize }}</p></noscript>
+        </div>
+    {% endif %}
+{% endblock %}

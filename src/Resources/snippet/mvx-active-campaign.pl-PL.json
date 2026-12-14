@@ -9,8 +9,33 @@
         },
         "cookie": {
             "groupName": "ActiveCampaign",
-            "groupDescription": "Pozwala nam powiązać Twoje wizyty i działania w sklepie (oglądane produkty, koszyk, zamówienia) z Twoim kontaktem w naszym narzędziu do e-mail marketingu ActiveCampaign, aby wysyłać Ci trafniejsze wiadomości.",
-            "trackingName": "Śledzenie ActiveCampaign"
+            "groupDescription": "Pozwala powiązać Twoje wizyty i działania w naszym sklepie (oglądane produkty, koszyk, zamówienia) z Twoim kontaktem w naszym narzędziu e-mail marketingu ActiveCampaign, aby wysyłać trafniejsze wiadomości, oraz wyświetla formularze zapisu ActiveCampaign.",
+            "trackingName": "Śledzenie ActiveCampaign",
+            "formsName": "Formularze ActiveCampaign"
+        },
+        "form": {
+            "required": "Wymagane",
+            "submit": "Zapisz się",
+            "consentDefault": "Wyrażam zgodę na otrzymywanie e-maili marketingowych i mogę ją w każdej chwili wycofać.",
+            "privacyLink": "Polityka prywatności",
+            "success": "Dziękujemy za zapis!",
+            "successPending": "Dziękujemy! Sprawdź skrzynkę i potwierdź zapis linkiem z wiadomości e-mail.",
+            "confirmed": "Dziękujemy! Twój zapis został potwierdzony.",
+            "sending": "Wysyłanie…",
+            "noscript": "Włącz JavaScript, aby skorzystać z tego formularza.",
+            "selectPlaceholder": "Wybierz",
+            "embedPlaceholder": "Ten formularz jest dostarczany przez ActiveCampaign. Zezwól na pliki cookie ActiveCampaign, aby go wyświetlić.",
+            "embedAllow": "Ustawienia cookie",
+            "error": {
+                "required": "Wypełnij to pole.",
+                "email": "Podaj poprawny adres e-mail.",
+                "consent": "Potwierdź swoją zgodę.",
+                "invalid": "Sprawdź to pole.",
+                "tooManyRequests": "Zbyt wiele prób. Spróbuj ponownie później.",
+                "unavailable": "Ten formularz jest obecnie niedostępny.",
+                "general": "Nie udało się wysłać formularza. Spróbuj ponownie.",
+                "invalidConfirmation": "Link potwierdzający jest nieprawidłowy lub wygasł."
+            }
         }
     }
 }

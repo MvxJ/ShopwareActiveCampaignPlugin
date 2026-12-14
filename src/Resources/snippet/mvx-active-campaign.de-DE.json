@@ -9,8 +9,33 @@
         },
         "cookie": {
             "groupName": "ActiveCampaign",
-            "groupDescription": "Ermöglicht es uns, Ihre Besuche und Aktionen in unserem Shop (angesehene Produkte, Warenkorb, Bestellungen) mit Ihrem Kontakt in unserem E-Mail-Marketing-Tool ActiveCampaign zu verknüpfen, um Ihnen relevantere Nachrichten zu senden.",
-            "trackingName": "ActiveCampaign-Tracking"
+            "groupDescription": "Ermöglicht es uns, Ihre Besuche und Aktionen in unserem Shop (angesehene Produkte, Warenkorb, Bestellungen) mit Ihrem Kontakt in unserem E-Mail-Marketing-Tool ActiveCampaign zu verknüpfen, um Ihnen relevantere Nachrichten zu senden, und zeigt Anmeldeformulare von ActiveCampaign an.",
+            "trackingName": "ActiveCampaign-Tracking",
+            "formsName": "ActiveCampaign-Formulare"
+        },
+        "form": {
+            "required": "Pflichtfeld",
+            "submit": "Anmelden",
+            "consentDefault": "Ich möchte Marketing-E-Mails erhalten und kann meine Einwilligung jederzeit widerrufen.",
+            "privacyLink": "Datenschutzerklärung",
+            "success": "Vielen Dank für Ihre Anmeldung!",
+            "successPending": "Vielen Dank! Bitte prüfen Sie Ihr Postfach und bestätigen Sie die Anmeldung über den Link in der E-Mail.",
+            "confirmed": "Vielen Dank! Ihre Anmeldung ist bestätigt.",
+            "sending": "Wird gesendet…",
+            "noscript": "Bitte aktivieren Sie JavaScript, um dieses Formular zu nutzen.",
+            "selectPlaceholder": "Bitte wählen",
+            "embedPlaceholder": "Dieses Formular wird von ActiveCampaign bereitgestellt. Erlauben Sie ActiveCampaign-Cookies, um es anzuzeigen.",
+            "embedAllow": "Cookie-Einstellungen",
+            "error": {
+                "required": "Bitte füllen Sie dieses Feld aus.",
+                "email": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+                "consent": "Bitte bestätigen Sie Ihre Einwilligung.",
+                "invalid": "Bitte prüfen Sie dieses Feld.",
+                "tooManyRequests": "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
+                "unavailable": "Dieses Formular ist derzeit nicht verfügbar.",
+                "general": "Das Formular konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
+                "invalidConfirmation": "Der Bestätigungslink ist ungültig oder abgelaufen."
+            }
         }
     }
 }

@@ -1,0 +1,15 @@
+{# Text, image and a native ActiveCampaign form side by side; one column on small screens #}
+{% block block_mvx_ac_text_image_form %}
+    {% set columns = 3 %}
+
+    {% for slotName in ['image', 'text', 'form'] %}
+        {% set element = block.slots.getSlot(slotName) %}
+        {% if element %}
+            <div class="col-12 col-lg-4 mvx-ac-text-image-form__{{ slotName }}" data-cms-element-id="{{ element.id }}">
+                {% block block_mvx_ac_text_image_form_inner %}
+                    {% sw_include '@Storefront/storefront/element/cms-element-' ~ element.type ~ '.html.twig' ignore missing %}
+                {% endblock %}
+            </div>
+        {% endif %}
+    {% endfor %}
+{% endblock %}
