@@ -111,7 +111,8 @@ final class CustomerRuleEvaluator implements EventSubscriberInterface, ResetInte
                 $this->payloads[$ruleId] = null;
             }
             // core's RulePayloadSubscriber builds a missing payload on load and unserializes it
-            foreach ($this->ruleRepository->search(new Criteria($missing), $context)->getEntities() as $rule) {
+            $rules = $this->ruleRepository->search(new Criteria($missing), $context)->getEntities();
+            foreach ($rules as $rule) {
                 $payload = $rule->getPayload();
                 $this->payloads[$rule->getId()] = !$rule->isInvalid() && $payload instanceof Rule ? $payload : null;
             }
@@ -138,7 +139,8 @@ final class CustomerRuleEvaluator implements EventSubscriberInterface, ResetInte
         ]);
 
         $customers = [];
-        foreach ($this->customerRepository->search($criteria, $context)->getEntities() as $customer) {
+        $entities = $this->customerRepository->search($criteria, $context)->getEntities();
+        foreach ($entities as $customer) {
             $customers[$customer->getId()] = $customer;
         }
 
