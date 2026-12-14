@@ -52,6 +52,7 @@ final class UninstallCleanerFactory
                 new SystemConfigCleaner($connection),
                 new MessengerQueueCleaner($connection),
                 new FormMailCleaner($connection),
+                new FlowCleaner($connection),
                 new DropTablesCleaner($connection, $tables),
             ],
             self::logger($container),

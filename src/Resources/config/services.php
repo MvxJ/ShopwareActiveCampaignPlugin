@@ -20,6 +20,14 @@ use Mvx\ActiveCampaign\Contact\Tag\Change\TagRecheckTask;
 use Mvx\ActiveCampaign\Contact\Tag\Remote\RemoteTagStore;
 use Mvx\ActiveCampaign\Contact\Tag\Remote\TagIdStoreInterface;
 use Mvx\ActiveCampaign\Ecom\Cart\CartScanTask;
+use Mvx\ActiveCampaign\Flow\Action\AddAutomationAction;
+use Mvx\ActiveCampaign\Flow\Action\AddTagAction;
+use Mvx\ActiveCampaign\Flow\Action\RemoveAutomationAction;
+use Mvx\ActiveCampaign\Flow\Action\RemoveTagAction;
+use Mvx\ActiveCampaign\Flow\Action\SubscribeListAction;
+use Mvx\ActiveCampaign\Flow\Action\TrackEventAction;
+use Mvx\ActiveCampaign\Flow\Action\UnsubscribeListAction;
+use Mvx\ActiveCampaign\Flow\Action\UpdateFieldAction;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignContactIndexer;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignOrderIndexer;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignProductIndexer;
@@ -100,6 +108,9 @@ return static function (ContainerConfigurator $configurator): void {
     // Product catalog: products per bulkUpsertProducts request (at most 100; requests are also split
     // before 400 KB).
     $parameters->set('mvx_active_campaign.catalog.upsert_batch_size', 50);
+    // Flow Builder: delay of queued flow actions, so that the debounced contact sync (5 s) creates or
+    // refreshes the contact first.
+    $parameters->set('mvx_active_campaign.flow.dispatch_delay_seconds', 15);
     // Historical contact imports (bulk_import) do not start automations in ActiveCampaign.
     $parameters->set('mvx_active_campaign.contacts.bulk_exclude_automations', true);
 
@@ -222,6 +233,12 @@ return static function (ContainerConfigurator $configurator): void {
     }
 
     $services->alias(TagIdStoreInterface::class, RemoteTagStore::class);
+
+    // Flow Builder actions: the core collects them by tag and looks them up by the key (6.6 and 6.7).
+    foreach ([AddTagAction::class, RemoveTagAction::class, SubscribeListAction::class, UnsubscribeListAction::class, AddAutomationAction::class, RemoveAutomationAction::class, TrackEventAction::class, UpdateFieldAction::class] as $action) {
+        $services->set($action)
+            ->tag('flow.action', ['key' => $action::getName(), 'priority' => 500]);
+    }
 
     foreach ([NativeFormCmsElementResolver::class, NewsletterFormCmsElementResolver::class, EmbedFormCmsElementResolver::class] as $resolver) {
         $services->set($resolver)->tag('shopware.cms.data_resolver');

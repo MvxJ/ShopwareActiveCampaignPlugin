@@ -12,6 +12,7 @@ use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Config\ModuleConfig;
 use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
+use Mvx\ActiveCampaign\Flow\Setup\FlowEventNameCollector;
 use Mvx\ActiveCampaign\Sync\Metadata\MetadataRefresherInterface;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\Uuid\Uuid;
@@ -26,8 +27,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  *  - site tracking: switched on, account id read from the tracking code, hosts of all sales
  *    channel domains whitelisted (a forbidden answer is recorded, never retried in a loop);
- *  - event tracking: switched on, names of the switched-on tracked events and of the custom events
- *    registered.
+ *  - event tracking: switched on, names of the switched-on tracked events, of the custom events and
+ *    of the track event flow actions registered.
  *
  * Conversions are not created: ActiveCampaign has no documented API for the conversion trigger,
  * see the README for the manual step.
@@ -38,6 +39,7 @@ final readonly class TrackingSetupRefresher implements MetadataRefresherInterfac
         private Connection $connection,
         private ModuleConfig $moduleConfig,
         private TrackingHosts $hosts,
+        private FlowEventNameCollector $flowEventNames,
         private ClockInterface $clock,
         #[Autowire(service: 'monolog.logger.activecampaign')]
         private LoggerInterface $logger,
@@ -70,8 +72,9 @@ final readonly class TrackingSetupRefresher implements MetadataRefresherInterfac
         if ($events) {
             $setup['eventTracking'] = $this->step($errors, 'eventTracking', static fn () => $tracking->enableEventTracking());
             $names = [];
-            $this->step($errors, 'eventNames', static function () use ($tracking, $connection, &$names): void {
-                $names = EventNameRegistrar::register($tracking, self::eventNames($connection));
+            $eventNames = array_values(array_unique([...self::eventNames($connection), ...$this->flowEventNames->names()]));
+            $this->step($errors, 'eventNames', static function () use ($tracking, $eventNames, &$names): void {
+                $names = EventNameRegistrar::register($tracking, $eventNames);
             });
             $setup['eventNames'] = $names;
         }
