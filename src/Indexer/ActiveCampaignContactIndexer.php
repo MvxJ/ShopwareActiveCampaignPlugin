@@ -51,6 +51,7 @@ final class ActiveCampaignContactIndexer extends EntityIndexer
         return [
             [SyncEntity::Customer, RemoteType::Contact],
             [SyncEntity::Customer, RemoteType::EcomCustomer],
+            [SyncEntity::Customer, RemoteType::Account],
             [SyncEntity::NewsletterRecipient, RemoteType::Contact],
         ];
     }
@@ -93,6 +94,8 @@ final class ActiveCampaignContactIndexer extends EntityIndexer
         $customerTypes = array_values(array_filter([
             $message->allow(self::OPTION_CONTACT) ? RemoteType::Contact : null,
             $message->allow(self::OPTION_ECOM_CUSTOMER) ? RemoteType::EcomCustomer : null,
+            // the CRM account follows the contact option
+            $message->allow(self::OPTION_CONTACT) ? RemoteType::Account : null,
         ]));
 
         return match ($kind) {
@@ -114,7 +117,7 @@ final class ActiveCampaignContactIndexer extends EntityIndexer
             self::CUSTOMER => [
                 'sql' => 'SELECT c.`id` FROM `customer` c WHERE c.`sales_channel_id` IN (:channels)',
                 'idColumn' => 'c.`id`',
-                'targets' => [[SyncEntity::Customer, RemoteType::Contact], [SyncEntity::Customer, RemoteType::EcomCustomer]],
+                'targets' => [[SyncEntity::Customer, RemoteType::Contact], [SyncEntity::Customer, RemoteType::EcomCustomer], [SyncEntity::Customer, RemoteType::Account]],
             ],
             self::RECIPIENT => [
                 'sql' => 'SELECT nr.`id` FROM `newsletter_recipient` nr

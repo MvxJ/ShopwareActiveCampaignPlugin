@@ -152,6 +152,21 @@ final readonly class MappingWriteValidator implements EventSubscriberInterface
             && !\in_array($targetField, self::CONTACT_STANDARD_FIELDS, true) && preg_match('/^field:[1-9]\\d*$/', $targetField) !== 1) {
             $violations->add(self::violation('A contact target is a standard field or "field:<id>".', '/targetField', $targetField));
         }
+
+        // CRM: the standard deal and account fields belong to the CRM builders; mappings write custom fields, outbound only
+        if (\in_array($payload['target_object'] ?? null, [TargetObject::Account->value, TargetObject::Deal->value], true)) {
+            if (\is_string($targetField) && preg_match('/^field:[1-9]\\d*$/', $targetField) !== 1) {
+                $violations->add(self::violation('An account or deal target is "field:<id>".', '/targetField', $targetField));
+            }
+            if (\array_key_exists('direction', $payload) && $payload['direction'] !== MappingDirection::Out->value) {
+                $violations->add(self::violation('Account and deal mappings are outbound only.', '/direction', $payload['direction']));
+            }
+            if (\is_string($sourcePath) && str_starts_with($sourcePath, 'order.') && $payload['target_object'] !== TargetObject::Deal->value) {
+                $violations->add(self::violation('Order sources are available for deal targets only.', '/sourcePath', $sourcePath));
+            }
+        } elseif (\is_string($sourcePath) && str_starts_with($sourcePath, 'order.')) {
+            $violations->add(self::violation('Order sources are available for deal targets only.', '/sourcePath', $sourcePath));
+        }
     }
 
     /**

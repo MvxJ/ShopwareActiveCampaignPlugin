@@ -112,4 +112,15 @@ final class MappingWriteValidatorTest extends TestCase
         static::assertTrue(MappingDirection::In->includesIn());
         static::assertFalse(MappingDirection::Out->includes(MappingDirection::Both));
     }
+
+    public function testAccountAndDealTargetsAreOutboundCustomFields(): void
+    {
+        $deal = ['target_object' => 'deal', 'target_field' => 'field:3', 'source_type' => 'field', 'source_path' => 'order.orderNumber', 'direction' => 'out'];
+        static::assertCount(0, MappingWriteValidator::validatePayload('activecampaign_field_mapping', $deal));
+        static::assertCount(0, MappingWriteValidator::validatePayload('activecampaign_field_mapping', ['target_object' => 'account', 'source_path' => 'customer.company'] + $deal));
+        static::assertCount(1, MappingWriteValidator::validatePayload('activecampaign_field_mapping', ['target_field' => 'title'] + $deal));
+        static::assertNotCount(0, MappingWriteValidator::validatePayload('activecampaign_field_mapping', ['direction' => 'both'] + $deal));
+        static::assertCount(1, MappingWriteValidator::validatePayload('activecampaign_field_mapping', ['target_object' => 'account'] + $deal), 'order sources: deals only');
+        static::assertCount(1, MappingWriteValidator::validatePayload('activecampaign_field_mapping', ['target_object' => 'contact'] + $deal), 'order sources: deals only');
+    }
 }

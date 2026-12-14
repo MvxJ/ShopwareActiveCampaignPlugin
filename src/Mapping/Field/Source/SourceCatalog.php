@@ -79,6 +79,15 @@ final readonly class SourceCatalog
             ['context.storefrontUrl', S::Context, ValueType::String, T::Text, true],
             ['context.cartUrl', S::Context, ValueType::String, T::Text, true],
             ['context.accountUrl', S::Context, ValueType::String, T::Text, true],
+            // read by deal field mappings only (Crm\Field\CrmFieldValues)
+            ['order.orderNumber', S::Field, ValueType::String, T::Text, false],
+            ['order.orderDate', S::Field, ValueType::Datetime, T::Date, false],
+            ['order.amountTotal', S::Field, ValueType::Money, T::Currency, false],
+            ['order.amountNet', S::Field, ValueType::Money, T::Currency, false],
+            ['order.currency', S::Field, ValueType::Option, T::Dropdown, false],
+            ['order.customerComment', S::Field, ValueType::String, T::Textarea, false],
+            ['order.affiliateCode', S::Field, ValueType::String, T::Text, false],
+            ['order.campaignCode', S::Field, ValueType::String, T::Text, false],
         );
 
         $catalog = [];

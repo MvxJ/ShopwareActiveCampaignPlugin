@@ -44,7 +44,7 @@ final class ActiveCampaignOrderIndexer extends EntityIndexer
 
     protected function targets(): array
     {
-        return [[SyncEntity::Order, RemoteType::EcomOrder]];
+        return [[SyncEntity::Order, RemoteType::EcomOrder], [SyncEntity::Order, RemoteType::Deal]];
     }
 
     protected function collect(EntityWrittenContainerEvent $event): array
@@ -63,7 +63,7 @@ final class ActiveCampaignOrderIndexer extends EntityIndexer
     protected function processKind(string $kind, array $ids, Lane $lane, EntityIndexingMessage $message): IndexingOutcome
     {
         return $kind === self::ORDER
-            ? $this->processor->process(SyncEntity::Order, $ids, $lane, [RemoteType::EcomOrder])
+            ? $this->processor->process(SyncEntity::Order, $ids, $lane, [RemoteType::EcomOrder, RemoteType::Deal])
             : new IndexingOutcome();
     }
 

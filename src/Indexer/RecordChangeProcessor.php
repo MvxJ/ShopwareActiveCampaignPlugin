@@ -36,9 +36,9 @@ final readonly class RecordChangeProcessor
 {
     /** @var array<string, list<RemoteType>> */
     private const REMOTE_TYPES = [
-        SyncEntity::Customer->value => [RemoteType::Contact, RemoteType::EcomCustomer],
+        SyncEntity::Customer->value => [RemoteType::Contact, RemoteType::EcomCustomer, RemoteType::Account],
         SyncEntity::NewsletterRecipient->value => [RemoteType::Contact],
-        SyncEntity::Order->value => [RemoteType::EcomOrder],
+        SyncEntity::Order->value => [RemoteType::EcomOrder, RemoteType::Deal],
         SyncEntity::Product->value => [RemoteType::Product],
     ];
 

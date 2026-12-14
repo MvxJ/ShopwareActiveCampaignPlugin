@@ -63,7 +63,7 @@ final class SyncDispatcherTest extends TestCase
             array_map(static fn ($envelope): string => $envelope->getMessage()::class, $bus->envelopes),
         );
         static::assertNull($bus->envelopes[0]->last(DelayStamp::class), 'no delay without debounce');
-        static::assertFalse(SyncDispatcher::supports(RemoteType::Deal));
+        static::assertTrue(SyncDispatcher::supports(RemoteType::Deal));
 
         $this->expectException(\InvalidArgumentException::class);
         $dispatcher->dispatchRecords(SyncEntity::Order, RemoteType::Contact, 'c1', ['a']);
