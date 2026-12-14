@@ -1,6 +1,7 @@
 # Local development shop for this plugin (dockware). Run Shopware 6.6 and 6.7 side by side:
 #   SHOPWARE_VERSION=6.6.10.32 HTTP_PORT=8066 docker compose -p ac66 up -d
 #   SHOPWARE_VERSION=6.7.17.0  HTTP_PORT=8067 docker compose -p ac67 up -d
+# Optional Redis (cart storage checks): add --profile redis.
 services:
     shop:
         image: dockware/shopware:${SHOPWARE_VERSION:-6.7.17.0}
@@ -14,3 +15,6 @@ services:
             # its own copy of shopware/core, never the one installed for standalone QA.
             - /var/www/html/custom/plugins/MvxActiveCampaign/vendor
             - /var/www/html/custom/plugins/MvxActiveCampaign/node_modules
+    redis:
+        image: redis:7-alpine
+        profiles: ["redis"]

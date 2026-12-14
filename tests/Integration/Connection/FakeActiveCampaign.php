@@ -45,6 +45,12 @@ final class FakeActiveCampaign
     /** @var array<int, array{title: string, type: string, perstag: string, options: array<string, string>, lists: list<int>}> custom fields of every account */
     public array $fields = [];
 
+    /** @var array<int, array<string, mixed>> e-commerce customers of every account: id => ecomCustomer */
+    public array $ecomCustomers = [];
+
+    /** @var array<int, array<string, mixed>> e-commerce orders and carts of every account: id => ecomOrder (merged on PUT) */
+    public array $ecomOrders = [];
+
     public static function install(ContainerInterface $container): self
     {
         $client = $container->get('mvx_active_campaign.http_client');
@@ -110,6 +116,7 @@ final class FakeActiveCampaign
             $method === 'GET' && $path === 'customObjects/schemas' => self::json(['schemas' => [], 'meta' => ['total' => 0]]),
             $method === 'POST' && $path === 'connections' => $this->createdConnection($body),
             $method === 'DELETE' && str_starts_with($path, 'connections/') => self::json([]),
+            str_starts_with($path, 'ecomCustomers') || str_starts_with($path, 'ecomOrders') => $this->ecomEndpoint($method, $path, $query, self::decode($body)),
             str_starts_with($path, 'field') => $this->fieldEndpoint($method, $path, self::decode($body)),
             str_starts_with($path, 'tags') || str_starts_with($path, 'contactTags') || preg_match('#^contacts/\d+/contactTags$#', $path) === 1 => $this->tagEndpoint($method, $path, $query, self::decode($body)),
             default => $this->contactEndpoint($method, $path, $query, self::decode($body)),
@@ -144,6 +151,69 @@ final class FakeActiveCampaign
             ]),
             default => self::json(['message' => 'No Result found'], 404),
         };
+    }
+
+    /**
+     * DeepData customers and orders: create (customers: one per e-mail and connection, else 422),
+     * get, update (merge), delete and lists filtered by attributes.
+     *
+     * @param array<mixed> $query
+     * @param array<mixed> $body
+     */
+    private function ecomEndpoint(string $method, string $path, array $query, array $body): MockResponse
+    {
+        $customers = str_starts_with($path, 'ecomCustomers');
+        $key = $customers ? 'ecomCustomer' : 'ecomOrder';
+        $store = &$this->{$customers ? 'ecomCustomers' : 'ecomOrders'};
+        $data = \is_array($body[$key] ?? null) ? $body[$key] : [];
+        $id = preg_match('#^ecom(?:Customers|Orders)/(\d+)$#', $path, $match) === 1 ? (int) $match[1] : null;
+
+        if ($method === 'GET' && $id === null) {
+            $filters = \is_array($query['filters'] ?? null) ? $query['filters'] : [];
+            $found = [];
+            foreach ($store as $storedId => $item) {
+                foreach ($filters as $field => $value) {
+                    if (self::scalar($item[$field] ?? null) !== self::scalar($value)) {
+                        continue 2;
+                    }
+                }
+                $found[] = ['id' => (string) $storedId] + $item;
+            }
+
+            return self::json([$key . 's' => $found, 'meta' => ['total' => (string) \count($found)]]);
+        }
+        if ($method === 'POST' && $id === null) {
+            if ($customers) {
+                foreach ($store as $item) {
+                    if (($item['email'] ?? null) === ($data['email'] ?? null) && self::scalar($item['connectionid'] ?? null) === self::scalar($data['connectionid'] ?? null)) {
+                        return self::json(['errors' => [['title' => 'The email address already exists', 'code' => 'duplicate']]], 422);
+                    }
+                }
+            }
+            $id = $this->nextId++;
+            $store[$id] = $data;
+
+            return self::json([$key => ['id' => (string) $id] + $data], 201);
+        }
+        if ($id === null || !isset($store[$id])) {
+            return self::json(['message' => 'No Result found'], 404);
+        }
+
+        return match ($method) {
+            'GET' => self::json([$key => ['id' => (string) $id] + $store[$id]]),
+            'PUT' => self::json([$key => ['id' => (string) $id] + ($store[$id] = $data + $store[$id])]),
+            'DELETE' => (function () use (&$store, $id): MockResponse {
+                unset($store[$id]);
+
+                return self::json([]);
+            })(),
+            default => self::json(['message' => 'No Result found'], 404),
+        };
+    }
+
+    private static function scalar(mixed $value): string
+    {
+        return \is_scalar($value) ? (string) $value : '';
     }
 
     /**

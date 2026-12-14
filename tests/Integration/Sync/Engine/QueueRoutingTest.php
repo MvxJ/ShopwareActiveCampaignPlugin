@@ -6,6 +6,11 @@ namespace Mvx\ActiveCampaign\Tests\Integration\Sync\Engine;
 
 use Doctrine\DBAL\Connection;
 use Mvx\ActiveCampaign\Contact\Tag\Change\TagRecheckTask;
+use Mvx\ActiveCampaign\Ecom\Cart\CartScanTask;
+use Mvx\ActiveCampaign\Ecom\Cart\SyncCartHandler;
+use Mvx\ActiveCampaign\Ecom\Cart\SyncCartMessage;
+use Mvx\ActiveCampaign\Ecom\Delete\DeleteEcomRecordHandler;
+use Mvx\ActiveCampaign\Ecom\Delete\DeleteEcomRecordMessage;
 use Mvx\ActiveCampaign\Sync\Engine\BulkImportStatusHandler;
 use Mvx\ActiveCampaign\Sync\Engine\BulkSyncHandler;
 use Mvx\ActiveCampaign\Sync\Engine\SyncRecordsHandler;
@@ -66,6 +71,8 @@ final class QueueRoutingTest extends TestCase
         yield 'ecom customer' => [new SyncEcomCustomerMessage('c1', SyncEntity::Customer, ['a']), QueueName::LIVE, SyncRecordsHandler::class];
         yield 'order' => [new SyncOrderMessage('c1', SyncEntity::Order, ['a']), QueueName::LIVE, SyncRecordsHandler::class];
         yield 'product' => [new SyncProductMessage('c1', SyncEntity::Product, ['a']), QueueName::LIVE, SyncRecordsHandler::class];
+        yield 'cart' => [new SyncCartMessage('c1', ['a']), QueueName::LIVE, SyncCartHandler::class];
+        yield 'e-commerce delete' => [new DeleteEcomRecordMessage('c1', DeleteEcomRecordMessage::ORDER, '5'), QueueName::LIVE, DeleteEcomRecordHandler::class];
         yield 'contact on the bulk lane' => [new SyncContactMessage('c1', SyncEntity::Customer, ['a'], Lane::Bulk), QueueName::BULK, SyncRecordsHandler::class];
         yield 'bulk' => [new BulkSyncMessage('c1', SyncEntity::Customer, RemoteType::Contact, ['a']), QueueName::BULK, BulkSyncHandler::class];
         yield 'bulk status' => [new BulkImportStatusMessage('c1', SyncEntity::Customer, RemoteType::Contact, '1', ['a' => 'h'], 0), QueueName::BULK, BulkImportStatusHandler::class];
@@ -110,6 +117,7 @@ final class QueueRoutingTest extends TestCase
         static::assertInstanceOf(Connection::class, $connection);
         $tasks = $connection->fetchAllKeyValue('SELECT `name`, `run_interval` FROM `scheduled_task` WHERE `name` LIKE \'mvx_active_campaign.%\' ORDER BY `name`');
         static::assertEquals([
+            CartScanTask::getTaskName() => 300,
             MetadataRefreshTask::getTaskName() => 3600,
             SyncPruneTask::getTaskName() => 86400,
             SyncRetryTask::getTaskName() => 300,
