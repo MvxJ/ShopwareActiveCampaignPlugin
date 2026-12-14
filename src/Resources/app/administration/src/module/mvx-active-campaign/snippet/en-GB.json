@@ -622,6 +622,7 @@
                 "connections": "Connections",
                 "syncRecords": "Sync records",
                 "log": "Log",
+                "reports": "Reports",
                 "maintenance": "Maintenance"
             }
         },
@@ -707,7 +708,8 @@
                 "webhook": "Webhook",
                 "bulk": "Bulk import",
                 "admin": "Administration",
-                "auth": "Authentication"
+                "auth": "Authentication",
+                "report": "Reports"
             }
         },
         "lists": {
@@ -761,6 +763,108 @@
                 "bounced": "bounced",
                 "unconfirmed": "unconfirmed"
             }
+        },
+        "reports": {
+            "title": "ActiveCampaign reports",
+            "refresh": "Refresh data",
+            "range": "Period",
+            "custom": "Custom range",
+            "lastDays": "Last {days} days",
+            "dataFrom": "Data from {date}",
+            "noData": "No data yet: the data is fetched every six hours or with \"Refresh data\".",
+            "runFailed": "The last refresh failed (see the log)",
+            "loadError": "The reports could not be loaded.",
+            "refreshQueued": "The refresh has been queued. The data appears after the next run of the bulk queue.",
+            "refreshRecent": "A refresh is already queued or ran a few minutes ago.",
+            "empty": "No data in this period",
+            "tabs": {
+                "campaigns": "Campaigns",
+                "automations": "Automations",
+                "goals": "Goals & conversions",
+                "ecommerce": "E-commerce"
+            },
+            "states": {
+                "queued": "refresh queued",
+                "unavailable": "Not available for this ActiveCampaign account (plan or feature): {message}",
+                "error": "The last refresh of this report failed ({message}); older data is shown.",
+                "skipped": "Not refreshed in the last run ({message}).",
+                "ok": "Up to date"
+            },
+            "skipped": {
+                "cooldown": "last run skipped: ActiveCampaign rate limit",
+                "bulk_backlog": "last run skipped: the bulk queue is busy"
+            },
+            "periods": {
+                "7d": "last 7 days",
+                "30d": "last 30 days",
+                "90d": "last 90 days",
+                "365d": "last 365 days"
+            },
+            "campaigns": {
+                "hint": "Lifetime totals of the campaigns sent in the period",
+                "columns": {
+                    "name": "Campaign",
+                    "sentAt": "Sent",
+                    "sent": "Recipients",
+                    "openRate": "Open rate",
+                    "clickRate": "Click rate",
+                    "unsubscribeRate": "Unsubscribe rate",
+                    "bounces": "Bounces"
+                }
+            },
+            "automations": {
+                "hint": "Lifetime totals, independent of the period",
+                "active": "Active",
+                "inactive": "Inactive",
+                "columns": {
+                    "name": "Automation",
+                    "status": "Status",
+                    "entered": "Entered",
+                    "exited": "Exited",
+                    "active": "In automation"
+                }
+            },
+            "goals": {
+                "title": "Goals",
+                "hint": "Lifetime totals, independent of the period",
+                "columns": {
+                    "name": "Goal",
+                    "parentName": "Automation",
+                    "completed": "Completed",
+                    "entered": "Entered",
+                    "rate": "Rate"
+                }
+            },
+            "conversions": {
+                "title": "Conversions",
+                "columns": {
+                    "name": "Conversion",
+                    "total": "Total",
+                    "last30Days": "Last 30 days"
+                }
+            },
+            "ecommerce": {
+                "acRevenue": "Revenue recorded in ActiveCampaign ({period})",
+                "acRevenueHint": "e-commerce revenue recorded in ActiveCampaign, not attributed to campaigns",
+                "acRevenueUnavailable": "The e-commerce revenue summary is not available for this ActiveCampaign account or plan.",
+                "attributedRevenue": "Attributed revenue",
+                "attributedHint": "attributed by campaign code (prefix \"{prefix}\")",
+                "orders": "Orders",
+                "aov": "Average order value",
+                "revenue": "Revenue",
+                "campaignsTitle": "Attributed revenue per campaign",
+                "noAttribution": "No orders with a campaign code \"{prefix}-<campaign id>\" in this period.",
+                "productsTitle": "Top products of attributed orders",
+                "product": "Product",
+                "quantity": "Quantity"
+            }
+        },
+        "widget": {
+            "title": "ActiveCampaign revenue (last 30 days)",
+            "acRevenue": "Recorded in ActiveCampaign",
+            "attributed": "Attributed by campaign code",
+            "orders": "{count} order | {count} orders",
+            "open": "Open reports"
         }
     },
     "sw-privileges": {

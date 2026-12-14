@@ -622,6 +622,7 @@
                 "connections": "Verbindungen",
                 "syncRecords": "Synchronisierte Datensätze",
                 "log": "Protokoll",
+                "reports": "Berichte",
                 "maintenance": "Wartung"
             }
         },
@@ -707,7 +708,8 @@
                 "webhook": "Webhook",
                 "bulk": "Massenimport",
                 "admin": "Administration",
-                "auth": "Authentifizierung"
+                "auth": "Authentifizierung",
+                "report": "Berichte"
             }
         },
         "lists": {
@@ -761,6 +763,108 @@
                 "bounced": "unzustellbar",
                 "unconfirmed": "unbestätigt"
             }
+        },
+        "reports": {
+            "title": "ActiveCampaign-Berichte",
+            "refresh": "Daten aktualisieren",
+            "range": "Zeitraum",
+            "custom": "Eigener Zeitraum",
+            "lastDays": "Letzte {days} Tage",
+            "dataFrom": "Daten vom {date}",
+            "noData": "Noch keine Daten: Die Daten werden alle sechs Stunden oder mit \"Daten aktualisieren\" abgerufen.",
+            "runFailed": "Die letzte Aktualisierung ist fehlgeschlagen (siehe Protokoll)",
+            "loadError": "Die Berichte konnten nicht geladen werden.",
+            "refreshQueued": "Die Aktualisierung wurde eingereiht. Die Daten erscheinen nach dem nächsten Lauf der Bulk-Warteschlange.",
+            "refreshRecent": "Eine Aktualisierung ist bereits eingereiht oder lief vor wenigen Minuten.",
+            "empty": "Keine Daten in diesem Zeitraum",
+            "tabs": {
+                "campaigns": "Kampagnen",
+                "automations": "Automationen",
+                "goals": "Ziele & Conversions",
+                "ecommerce": "E-Commerce"
+            },
+            "states": {
+                "queued": "Aktualisierung eingereiht",
+                "unavailable": "Für dieses ActiveCampaign-Konto nicht verfügbar (Tarif oder Funktion): {message}",
+                "error": "Die letzte Aktualisierung dieses Berichts ist fehlgeschlagen ({message}); ältere Daten werden angezeigt.",
+                "skipped": "Beim letzten Lauf nicht aktualisiert ({message}).",
+                "ok": "Aktuell"
+            },
+            "skipped": {
+                "cooldown": "letzter Lauf übersprungen: ActiveCampaign-Ratenlimit",
+                "bulk_backlog": "letzter Lauf übersprungen: die Bulk-Warteschlange ist ausgelastet"
+            },
+            "periods": {
+                "7d": "letzte 7 Tage",
+                "30d": "letzte 30 Tage",
+                "90d": "letzte 90 Tage",
+                "365d": "letzte 365 Tage"
+            },
+            "campaigns": {
+                "hint": "Gesamtwerte der im Zeitraum versendeten Kampagnen",
+                "columns": {
+                    "name": "Kampagne",
+                    "sentAt": "Versendet",
+                    "sent": "Empfänger",
+                    "openRate": "Öffnungsrate",
+                    "clickRate": "Klickrate",
+                    "unsubscribeRate": "Abmelderate",
+                    "bounces": "Bounces"
+                }
+            },
+            "automations": {
+                "hint": "Gesamtwerte, unabhängig vom Zeitraum",
+                "active": "Aktiv",
+                "inactive": "Inaktiv",
+                "columns": {
+                    "name": "Automation",
+                    "status": "Status",
+                    "entered": "Eingetreten",
+                    "exited": "Ausgetreten",
+                    "active": "In der Automation"
+                }
+            },
+            "goals": {
+                "title": "Ziele",
+                "hint": "Gesamtwerte, unabhängig vom Zeitraum",
+                "columns": {
+                    "name": "Ziel",
+                    "parentName": "Automation",
+                    "completed": "Erreicht",
+                    "entered": "Eingetreten",
+                    "rate": "Rate"
+                }
+            },
+            "conversions": {
+                "title": "Conversions",
+                "columns": {
+                    "name": "Conversion",
+                    "total": "Gesamt",
+                    "last30Days": "Letzte 30 Tage"
+                }
+            },
+            "ecommerce": {
+                "acRevenue": "In ActiveCampaign erfasster Umsatz ({period})",
+                "acRevenueHint": "in ActiveCampaign erfasster E-Commerce-Umsatz, keinen Kampagnen zugeordnet",
+                "acRevenueUnavailable": "Die E-Commerce-Umsatzübersicht ist für dieses ActiveCampaign-Konto oder diesen Tarif nicht verfügbar.",
+                "attributedRevenue": "Zugeordneter Umsatz",
+                "attributedHint": "zugeordnet per Kampagnencode (Präfix \"{prefix}\")",
+                "orders": "Bestellungen",
+                "aov": "Durchschnittlicher Bestellwert",
+                "revenue": "Umsatz",
+                "campaignsTitle": "Zugeordneter Umsatz pro Kampagne",
+                "noAttribution": "Keine Bestellungen mit einem Kampagnencode \"{prefix}-<Kampagnen-ID>\" in diesem Zeitraum.",
+                "productsTitle": "Top-Produkte zugeordneter Bestellungen",
+                "product": "Produkt",
+                "quantity": "Menge"
+            }
+        },
+        "widget": {
+            "title": "ActiveCampaign-Umsatz (letzte 30 Tage)",
+            "acRevenue": "In ActiveCampaign erfasst",
+            "attributed": "Per Kampagnencode zugeordnet",
+            "orders": "{count} Bestellung | {count} Bestellungen",
+            "open": "Berichte öffnen"
         }
     },
     "sw-privileges": {

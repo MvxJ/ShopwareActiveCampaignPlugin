@@ -1,0 +1,53 @@
+.mvx-active-campaign-reports {
+    &__filter {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    &__freshness {
+        color: var(--color-gray-500, #758ca3);
+        font-size: 13px;
+    }
+
+    &__kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    &__kpi {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 12px;
+        border: 1px solid var(--color-gray-300, #d1d9e0);
+        border-radius: 4px;
+
+        strong {
+            font-size: 20px;
+        }
+
+        small {
+            color: var(--color-gray-500, #758ca3);
+        }
+    }
+
+    &__table {
+        width: 100%;
+        border-collapse: collapse;
+
+        th,
+        td {
+            padding: 6px 8px;
+            border-bottom: 1px solid var(--color-gray-300, #d1d9e0);
+            text-align: left;
+        }
+
+        th:not(:first-child),
+        td:not(:first-child) {
+            text-align: right;
+        }
+    }
+}

@@ -1,7 +1,7 @@
 const { ApiService } = Shopware.Classes;
 
 /**
- * Administration module API: dashboard, sync records, resync runs and the customer and order data.
+ * Administration module API: dashboard, reports, sync records, resync runs and the customer and order data.
  */
 class MvxActiveCampaignAdminService extends ApiService {
     constructor(httpClient, loginService, apiEndpoint = 'mvx-active-campaign') {
@@ -23,6 +23,26 @@ class MvxActiveCampaignAdminService extends ApiService {
 
     getDashboard() {
         return this.get('dashboard');
+    }
+
+    getReportSummary(connectionId) {
+        return this.get(`report/${connectionId}/summary`);
+    }
+
+    getReport(connectionId, kind, { from = null, to = null } = {}) {
+        return this.get(`report/${connectionId}/${kind}`, from && to ? { from, to } : {});
+    }
+
+    getReportEcommerce(connectionId, { from, to }) {
+        return this.get(`report/${connectionId}/ecommerce`, { from, to });
+    }
+
+    getReportWidget() {
+        return this.get('report/widget');
+    }
+
+    refreshReport(connectionId) {
+        return this.post(`report/${connectionId}/refresh`);
     }
 
     getSyncState(id) {

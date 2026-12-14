@@ -15,3 +15,4 @@ import './module/sw-cms';
 import './module/sw-flow';
 import './module/sw-customer';
 import './module/sw-order';
+import './module/sw-dashboard';

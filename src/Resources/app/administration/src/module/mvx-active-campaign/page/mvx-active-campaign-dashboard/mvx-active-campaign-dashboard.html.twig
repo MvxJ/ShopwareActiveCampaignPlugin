@@ -41,7 +41,7 @@
                     <router-link :to="{ name: 'mvx.active.campaign.connectionList' }">{{ $tc('mvx-active-campaign.dashboard.links.connections') }}</router-link>
                     <router-link :to="{ name: 'mvx.active.campaign.syncRecords' }">{{ $tc('mvx-active-campaign.dashboard.links.syncRecords') }}</router-link>
                     <router-link :to="{ name: 'mvx.active.campaign.log' }">{{ $tc('mvx-active-campaign.dashboard.links.log') }}</router-link>
-                    {# reports (task 20) add their link here #}
+                    <router-link :to="{ name: 'mvx.active.campaign.reports' }">{{ $tc('mvx-active-campaign.dashboard.links.reports') }}</router-link>
                     {% block mvx_active_campaign_dashboard_navigation_links %}{% endblock %}
                     <router-link :to="{ name: 'mvx.active.campaign.overview' }">{{ $tc('mvx-active-campaign.dashboard.links.maintenance') }}</router-link>
                 </div>

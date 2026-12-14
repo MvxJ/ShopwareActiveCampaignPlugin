@@ -1,0 +1,52 @@
+{% block mvx_ac_dashboard_widget %}
+<sw-card
+    v-if="isLoading || connections.length"
+    class="mvx-ac-dashboard-widget"
+    :title="$tc('mvx-active-campaign.widget.title')"
+    :is-loading="isLoading"
+    position-identifier="mvx-ac-dashboard-widget"
+>
+    <div
+        v-for="connection in connections"
+        :key="connection.id"
+        class="mvx-ac-dashboard-widget__connection"
+    >
+        <h4 v-if="connections.length > 1">{{ connection.name }}</h4>
+        <div class="mvx-active-campaign-reports__kpis">
+            <div
+                v-if="acAvailable(connection)"
+                class="mvx-active-campaign-reports__kpi"
+            >
+                <span>{{ $tc('mvx-active-campaign.widget.acRevenue') }}</span>
+                <strong v-if="connection.acRevenue.totals.length === 0">–</strong>
+                <strong
+                    v-for="total in connection.acRevenue.totals"
+                    :key="total.currency"
+                >
+                    {{ minorMoney(total.revenue, total.currency) }}
+                </strong>
+                <small>
+                    {{ $tc('mvx-active-campaign.reports.ecommerce.acRevenueHint') }}
+                    <template v-if="connection.acRevenue.fetchedAt">· {{ $tc('mvx-active-campaign.reports.dataFrom', 0, { date: formatDate(connection.acRevenue.fetchedAt) }) }}</template>
+                </small>
+            </div>
+            <div
+                v-else
+                class="mvx-active-campaign-reports__kpi"
+            >
+                <span>{{ $tc('mvx-active-campaign.widget.acRevenue') }}</span>
+                <small>{{ $tc('mvx-active-campaign.reports.ecommerce.acRevenueUnavailable') }}</small>
+            </div>
+            <div
+                v-if="connection.attributed.orders > 0"
+                class="mvx-active-campaign-reports__kpi"
+            >
+                <span>{{ $tc('mvx-active-campaign.widget.attributed') }}</span>
+                <strong>{{ money(connection.attributed.revenue, connection.attributed.currency) }}</strong>
+                <small>{{ $tc('mvx-active-campaign.widget.orders', connection.attributed.orders, { count: connection.attributed.orders }) }}</small>
+            </div>
+        </div>
+    </div>
+    <router-link :to="{ name: 'mvx.active.campaign.reports' }">{{ $tc('mvx-active-campaign.widget.open') }}</router-link>
+</sw-card>
+{% endblock %}

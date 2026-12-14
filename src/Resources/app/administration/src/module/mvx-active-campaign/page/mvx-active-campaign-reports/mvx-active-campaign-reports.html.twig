@@ -1,0 +1,346 @@
+{% block mvx_active_campaign_reports %}
+<sw-page class="mvx-active-campaign-reports">
+    <template #smart-bar-header>
+        <h2>{{ $tc('mvx-active-campaign.reports.title') }}</h2>
+    </template>
+
+    <template #smart-bar-actions>
+        <sw-button
+            v-if="canRefresh"
+            :is-loading="refreshing"
+            :disabled="!connectionId"
+            @click="refresh"
+        >
+            {{ $tc('mvx-active-campaign.reports.refresh') }}
+        </sw-button>
+    </template>
+
+    <template #content>
+        <sw-card-view>
+            {% block mvx_active_campaign_reports_filter %}
+            <sw-card position-identifier="mvx-active-campaign-reports-filter">
+                <div class="mvx-active-campaign-reports__filter">
+                    <sw-entity-single-select
+                        :value="connectionId"
+                        entity="activecampaign_connection"
+                        :label="$tc('mvx-active-campaign.records.connection')"
+                        @update:value="onConnectionChange"
+                    />
+                    <sw-single-select
+                        :value="preset"
+                        :options="presetOptions"
+                        :label="$tc('mvx-active-campaign.reports.range')"
+                        @update:value="onPresetChange"
+                    />
+                    <sw-datepicker
+                        :value="range.from"
+                        date-type="date"
+                        :label="$tc('mvx-active-campaign.records.from')"
+                        @update:value="onDateChange('from', $event)"
+                    />
+                    <sw-datepicker
+                        :value="range.to"
+                        date-type="date"
+                        :label="$tc('mvx-active-campaign.records.to')"
+                        @update:value="onDateChange('to', $event)"
+                    />
+                </div>
+                <p class="mvx-active-campaign-reports__freshness">
+                    <span v-if="lastFetchedAt">{{ $tc('mvx-active-campaign.reports.dataFrom', 0, { date: formatDate(lastFetchedAt) }) }}</span>
+                    <span v-else>{{ $tc('mvx-active-campaign.reports.noData') }}</span>
+                    <span v-if="run && run.status === 'queued'"> · {{ $tc('mvx-active-campaign.reports.states.queued') }}</span>
+                    <span v-else-if="run && run.status === 'skipped'"> · {{ $tc(`mvx-active-campaign.reports.skipped.${run.message}`) }}</span>
+                    <span v-else-if="run && run.status === 'error'"> · {{ $tc('mvx-active-campaign.reports.runFailed') }}</span>
+                </p>
+            </sw-card>
+            {% endblock %}
+
+            <sw-tabs
+                position-identifier="mvx-active-campaign-reports-tabs"
+                :default-item="activeTab"
+                @new-item-active="onTabChange"
+            >
+                <template #default="{ active }">
+                    <sw-tabs-item
+                        v-for="tab in tabs"
+                        :key="tab"
+                        :name="tab"
+                        :active-tab="active"
+                    >
+                        {{ $tc(`mvx-active-campaign.reports.tabs.${tab}`) }}
+                    </sw-tabs-item>
+                </template>
+            </sw-tabs>
+
+            {% block mvx_active_campaign_reports_campaigns %}
+            <sw-card
+                v-if="activeTab === 'campaigns'"
+                :title="$tc('mvx-active-campaign.reports.tabs.campaigns')"
+                :subtitle="$tc('mvx-active-campaign.reports.campaigns.hint')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-reports-campaigns"
+            >
+                <sw-alert
+                    v-if="stateHint('campaign')"
+                    variant="warning"
+                >
+                    {{ stateHint('campaign') }}
+                </sw-alert>
+                <sw-data-grid
+                    v-if="campaigns.length"
+                    :data-source="sortedCampaigns"
+                    :columns="campaignColumns"
+                    :show-selection="false"
+                    :show-actions="false"
+                    :allow-column-edit="false"
+                    :allow-inline-edit="false"
+                    :sort-by="sortBy"
+                    :sort-direction="sortDirection"
+                    identifier="mvx-active-campaign-reports-campaigns"
+                    @column-sort="onSort"
+                >
+                    <template #column-sentAt="{ item }">{{ formatDate(item.sentAt) }}</template>
+                    <template #column-openRate="{ item }">{{ percent(item.openRate) }}</template>
+                    <template #column-clickRate="{ item }">{{ percent(item.clickRate) }}</template>
+                    <template #column-unsubscribeRate="{ item }">{{ percent(item.unsubscribeRate) }}</template>
+                </sw-data-grid>
+                <sw-empty-state
+                    v-else-if="!isLoading"
+                    :title="$tc('mvx-active-campaign.reports.empty')"
+                    :absolute="false"
+                    icon="regular-envelope"
+                />
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_reports_automations %}
+            <sw-card
+                v-if="activeTab === 'automations'"
+                :title="$tc('mvx-active-campaign.reports.tabs.automations')"
+                :subtitle="$tc('mvx-active-campaign.reports.automations.hint')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-reports-automations"
+            >
+                <sw-alert
+                    v-if="stateHint('automation')"
+                    variant="warning"
+                >
+                    {{ stateHint('automation') }}
+                </sw-alert>
+                <sw-data-grid
+                    v-if="automations.length"
+                    :data-source="sortedAutomations"
+                    :columns="automationColumns"
+                    :show-selection="false"
+                    :show-actions="false"
+                    :allow-column-edit="false"
+                    :allow-inline-edit="false"
+                    :sort-by="sortBy"
+                    :sort-direction="sortDirection"
+                    identifier="mvx-active-campaign-reports-automations"
+                    @column-sort="onSort"
+                >
+                    <template #column-status="{ item }">
+                        <sw-label
+                            :variant="item.status === '1' ? 'success' : 'neutral'"
+                            appearance="pill"
+                            size="small"
+                        >
+                            {{ $tc(item.status === '1' ? 'mvx-active-campaign.reports.automations.active' : 'mvx-active-campaign.reports.automations.inactive') }}
+                        </sw-label>
+                    </template>
+                </sw-data-grid>
+                <sw-empty-state
+                    v-else-if="!isLoading"
+                    :title="$tc('mvx-active-campaign.reports.empty')"
+                    :absolute="false"
+                    icon="regular-envelope"
+                />
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_reports_goals %}
+            <template v-if="activeTab === 'goals'">
+                <sw-card
+                    :title="$tc('mvx-active-campaign.reports.goals.title')"
+                    :subtitle="$tc('mvx-active-campaign.reports.goals.hint')"
+                    :is-loading="isLoading"
+                    position-identifier="mvx-active-campaign-reports-goals"
+                >
+                    <sw-alert
+                        v-if="stateHint('goal')"
+                        variant="warning"
+                    >
+                        {{ stateHint('goal') }}
+                    </sw-alert>
+                    <sw-data-grid
+                        v-if="goals.length"
+                        :data-source="sortedGoals"
+                        :columns="goalColumns"
+                        :show-selection="false"
+                        :show-actions="false"
+                        :allow-column-edit="false"
+                        :allow-inline-edit="false"
+                        :sort-by="sortBy"
+                        :sort-direction="sortDirection"
+                        identifier="mvx-active-campaign-reports-goals"
+                        @column-sort="onSort"
+                    >
+                        <template #column-rate="{ item }">{{ percent(item.rate) }}</template>
+                    </sw-data-grid>
+                    <sw-empty-state
+                        v-else-if="!isLoading"
+                        :title="$tc('mvx-active-campaign.reports.empty')"
+                        :absolute="false"
+                        icon="regular-envelope"
+                    />
+                </sw-card>
+                <sw-card
+                    :title="$tc('mvx-active-campaign.reports.conversions.title')"
+                    :is-loading="isLoading"
+                    position-identifier="mvx-active-campaign-reports-conversions"
+                >
+                    <sw-alert
+                        v-if="stateHint('conversion')"
+                        :variant="state('conversion').status === 'unavailable' ? 'info' : 'warning'"
+                    >
+                        {{ stateHint('conversion') }}
+                    </sw-alert>
+                    <sw-data-grid
+                        v-if="conversions.length"
+                        :data-source="conversions"
+                        :columns="conversionColumns"
+                        :show-selection="false"
+                        :show-actions="false"
+                        :allow-column-edit="false"
+                        :allow-inline-edit="false"
+                        identifier="mvx-active-campaign-reports-conversions"
+                    />
+                    <sw-empty-state
+                        v-else-if="!isLoading && !stateHint('conversion')"
+                        :title="$tc('mvx-active-campaign.reports.empty')"
+                        :absolute="false"
+                        icon="regular-envelope"
+                    />
+                </sw-card>
+            </template>
+            {% endblock %}
+
+            {% block mvx_active_campaign_reports_ecommerce %}
+            <template v-if="activeTab === 'ecommerce' && canSeeSales">
+                <sw-card
+                    :title="$tc('mvx-active-campaign.reports.tabs.ecommerce')"
+                    :is-loading="isLoading"
+                    position-identifier="mvx-active-campaign-reports-ecommerce"
+                >
+                    <div class="mvx-active-campaign-reports__kpis">
+                        <div
+                            v-if="!acRevenueUnavailable"
+                            class="mvx-active-campaign-reports__kpi"
+                        >
+                            <span>{{ $tc('mvx-active-campaign.reports.ecommerce.acRevenue', 0, { period: $tc(`mvx-active-campaign.reports.periods.${revenuePeriod}`) }) }}</span>
+                            <strong v-if="acRevenue.length === 0">–</strong>
+                            <strong
+                                v-for="total in acRevenue"
+                                :key="total.currency"
+                            >
+                                {{ minorMoney(total.revenue, total.currency) }}
+                            </strong>
+                            <small>{{ $tc('mvx-active-campaign.reports.ecommerce.acRevenueHint') }}</small>
+                        </div>
+                        <div class="mvx-active-campaign-reports__kpi">
+                            <span>{{ $tc('mvx-active-campaign.reports.ecommerce.attributedRevenue') }}</span>
+                            <strong>{{ money(attributed.revenue, attributed.currency) }}</strong>
+                            <small>{{ $tc('mvx-active-campaign.reports.ecommerce.attributedHint', 0, { prefix: ecommerce ? ecommerce.prefix : '' }) }}</small>
+                        </div>
+                        <div class="mvx-active-campaign-reports__kpi">
+                            <span>{{ $tc('mvx-active-campaign.reports.ecommerce.orders') }}</span>
+                            <strong>{{ attributed.orders }}</strong>
+                        </div>
+                        <div class="mvx-active-campaign-reports__kpi">
+                            <span>{{ $tc('mvx-active-campaign.reports.ecommerce.aov') }}</span>
+                            <strong>{{ money(averageOrderValue, attributed.currency) }}</strong>
+                        </div>
+                    </div>
+                    <sw-alert
+                        v-if="acRevenueUnavailable"
+                        variant="info"
+                    >
+                        {{ $tc('mvx-active-campaign.reports.ecommerce.acRevenueUnavailable') }}
+                    </sw-alert>
+                    <sw-chart
+                        v-if="attributed.days.length"
+                        type="line"
+                        :series="chartSeries"
+                        :options="chartOptions"
+                        :height="260"
+                        fill-empty-values="day"
+                        sort
+                    />
+                </sw-card>
+
+                <sw-card
+                    :title="$tc('mvx-active-campaign.reports.ecommerce.campaignsTitle')"
+                    :is-loading="isLoading"
+                    position-identifier="mvx-active-campaign-reports-attributed-campaigns"
+                >
+                    <table
+                        v-if="attributed.campaigns.length"
+                        class="mvx-active-campaign-reports__table"
+                    >
+                        <thead>
+                            <tr>
+                                <th>{{ $tc('mvx-active-campaign.reports.campaigns.columns.name') }}</th>
+                                <th>{{ $tc('mvx-active-campaign.reports.ecommerce.orders') }}</th>
+                                <th>{{ $tc('mvx-active-campaign.reports.ecommerce.revenue') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr
+                                v-for="campaign in attributed.campaigns"
+                                :key="campaign.id"
+                            >
+                                <td>{{ campaign.name || `#${campaign.id}` }}</td>
+                                <td>{{ campaign.orders }}</td>
+                                <td>{{ money(campaign.revenue, attributed.currency) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p v-else>{{ $tc('mvx-active-campaign.reports.ecommerce.noAttribution', 0, { prefix: ecommerce ? ecommerce.prefix : '' }) }}</p>
+                </sw-card>
+
+                <sw-card
+                    :title="$tc('mvx-active-campaign.reports.ecommerce.productsTitle')"
+                    :is-loading="isLoading"
+                    position-identifier="mvx-active-campaign-reports-products"
+                >
+                    <table
+                        v-if="ecommerce && ecommerce.topProducts.length"
+                        class="mvx-active-campaign-reports__table"
+                    >
+                        <thead>
+                            <tr>
+                                <th>{{ $tc('mvx-active-campaign.reports.ecommerce.product') }}</th>
+                                <th>{{ $tc('mvx-active-campaign.reports.ecommerce.quantity') }}</th>
+                                <th>{{ $tc('mvx-active-campaign.reports.ecommerce.revenue') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr
+                                v-for="product in ecommerce.topProducts"
+                                :key="product.productId || product.label"
+                            >
+                                <td>{{ product.label }}</td>
+                                <td>{{ product.quantity }}</td>
+                                <td>{{ money(product.revenue, attributed.currency) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p v-else>{{ $tc('mvx-active-campaign.reports.empty') }}</p>
+                </sw-card>
+            </template>
+            {% endblock %}
+        </sw-card-view>
+    </template>
+</sw-page>
+{% endblock %}

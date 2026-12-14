@@ -622,6 +622,7 @@
                 "connections": "Połączenia",
                 "syncRecords": "Rekordy synchronizacji",
                 "log": "Dziennik",
+                "reports": "Raporty",
                 "maintenance": "Konserwacja"
             }
         },
@@ -707,7 +708,8 @@
                 "webhook": "Webhook",
                 "bulk": "Import masowy",
                 "admin": "Administracja",
-                "auth": "Uwierzytelnianie"
+                "auth": "Uwierzytelnianie",
+                "report": "Raporty"
             }
         },
         "lists": {
@@ -761,6 +763,108 @@
                 "bounced": "odbity",
                 "unconfirmed": "niepotwierdzony"
             }
+        },
+        "reports": {
+            "title": "Raporty ActiveCampaign",
+            "refresh": "Odśwież dane",
+            "range": "Okres",
+            "custom": "Własny zakres",
+            "lastDays": "Ostatnie {days} dni",
+            "dataFrom": "Dane z {date}",
+            "noData": "Brak danych: dane są pobierane co sześć godzin lub przyciskiem \"Odśwież dane\".",
+            "runFailed": "Ostatnie odświeżenie nie powiodło się (zobacz dziennik)",
+            "loadError": "Nie udało się wczytać raportów.",
+            "refreshQueued": "Odświeżenie zostało zakolejkowane. Dane pojawią się po następnym przebiegu kolejki masowej.",
+            "refreshRecent": "Odświeżenie jest już w kolejce lub zakończyło się kilka minut temu.",
+            "empty": "Brak danych w tym okresie",
+            "tabs": {
+                "campaigns": "Kampanie",
+                "automations": "Automatyzacje",
+                "goals": "Cele i konwersje",
+                "ecommerce": "E-commerce"
+            },
+            "states": {
+                "queued": "odświeżenie w kolejce",
+                "unavailable": "Niedostępne dla tego konta ActiveCampaign (plan lub funkcja): {message}",
+                "error": "Ostatnie odświeżenie tego raportu nie powiodło się ({message}); wyświetlane są starsze dane.",
+                "skipped": "Nie odświeżono w ostatnim przebiegu ({message}).",
+                "ok": "Aktualne"
+            },
+            "skipped": {
+                "cooldown": "ostatni przebieg pominięty: limit zapytań ActiveCampaign",
+                "bulk_backlog": "ostatni przebieg pominięty: kolejka masowa jest zajęta"
+            },
+            "periods": {
+                "7d": "ostatnie 7 dni",
+                "30d": "ostatnie 30 dni",
+                "90d": "ostatnie 90 dni",
+                "365d": "ostatnie 365 dni"
+            },
+            "campaigns": {
+                "hint": "Łączne wartości kampanii wysłanych w tym okresie",
+                "columns": {
+                    "name": "Kampania",
+                    "sentAt": "Wysłano",
+                    "sent": "Odbiorcy",
+                    "openRate": "Wskaźnik otwarć",
+                    "clickRate": "Wskaźnik kliknięć",
+                    "unsubscribeRate": "Wskaźnik wypisań",
+                    "bounces": "Odbicia"
+                }
+            },
+            "automations": {
+                "hint": "Łączne wartości, niezależne od okresu",
+                "active": "Aktywna",
+                "inactive": "Nieaktywna",
+                "columns": {
+                    "name": "Automatyzacja",
+                    "status": "Status",
+                    "entered": "Weszło",
+                    "exited": "Wyszło",
+                    "active": "W automatyzacji"
+                }
+            },
+            "goals": {
+                "title": "Cele",
+                "hint": "Łączne wartości, niezależne od okresu",
+                "columns": {
+                    "name": "Cel",
+                    "parentName": "Automatyzacja",
+                    "completed": "Osiągnięte",
+                    "entered": "Weszło",
+                    "rate": "Wskaźnik"
+                }
+            },
+            "conversions": {
+                "title": "Konwersje",
+                "columns": {
+                    "name": "Konwersja",
+                    "total": "Łącznie",
+                    "last30Days": "Ostatnie 30 dni"
+                }
+            },
+            "ecommerce": {
+                "acRevenue": "Przychód zarejestrowany w ActiveCampaign ({period})",
+                "acRevenueHint": "przychód e-commerce zarejestrowany w ActiveCampaign, nieprzypisany do kampanii",
+                "acRevenueUnavailable": "Podsumowanie przychodu e-commerce jest niedostępne dla tego konta lub planu ActiveCampaign.",
+                "attributedRevenue": "Przychód przypisany",
+                "attributedHint": "przypisany po kodzie kampanii (prefiks \"{prefix}\")",
+                "orders": "Zamówienia",
+                "aov": "Średnia wartość zamówienia",
+                "revenue": "Przychód",
+                "campaignsTitle": "Przychód przypisany do kampanii",
+                "noAttribution": "Brak zamówień z kodem kampanii \"{prefix}-<id kampanii>\" w tym okresie.",
+                "productsTitle": "Najlepsze produkty przypisanych zamówień",
+                "product": "Produkt",
+                "quantity": "Ilość"
+            }
+        },
+        "widget": {
+            "title": "Przychód ActiveCampaign (ostatnie 30 dni)",
+            "acRevenue": "Zarejestrowany w ActiveCampaign",
+            "attributed": "Przypisany po kodzie kampanii",
+            "orders": "{count} zamówienie | {count} zamówienia",
+            "open": "Otwórz raporty"
         }
     },
     "sw-privileges": {

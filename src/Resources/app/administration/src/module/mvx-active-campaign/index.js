@@ -1,6 +1,8 @@
 import './mvx-active-campaign.scss';
 import './component/mvx-ac-status-badge';
 import './page/mvx-active-campaign-dashboard';
+import './page/mvx-active-campaign-reports';
+import './component/mvx-ac-dashboard-widget';
 import './page/mvx-active-campaign-overview';
 import './page/mvx-active-campaign-sync-records';
 import './component/mvx-active-campaign-sync-record-modal';
@@ -32,13 +34,20 @@ Shopware.Module.register('mvx-active-campaign', {
     color: '#356ff6',
     icon: 'regular-envelope',
 
-    // Marketing > ActiveCampaign. The reports of task 20 add their route here (privilege activecampaign.viewer)
-    // and a link in the dashboard block mvx_active_campaign_dashboard_navigation_links.
+    // Marketing > ActiveCampaign. The reports are linked from the dashboard (no own navigation entry).
     routes: {
         dashboard: {
             component: 'mvx-active-campaign-dashboard',
             path: 'dashboard',
             meta: {
+                privilege: 'activecampaign.viewer',
+            },
+        },
+        reports: {
+            component: 'mvx-active-campaign-reports',
+            path: 'reports',
+            meta: {
+                parentPath: 'mvx.active.campaign.dashboard',
                 privilege: 'activecampaign.viewer',
             },
         },
