@@ -1,0 +1,22 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mvx\ActiveCampaign\Lifecycle\Uninstall;
+
+/**
+ * Every database table created by a plugin migration. The full uninstall drops exactly these
+ * tables, in this order, so list child tables (holding foreign keys) before their parents.
+ * There is intentionally no wildcard drop.
+ */
+final class PluginTables
+{
+    /**
+     * @var list<string>
+     */
+    public const ALL = [];
+
+    private function __construct()
+    {
+    }
+}
