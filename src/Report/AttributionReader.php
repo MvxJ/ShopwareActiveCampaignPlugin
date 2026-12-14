@@ -46,13 +46,13 @@ final readonly class AttributionReader
             return $summary;
         }
 
-        [$where, $parameters, $types] = $this->filter($salesChannelIds, $from, $to, $prefix);
+        [$where, $parameters] = $this->filter($salesChannelIds, $from, $to, $prefix);
         foreach ($this->connection->fetchAllAssociative(
             'SELECT o.`campaign_code`, o.`affiliate_code`, COUNT(*) AS `orders`, SUM(o.`amount_total` / o.`currency_factor`) AS `revenue`
              FROM `order` o LEFT JOIN `state_machine_state` s ON s.`id` = o.`state_id`
              WHERE ' . $where . ' GROUP BY o.`campaign_code`, o.`affiliate_code`',
             $parameters,
-            $types,
+            ['channels' => ArrayParameterType::BINARY],
         ) as $row) {
             $orders = ReportValue::int($row['orders']);
             $revenue = ReportValue::float($row['revenue']);
@@ -71,7 +71,7 @@ final readonly class AttributionReader
              FROM `order` o LEFT JOIN `state_machine_state` s ON s.`id` = o.`state_id`
              WHERE ' . $where . ' GROUP BY `day` ORDER BY `day`',
             $parameters,
-            $types,
+            ['channels' => ArrayParameterType::BINARY],
         ) as $row) {
             $summary['days'][] = ['date' => ReportValue::text($row['day']), 'revenue' => round(ReportValue::float($row['revenue']), 2), 'orders' => ReportValue::int($row['orders'])];
         }
@@ -97,7 +97,7 @@ final readonly class AttributionReader
             return [];
         }
 
-        [$where, $parameters, $types] = $this->filter($salesChannelIds, $from, $to, $prefix);
+        [$where, $parameters] = $this->filter($salesChannelIds, $from, $to, $prefix);
 
         return array_map(static fn (array $row): array => [
             'productId' => \is_string($row['product_id']) ? Uuid::fromBytesToHex($row['product_id']) : null,
@@ -113,14 +113,14 @@ final readonly class AttributionReader
              GROUP BY li.`product_id`, CASE WHEN li.`product_id` IS NULL THEN li.`label` ELSE \'\' END
              ORDER BY `revenue` DESC LIMIT ' . self::TOP_PRODUCTS,
             $parameters + ['product' => 'product'],
-            $types,
+            ['channels' => ArrayParameterType::BINARY],
         ));
     }
 
     /**
      * @param list<string> $salesChannelIds
      *
-     * @return array{string, array<string, mixed>, array<string, ArrayParameterType>}
+     * @return array{string, array<string, mixed>}
      */
     private function filter(array $salesChannelIds, \DateTimeImmutable $from, \DateTimeImmutable $to, string $prefix): array
     {
@@ -139,7 +139,6 @@ final readonly class AttributionReader
                 'cancelled' => 'cancelled',
                 'like' => $like,
             ],
-            ['channels' => ArrayParameterType::BINARY],
         ];
     }
 
