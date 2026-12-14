@@ -20,6 +20,7 @@ build:
           - .stylelintrc.json
           - package.json
           - package-lock.json
-          - src/Storefront
+          # stray manifest that the build writes for the core Storefront bundle (not the plugin's Storefront layer)
+          - src/Storefront/Resources
 changelog:
   enabled: true
