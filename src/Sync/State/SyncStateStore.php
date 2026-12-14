@@ -17,6 +17,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * All ids are hex. It is the only writer that sets both the generic entity_id and the typed
  * foreign key column; orders and products always reference the live version.
  *
+ * Dates are written and compared in UTC (see date()).
+ *
  * Change detection: payload_hash is the hash of the last payload sent successfully, pending_hash
  * the hash of the latest queued change. See markPending().
  *
@@ -551,8 +553,12 @@ final readonly class SyncStateStore
         return $values + ['created_at' => self::date($now)];
     }
 
+    /**
+     * Dates are stored in UTC like every DAL date, whatever the PHP or MySQL time zone is. The
+     * store never uses SQL NOW(): MySQL may run in the server's local time zone.
+     */
     private static function date(\DateTimeImmutable $date): string
     {
-        return $date->format(Defaults::STORAGE_DATE_TIME_FORMAT);
+        return $date->setTimezone(new \DateTimeZone('UTC'))->format(Defaults::STORAGE_DATE_TIME_FORMAT);
     }
 }

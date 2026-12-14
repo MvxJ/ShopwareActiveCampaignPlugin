@@ -19,7 +19,6 @@ use Mvx\ActiveCampaign\Connection\Entity\ConnectionCollection;
 use Mvx\ActiveCampaign\Connection\Exception\ConnectionException;
 use Mvx\ActiveCampaign\Connection\Secret\ConnectionSecretStore;
 use Mvx\ActiveCampaign\Connection\Secret\SecretField;
-use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\Uuid\Uuid;
@@ -96,7 +95,7 @@ final readonly class ConnectionWriter
                 'status' => ConnectionTestRunner::status($result)->value,
                 'accountName' => $result->accountName,
                 'features' => $features,
-                'lastTestedAt' => $this->clock->now()->format(Defaults::STORAGE_DATE_TIME_FORMAT),
+                'lastTestedAt' => $this->clock->now(),
                 'lastTestError' => null,
             ];
 

@@ -132,7 +132,7 @@ final readonly class ConnectionTestRunner
     {
         $values = [
             'status' => self::status($result)->value,
-            'last_tested_at' => $this->clock->now()->format(Defaults::STORAGE_DATE_TIME_FORMAT),
+            'last_tested_at' => $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format(Defaults::STORAGE_DATE_TIME_FORMAT),
             'last_test_error' => $result->successful ? null : mb_substr((string) $result->errorMessage, 0, 1024),
         ];
 

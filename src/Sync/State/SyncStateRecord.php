@@ -91,6 +91,7 @@ final readonly class SyncStateRecord
     {
         $value = self::nullableString($row, $key);
 
-        return $value === null ? null : new \DateTimeImmutable($value);
+        // stored in UTC (SyncStateStore)
+        return $value === null ? null : new \DateTimeImmutable($value, new \DateTimeZone('UTC'));
     }
 }
