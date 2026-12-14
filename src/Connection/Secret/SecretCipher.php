@@ -14,6 +14,9 @@ final readonly class SecretCipher
 {
     private const VERSION = 'v1';
 
+    /** SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES */
+    private const NONCE_BYTES = 24;
+
     public function __construct(
         private SecretKey $key,
     ) {
@@ -21,7 +24,7 @@ final readonly class SecretCipher
 
     public function encrypt(#[\SensitiveParameter] string $plaintext, string $additionalData): string
     {
-        $nonce = random_bytes(\SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
+        $nonce = random_bytes(self::NONCE_BYTES);
         $ciphertext = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($plaintext, $additionalData, $nonce, $this->key->bytes());
 
         return self::VERSION . ':' . $this->key->id() . ':' . base64_encode($nonce . $ciphertext);
@@ -42,7 +45,7 @@ final readonly class SecretCipher
         }
 
         $raw = base64_decode($parts[2], true);
-        $nonceLength = \SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES;
+        $nonceLength = self::NONCE_BYTES;
         if ($raw === false || \strlen($raw) <= $nonceLength) {
             throw new SecretUnreadableException('The stored secret is damaged.');
         }
