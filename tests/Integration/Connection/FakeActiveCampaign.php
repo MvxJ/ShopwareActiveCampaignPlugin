@@ -69,6 +69,15 @@ final class FakeActiveCampaign
     /** @var array<int, array<mixed>> webhooks of every account: id => webhook (with headers) */
     public array $webhooks = [];
 
+    private const CRM_RESOURCES = [
+        'deals' => 'deal', 'dealGroups' => 'dealGroup', 'dealStages' => 'dealStage', 'accounts' => 'account',
+        'accountContacts' => 'accountContact', 'notes' => 'note', 'dealTasks' => 'dealTask', 'dealTasktypes' => 'dealTasktype',
+        'dealCustomFieldMeta' => 'dealCustomFieldMetum', 'accountCustomFieldMeta' => 'accountCustomFieldMetum',
+    ];
+
+    /** @var array<string, array<int, array<string, mixed>>> CRM objects of every account: resource => id => attributes */
+    public array $crm = ['dealTasktypes' => [1 => ['title' => 'Call']]];
+
     /** @var int number of GraphQL requests so far */
     public int $graphQlCalls = 0;
 
@@ -157,8 +166,68 @@ final class FakeActiveCampaign
             str_starts_with($path, 'field') => $this->fieldEndpoint($method, $path, self::decode($body)),
             \in_array($path, ['siteTracking', 'siteTracking/code', 'siteTrackingDomains', 'eventTracking', 'eventTrackingEvents'], true) => $this->trackingEndpoint($method, $path, self::decode($body)),
             str_starts_with($path, 'tags') || str_starts_with($path, 'contactTags') || preg_match('#^contacts/\d+/contactTags$#', $path) === 1 => $this->tagEndpoint($method, $path, $query, self::decode($body)),
+            preg_match('#^(' . implode('|', array_keys(self::CRM_RESOURCES)) . ')(?:/(\d+))?$#', $path, $crm) === 1 => $this->crmEndpoint($method, $crm[1], isset($crm[2]) ? (int) $crm[2] : null, $query, self::decode($body)),
             default => $this->contactEndpoint($method, $path, $query, self::decode($body)),
         };
+    }
+
+    /**
+     * CRM objects (deals, pipelines, stages, accounts, account contacts, notes, tasks, task types,
+     * custom field meta): generic in-memory CRUD. Accounts support `search` (name contains); a
+     * second link of the same contact and account answers 422.
+     *
+     * @param array<mixed> $query
+     * @param array<mixed> $body
+     */
+    private function crmEndpoint(string $method, string $resource, ?int $id, array $query, array $body): MockResponse
+    {
+        $singular = self::CRM_RESOURCES[$resource];
+        $this->crm[$resource] ??= [];
+        if ($method === 'GET' && $id === null) {
+            $items = [];
+            $search = \is_string($query['search'] ?? null) ? mb_strtolower($query['search']) : null;
+            $filters = \is_array($query['filters'] ?? null) ? $query['filters'] : [];
+            foreach ($this->crm[$resource] as $itemId => $item) {
+                if ($search !== null && !str_contains(mb_strtolower((string) ($item['name'] ?? '')), $search)) {
+                    continue;
+                }
+                if (isset($filters['d_groupid']) && (string) ($item['group'] ?? '') !== (string) $filters['d_groupid']) {
+                    continue;
+                }
+                $items[] = ['id' => (string) $itemId] + $item;
+            }
+
+            return self::json([$resource => $items, 'meta' => ['total' => (string) \count($items)]]);
+        }
+        if ($id !== null && !isset($this->crm[$resource][$id])) {
+            return self::json(['message' => 'No Result found for ' . $singular . ' with id ' . $id], 404);
+        }
+        $attributes = \is_array($body[$singular] ?? null) ? $body[$singular] : [];
+        if ($method === 'POST' && $id === null) {
+            if ($resource === 'accountContacts') {
+                foreach ($this->crm[$resource] as $link) {
+                    if ((string) $link['contact'] === (string) ($attributes['contact'] ?? '') && (string) $link['account'] === (string) ($attributes['account'] ?? '')) {
+                        return self::json(['errors' => [['title' => 'The contact is already associated with the account', 'code' => 'duplicate']]], 422);
+                    }
+                }
+            }
+            $newId = $this->nextId++;
+            $this->crm[$resource][$newId] = $attributes;
+
+            return self::json([$singular => ['id' => (string) $newId] + $attributes], 201);
+        }
+        if ($method === 'PUT' && $id !== null) {
+            $this->crm[$resource][$id] = array_replace($this->crm[$resource][$id], $attributes);
+
+            return self::json([$singular => ['id' => (string) $id] + $this->crm[$resource][$id]]);
+        }
+        if ($method === 'DELETE' && $id !== null) {
+            unset($this->crm[$resource][$id]);
+
+            return self::json([]);
+        }
+
+        return self::json([$singular => ['id' => (string) $id] + $this->crm[$resource][(int) $id]]);
     }
 
     /**
