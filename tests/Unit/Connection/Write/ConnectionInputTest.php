@@ -70,6 +70,16 @@ final class ConnectionInputTest extends TestCase
         yield 'http logo' => [['name' => 'n', 'logoUrl' => 'http://shop.example.com/logo.png']];
         yield 'catalog channel not assigned' => [['name' => 'n', 'salesChannelIds' => [str_repeat('a', 32)], 'catalogSalesChannelId' => str_repeat('b', 32)]];
         yield 'bad catalog category' => [['name' => 'n', 'catalogCategoryIds' => ['shoes']]];
+        yield 'bad custom event name' => [['name' => 'n', 'customTrackingEvents' => ['Popup shown']]];
+        yield 'reserved custom event name' => [['name' => 'n', 'customTrackingEvents' => ['product_viewed']]];
+        yield 'too many custom events' => [['name' => 'n', 'customTrackingEvents' => array_map(static fn (int $i): string => 'event_' . $i, range(1, 21))]];
+    }
+
+    public function testCustomTrackingEventsAreNormalized(): void
+    {
+        $input = ConnectionInput::fromArray(['name' => 'n', 'customTrackingEvents' => ['Popup_Shown', 'popup_shown', 'size_guide']]);
+
+        static::assertSame(['popup_shown', 'size_guide'], $input->customTrackingEvents);
     }
 
     public function testCatalogSettings(): void

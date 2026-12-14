@@ -13,6 +13,7 @@ use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
 use Mvx\ActiveCampaign\Connection\Entity\EcomCancelledMode;
+use Mvx\ActiveCampaign\Tracking\Event\CustomEventName;
 use Shopware\Core\Framework\DataAbstractionLayer\Write\Command\DeleteCommand;
 use Shopware\Core\Framework\DataAbstractionLayer\Write\Validation\PreWriteValidationEvent;
 use Shopware\Core\Framework\Validation\WriteConstraintViolationException;
@@ -65,6 +66,7 @@ final readonly class ConnectionWriteValidator implements EventSubscriberInterfac
                 $violations->add(self::violation('The tag prefix has at most 32 characters, no commas and no leading spaces.', '/tagPrefix', $prefix));
             }
             self::validateEventTags($payload['event_tags'] ?? null, $violations);
+            self::validateCustomTrackingEvents($payload['custom_tracking_events'] ?? null, $violations);
 
             if ($violations->count() > 0) {
                 $event->getExceptions()->add(new WriteConstraintViolationException($violations, $command->getPath()));
@@ -103,6 +105,22 @@ final readonly class ConnectionWriteValidator implements EventSubscriberInterfac
             if (!$valid) {
                 $violations->add(self::violation('Unknown event tag or invalid option (enabled: bool, name: tag name).', '/eventTags', $key));
             }
+        }
+    }
+
+    private static function validateCustomTrackingEvents(mixed $events, ConstraintViolationList $violations): void
+    {
+        if (!\is_string($events)) {
+            return;
+        }
+
+        $decoded = json_decode($events, true);
+        $valid = \is_array($decoded) && array_is_list($decoded) && \count($decoded) <= CustomEventName::MAX_EVENTS;
+        foreach ($valid ? $decoded : [] as $name) {
+            $valid = $valid && \is_string($name) && CustomEventName::normalize($name) === $name;
+        }
+        if (!$valid) {
+            $violations->add(self::violation(\sprintf('A list of at most %d event names (a-z, 0-9, _, at most 32 characters, not from the event catalog).', CustomEventName::MAX_EVENTS), '/customTrackingEvents', $events));
         }
     }
 

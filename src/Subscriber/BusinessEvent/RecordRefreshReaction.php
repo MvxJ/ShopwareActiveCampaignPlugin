@@ -53,6 +53,9 @@ final readonly class RecordRefreshReaction implements EventSubscriberInterface
                 [SyncEntity::Customer, \is_string($event->data['customerId'] ?? null) ? [strtolower($event->data['customerId'])] : []],
             ],
             BusinessEvent::OrderStateChanged, BusinessEvent::OrderPaymentStateChanged, BusinessEvent::OrderDeliveryStateChanged => [[SyncEntity::Order, [$event->subjectId]]],
+            // behavioural events change no record
+            BusinessEvent::ProductViewed, BusinessEvent::CategoryViewed, BusinessEvent::Search, BusinessEvent::AddedToCart,
+            BusinessEvent::WishlistAdded, BusinessEvent::ReviewSubmitted, BusinessEvent::CheckoutStarted, BusinessEvent::CustomerLoggedIn => [],
         };
     }
 

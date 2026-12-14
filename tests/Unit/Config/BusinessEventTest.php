@@ -21,12 +21,19 @@ final class BusinessEventTest extends TestCase
             'customer_registered', 'customer_group_decided',
             'newsletter_registered', 'newsletter_confirmed', 'newsletter_unsubscribed',
             'order_placed', 'order_state_changed', 'order_payment_state_changed', 'order_delivery_state_changed',
+            'product_viewed', 'category_viewed', 'search', 'added_to_cart', 'wishlist_added', 'review_submitted',
+            'checkout_started', 'customer_logged_in',
         ], $values);
         foreach (BusinessEvent::cases() as $event) {
             static::assertMatchesRegularExpression('/^[a-z]+(_[a-z]+)*$/', $event->value);
-            static::assertSame($event->group(), explode('_', $event->value)[0]);
-            static::assertTrue($event->isEnabledByDefault());
-            static::assertFalse($event->requiresTrackingConsent(), 'no behavioural event yet');
+            static::assertLessThanOrEqual(32, \strlen($event->value), 'ActiveCampaign event names have at most 32 characters');
+            $behavioural = $event->group() === BusinessEvent::GROUP_TRACKING;
+            if (!$behavioural) {
+                static::assertSame($event->group(), explode('_', $event->value)[0]);
+            }
+            static::assertSame(!$behavioural, $event->isEnabledByDefault(), 'behavioural events are opt-in');
+            static::assertSame($behavioural, $event->requiresTrackingConsent());
+            static::assertSame($behavioural || $event === BusinessEvent::OrderPlaced, $event->isTracked());
         }
     }
 

@@ -15,6 +15,7 @@ build:
           - compose.yaml
           - ecs.php
           - phpstan.neon.dist
+          - phpstan-compat.php
           - phpunit.xml.dist
           - eslint.config.mjs
           - .stylelintrc.json
@@ -24,3 +25,13 @@ build:
           - src/Storefront/Resources
 changelog:
   enabled: true
+validation:
+  ignore:
+    # The cookie provider decorator is registered only on Shopware 6.6 to 6.7.2, which have no
+    # CookieGroupCollectEvent (services.php); 6.7.3+ uses TrackingCookieListener instead.
+    - identifier: phpstan/class.implementsDeprecatedInterface
+      path: src/Storefront/Cookie/TrackingCookieProvider.php
+    - identifier: phpstan/parameter.deprecatedInterface
+      path: src/Storefront/Cookie/TrackingCookieProvider.php
+    - identifier: phpstan/classConstant.deprecatedInterface
+      path: src/Resources/config/services.php

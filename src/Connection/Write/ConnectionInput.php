@@ -12,6 +12,7 @@ use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
 use Mvx\ActiveCampaign\Connection\Entity\EcomCancelledMode;
 use Mvx\ActiveCampaign\Connection\Exception\ConnectionException;
+use Mvx\ActiveCampaign\Tracking\Event\CustomEventName;
 use Shopware\Core\Framework\Uuid\Uuid;
 
 /**
@@ -27,6 +28,7 @@ final readonly class ConnectionInput
      * @param array<string, bool> $moduleToggles
      * @param array<string, bool> $eventToggles
      * @param list<string> $catalogCategoryIds
+     * @param list<string> $customTrackingEvents
      */
     public function __construct(
         public ?string $id,
@@ -57,6 +59,7 @@ final readonly class ConnectionInput
         public ?string $catalogSalesChannelId = null,
         public array $catalogCategoryIds = [],
         public bool $catalogOnlyAvailable = false,
+        public array $customTrackingEvents = [],
     ) {
     }
 
@@ -129,6 +132,16 @@ final readonly class ConnectionInput
             throw ConnectionException::invalidInput('catalogCategoryIds', \sprintf('at most %d categories', self::MAX_CATALOG_CATEGORIES));
         }
 
+        $customEvents = [];
+        foreach (self::stringList($data, 'customTrackingEvents') as $name) {
+            $customEvents[] = CustomEventName::normalize($name)
+                ?? throw ConnectionException::invalidInput('customTrackingEvents', 'names may only contain a-z, 0-9 and _ (at most 32 characters) and must not be a name of the event catalog');
+        }
+        $customEvents = array_values(array_unique($customEvents));
+        if (\count($customEvents) > CustomEventName::MAX_EVENTS) {
+            throw ConnectionException::invalidInput('customTrackingEvents', \sprintf('at most %d events', CustomEventName::MAX_EVENTS));
+        }
+
         $logoUrl = self::optionalString($data, 'logoUrl');
         if ($logoUrl !== null && (filter_var($logoUrl, \FILTER_VALIDATE_URL) === false || !str_starts_with($logoUrl, 'https://'))) {
             throw ConnectionException::invalidInput('logoUrl', 'must be an https URL');
@@ -161,6 +174,7 @@ final readonly class ConnectionInput
             $catalogChannel,
             $categoryIds,
             self::bool($data, 'catalogOnlyAvailable', false),
+            $customEvents,
         );
     }
 

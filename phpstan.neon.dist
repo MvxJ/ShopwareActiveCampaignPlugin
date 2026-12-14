@@ -1,3 +1,6 @@
+includes:
+    - phpstan-compat.php
+
 parameters:
     level: max
     phpVersion: 80200
@@ -5,6 +8,7 @@ parameters:
         - src
         - tests
     excludePaths:
-        - src/Resources/app (?)
+        analyseAndScan:
+            - src/Resources/app (?)
     tmpDir: var/cache/phpstan
     treatPhpDocTypesAsCertain: false

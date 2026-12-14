@@ -19,6 +19,7 @@ use Mvx\ActiveCampaign\Api\Resource\Field\FieldClient;
 use Mvx\ActiveCampaign\Api\Resource\FieldValue\FieldValueClient;
 use Mvx\ActiveCampaign\Api\Resource\MailingList\MailingListClient;
 use Mvx\ActiveCampaign\Api\Resource\Tag\TagClient;
+use Mvx\ActiveCampaign\Api\Resource\Tracking\TrackingSetupClient;
 use Mvx\ActiveCampaign\Api\Resource\User\UserClient;
 use Mvx\ActiveCampaign\Api\Resource\Webhook\WebhookClient;
 
@@ -168,6 +169,11 @@ final readonly class ActiveCampaignClient
     public function conversions(): CrudResource
     {
         return $this->resource(CrudResourceType::Conversions);
+    }
+
+    public function tracking(): TrackingSetupClient
+    {
+        return new TrackingSetupClient($this->rest);
     }
 
     public function graphQl(): EcomGraphQlClient

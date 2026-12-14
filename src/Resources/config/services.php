@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Mvx\ActiveCampaign\Api\ActiveCampaignClientFactory;
 use Mvx\ActiveCampaign\Api\ConnectionTest\ConnectionTester;
+use Mvx\ActiveCampaign\Api\EventTracking\EventTrackingClient;
 use Mvx\ActiveCampaign\Api\Logging\ApiLogger;
 use Mvx\ActiveCampaign\Api\Logging\Redactor;
 use Mvx\ActiveCampaign\Api\RateLimit\AccountRateLimiter;
@@ -23,10 +24,19 @@ use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\MailingList\Entity\ListMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\Tag\Entity\TagRuleDefinition;
 use Mvx\ActiveCampaign\Storefront\Cart\CartRecoveryController;
+use Mvx\ActiveCampaign\Storefront\Cookie\TrackingCookieAvailability;
+use Mvx\ActiveCampaign\Storefront\Cookie\TrackingCookieListener;
+use Mvx\ActiveCampaign\Storefront\Cookie\TrackingCookieProvider;
+use Mvx\ActiveCampaign\Storefront\Tracking\TrackingController;
+use Mvx\ActiveCampaign\Storefront\Tracking\TrackingPageSubscriber;
 use Mvx\ActiveCampaign\Sync\State\Entity\SyncStateDefinition;
 use Mvx\ActiveCampaign\Sync\Task\MetadataRefreshTask;
 use Mvx\ActiveCampaign\Sync\Task\SyncPruneTask;
 use Mvx\ActiveCampaign\Sync\Task\SyncRetryTask;
+use Mvx\ActiveCampaign\Tracking\Consent\CookieTrackingConsent;
+use Mvx\ActiveCampaign\Tracking\Consent\TrackingConsentInterface;
+use Shopware\Core\Content\Cookie\Event\CookieGroupCollectEvent;
+use Shopware\Storefront\Framework\Cookie\CookieProviderInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
@@ -137,6 +147,10 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(ConnectionTester::class)
         ->public();
 
+    // Event tracking endpoint (trackcmp.net, not the v3 API); same HTTP client, so tests mock it too.
+    $services->set(EventTrackingClient::class)
+        ->arg('$httpClient', service('mvx_active_campaign.http_client'));
+
     // Shared by the contact writers and previews of later modules (field mapping).
     $services->get(ContactRequestFactory::class)
         ->public();
@@ -153,11 +167,27 @@ return static function (ContainerConfigurator $configurator): void {
     }
 
     // Storefront controllers are wired like Shopware's own (container for the storefront helpers).
-    $services->set(CartRecoveryController::class)
-        ->autoconfigure(false)
-        ->public()
-        ->tag('controller.service_arguments')
-        ->call('setContainer', [service('service_container')]);
+    foreach ([CartRecoveryController::class, TrackingController::class] as $controller) {
+        $services->set($controller)
+            ->autoconfigure(false)
+            ->public()
+            ->tag('controller.service_arguments')
+            ->call('setContainer', [service('service_container')]);
+    }
+
+    // Tracking consent: decorated by consent management (CMP options) later, never replaced twice.
+    $services->alias(TrackingConsentInterface::class, CookieTrackingConsent::class);
+    $services->set(TrackingPageSubscriber::class);
+    $services->set(TrackingCookieAvailability::class);
+    // Exactly one registration of the cookie group: the collect event from 6.7.3, else the
+    // (deprecated) cookie provider decorator.
+    if (class_exists(CookieGroupCollectEvent::class)) {
+        $services->set(TrackingCookieListener::class);
+    } else {
+        $services->set(TrackingCookieProvider::class)
+            ->decorate(CookieProviderInterface::class)
+            ->arg('$inner', service('.inner'));
+    }
 
     foreach ([SyncRetryTask::class, SyncPruneTask::class, MetadataRefreshTask::class, TagRecheckTask::class, CartScanTask::class] as $task) {
         $services->set($task)->tag('shopware.scheduled.task');

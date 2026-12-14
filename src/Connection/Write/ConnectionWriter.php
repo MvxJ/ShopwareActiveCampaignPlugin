@@ -94,6 +94,7 @@ final readonly class ConnectionWriter
             'catalogSalesChannelId' => $input->catalogSalesChannelId,
             'catalogCategoryIds' => $input->catalogCategoryIds === [] ? null : $input->catalogCategoryIds,
             'catalogOnlyAvailable' => $input->catalogOnlyAvailable,
+            'customTrackingEvents' => $input->customTrackingEvents === [] ? null : $input->customTrackingEvents,
             'salesChannels' => array_map(static fn (string $salesChannelId): array => ['id' => $salesChannelId], $input->salesChannelIds),
         ];
 

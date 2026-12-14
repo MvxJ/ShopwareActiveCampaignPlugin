@@ -6,6 +6,11 @@
         "cartRecovery": {
             "restored": "Ihr Warenkorb wurde wiederhergestellt.",
             "productsUnavailable": "Einige Produkte Ihres Warenkorbs sind nicht mehr verfügbar."
+        },
+        "cookie": {
+            "groupName": "ActiveCampaign",
+            "groupDescription": "Ermöglicht es uns, Ihre Besuche und Aktionen in unserem Shop (angesehene Produkte, Warenkorb, Bestellungen) mit Ihrem Kontakt in unserem E-Mail-Marketing-Tool ActiveCampaign zu verknüpfen, um Ihnen relevantere Nachrichten zu senden.",
+            "trackingName": "ActiveCampaign-Tracking"
         }
     }
 }

@@ -93,6 +93,12 @@ final class ConnectionEntity extends Entity
 
     protected ?\DateTimeInterface $catalogSettingsChangedAt = null;
 
+    /** @var list<string>|null */
+    protected ?array $customTrackingEvents = null;
+
+    /** @var array<string, mixed>|null */
+    protected ?array $trackingSetup = null;
+
     protected ?string $tagPrefix = null;
 
     /**
@@ -349,6 +355,38 @@ final class ConnectionEntity extends Entity
     public function getCatalogSettingsChangedAt(): ?\DateTimeInterface
     {
         return $this->catalogSettingsChangedAt;
+    }
+
+    /**
+     * @return list<string> custom event names the storefront may track (allowlist)
+     */
+    public function getCustomTrackingEvents(): array
+    {
+        return array_values(array_filter($this->customTrackingEvents ?? [], 'is_string'));
+    }
+
+    /**
+     * Result of the last ActiveCampaign tracking setup (Tracking\Setup\TrackingSetupRefresher).
+     *
+     * @return array<string, mixed>
+     */
+    public function getTrackingSetup(): array
+    {
+        return $this->trackingSetup ?? [];
+    }
+
+    /**
+     * Account id for the site tracking script: the entered value, else the one read from the
+     * tracking code of the account during the setup.
+     */
+    public function getSiteTrackingAccountId(): ?string
+    {
+        if ($this->trackingAccountId !== null && $this->trackingAccountId !== '') {
+            return $this->trackingAccountId;
+        }
+        $derived = $this->trackingSetup['accountId'] ?? null;
+
+        return \is_string($derived) && $derived !== '' ? $derived : null;
     }
 
     public function getFieldMappings(): ?FieldMappingCollection

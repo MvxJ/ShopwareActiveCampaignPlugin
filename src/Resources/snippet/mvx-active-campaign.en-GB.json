@@ -6,6 +6,11 @@
         "cartRecovery": {
             "restored": "Your cart has been restored.",
             "productsUnavailable": "Some products of your cart are no longer available."
+        },
+        "cookie": {
+            "groupName": "ActiveCampaign",
+            "groupDescription": "Lets us connect your visits and actions in our shop (viewed products, cart, orders) with your contact in our e-mail marketing tool ActiveCampaign, to send you more relevant messages.",
+            "trackingName": "ActiveCampaign tracking"
         }
     }
 }

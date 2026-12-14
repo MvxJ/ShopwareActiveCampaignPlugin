@@ -1,0 +1,13 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{% block base_body_script %}
+    {{ parent() }}
+
+    {# ActiveCampaign tracking: options only (no personal data, safe in the HTTP cache); nothing loads before consent #}
+    {% set mvxActiveCampaignTracking = page.extensions.mvxActiveCampaignTracking ?? null %}
+    {% if mvxActiveCampaignTracking %}
+        <div hidden
+             data-mvx-active-campaign-tracking
+             data-mvx-active-campaign-tracking-options="{{ mvxActiveCampaignTracking.all()|json_encode }}"></div>
+    {% endif %}
+{% endblock %}

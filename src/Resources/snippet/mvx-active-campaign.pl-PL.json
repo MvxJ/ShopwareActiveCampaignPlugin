@@ -6,6 +6,11 @@
         "cartRecovery": {
             "restored": "Twój koszyk został przywrócony.",
             "productsUnavailable": "Niektóre produkty z Twojego koszyka nie są już dostępne."
+        },
+        "cookie": {
+            "groupName": "ActiveCampaign",
+            "groupDescription": "Pozwala nam powiązać Twoje wizyty i działania w sklepie (oglądane produkty, koszyk, zamówienia) z Twoim kontaktem w naszym narzędziu do e-mail marketingu ActiveCampaign, aby wysyłać Ci trafniejsze wiadomości.",
+            "trackingName": "Śledzenie ActiveCampaign"
         }
     }
 }

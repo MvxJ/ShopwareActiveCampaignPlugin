@@ -1,7 +1,7 @@
 {
     "name": "mvx-active-campaign",
     "private": true,
-    "description": "Lint tooling for the administration and storefront sources of the ActiveCampaign plugin",
+    "description": "Lint and test tooling for the administration and storefront sources of the ActiveCampaign plugin",
     "license": "UNLICENSED",
     "engines": {
         "node": ">=22"
@@ -9,7 +9,8 @@
     "scripts": {
         "lint": "npm run lint:js && npm run lint:scss",
         "lint:js": "eslint src/Resources/app",
-        "lint:scss": "stylelint \"src/Resources/app/**/*.scss\" --allow-empty-input"
+        "lint:scss": "stylelint \"src/Resources/app/**/*.scss\" --allow-empty-input",
+        "test": "node --test \"tests/js/*.test.mjs\""
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",

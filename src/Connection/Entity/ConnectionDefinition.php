@@ -139,6 +139,8 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(new JsonField('catalog_category_ids', 'catalogCategoryIds')),
             self::api(new BoolField('catalog_only_available', 'catalogOnlyAvailable')),
             self::api(self::system(new DateTimeField('catalog_settings_changed_at', 'catalogSettingsChangedAt'))),
+            self::api(new JsonField('custom_tracking_events', 'customTrackingEvents')),
+            self::api(self::system(new JsonField('tracking_setup', 'trackingSetup'))),
             self::api((new ManyToManyAssociationField(
                 'salesChannels',
                 SalesChannelDefinition::class,
