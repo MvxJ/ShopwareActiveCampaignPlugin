@@ -66,7 +66,7 @@ final class ConnectionInputTest extends TestCase
         yield 'event toggles not an object' => [['name' => 'n', 'eventToggles' => 'all']];
         yield 'unknown mode' => [['name' => 'n', 'doubleOptInMode' => 'maybe']];
         yield 'reserved ActiveCampaign double opt-in' => [['name' => 'n', 'doubleOptInMode' => 'activecampaign']];
-        yield 'unknown delete mode' => [['name' => 'n', 'contactDeleteMode' => 'anonymize']];
+        yield 'unknown delete mode' => [['name' => 'n', 'contactDeleteMode' => 'unsubscribe']];
         yield 'http logo' => [['name' => 'n', 'logoUrl' => 'http://shop.example.com/logo.png']];
         yield 'catalog channel not assigned' => [['name' => 'n', 'salesChannelIds' => [str_repeat('a', 32)], 'catalogSalesChannelId' => str_repeat('b', 32)]];
         yield 'bad catalog category' => [['name' => 'n', 'catalogCategoryIds' => ['shoes']]];

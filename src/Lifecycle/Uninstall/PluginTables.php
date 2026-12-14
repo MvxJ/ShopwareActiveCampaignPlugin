@@ -15,6 +15,7 @@ final class PluginTables
      * @var list<string>
      */
     public const ALL = [
+        'activecampaign_erasure',
         'activecampaign_log',
         'activecampaign_report_snapshot',
         'activecampaign_report_state',

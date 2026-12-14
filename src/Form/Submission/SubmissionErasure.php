@@ -6,6 +6,7 @@ namespace Mvx\ActiveCampaign\Form\Submission;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Mvx\ActiveCampaign\Privacy\Erasure\EmailHasher;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\DataAbstractionLayer\Event\EntityDeleteEvent;
 use Shopware\Core\Framework\DataAbstractionLayer\Write\Command\DeleteCommand;
@@ -13,8 +14,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
- * Deletes the form submissions (consent proof included) of a customer or newsletter recipient that
- * is deleted in the shop. The addresses are read before the delete.
+ * Reduces the form submissions of a customer or newsletter recipient that is deleted in the shop to
+ * their consent proof (SubmissionStore::reduceByEmailHashes()). The addresses are read before the delete.
  */
 final readonly class SubmissionErasure implements EventSubscriberInterface
 {
@@ -23,6 +24,7 @@ final readonly class SubmissionErasure implements EventSubscriberInterface
     public function __construct(
         private Connection $connection,
         private SubmissionStore $store,
+        private EmailHasher $hasher,
         #[Autowire(service: 'monolog.logger.activecampaign')]
         private LoggerInterface $logger,
     ) {
@@ -63,7 +65,11 @@ final readonly class SubmissionErasure implements EventSubscriberInterface
 
         $emails = array_values(array_filter($emails, \is_string(...)));
         if ($emails !== []) {
-            $event->addSuccess(fn () => $this->store->deleteByEmails($emails));
+            $hashes = [];
+            foreach ($emails as $email) {
+                $hashes[SubmissionStore::emailHash($email)] = $this->hasher->hash($email);
+            }
+            $event->addSuccess(fn () => $this->store->reduceByEmailHashes($hashes, new \DateTimeImmutable()));
         }
     }
 }

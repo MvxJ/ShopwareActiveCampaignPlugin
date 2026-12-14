@@ -27,6 +27,7 @@ final readonly class SkipReason
     public const NO_CUSTOMER = 'no_customer';
 
     public const VARIANT_PARENT = 'variant_parent';
+    public const ERASED = 'erased';
 
     public function __construct(
         public string $code,

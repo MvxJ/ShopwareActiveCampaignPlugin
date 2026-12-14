@@ -8,22 +8,26 @@ use Doctrine\DBAL\Connection;
 use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
 use Mvx\ActiveCampaign\Contact\Settings\ContactSettingsProvider;
 use Mvx\ActiveCampaign\Indexer\RecordChangeProcessor;
+use Mvx\ActiveCampaign\Privacy\Erasure\DeletedContactEraser;
+use Mvx\ActiveCampaign\Privacy\Erasure\RemoteErasurePlanner;
 use Mvx\ActiveCampaign\Subscriber\Delete\DeletedSyncRecord;
 use Mvx\ActiveCampaign\Subscriber\Delete\SyncedRecordsDeletedEvent;
 use Mvx\ActiveCampaign\Sync\Queue\Lane;
 use Mvx\ActiveCampaign\Sync\Queue\SyncDispatcher;
 use Mvx\ActiveCampaign\Sync\State\RemoteType;
 use Mvx\ActiveCampaign\Sync\State\SyncEntity;
+use Mvx\ActiveCampaign\Sync\State\SyncStateRecord;
 use Mvx\ActiveCampaign\Sync\State\SyncStateStore;
+use Mvx\ActiveCampaign\Sync\State\SyncStatus;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
- * Reaction to deleted customers and newsletter recipients (privacy baseline): the contact is
- * deleted in ActiveCampaign (connection option contactDeleteMode = delete, the default) unless
- * another Shopware record still belongs to it:
+ * Reaction to deleted customers and newsletter recipients: the contact is deleted (connection option
+ * contactDeleteMode = delete, the default) or anonymised (anonymize) in ActiveCampaign, and the address
+ * goes on the erasure list, unless another Shopware record still belongs to it:
  *
  *  - another record synced to the same contact (e.g. a second guest account): that record is synced
  *    again, the contact stays;
@@ -41,6 +45,7 @@ final readonly class ContactDeleteReaction implements EventSubscriberInterface
         private RecordChangeProcessor $processor,
         private SyncDispatcher $dispatcher,
         private Connection $connection,
+        private DeletedContactEraser $eraser,
         #[Autowire(service: 'monolog.logger.activecampaign')]
         private LoggerInterface $logger,
     ) {
@@ -102,9 +107,20 @@ final readonly class ContactDeleteReaction implements EventSubscriberInterface
             return;
         }
 
-        if ($this->settings->forConnection($record->connectionId)->deleteMode === ContactDeleteMode::Delete) {
-            $this->dispatcher->dispatch(new DeleteContactMessage($record->connectionId, $record->remoteId));
+        $mode = $this->settings->forConnection($record->connectionId)->deleteMode;
+        if ($mode === ContactDeleteMode::Keep) {
+            return;
         }
+        $email = \is_string($record->remoteRefs['email'] ?? null) ? $record->remoteRefs['email'] : null;
+        foreach (RemoteErasurePlanner::plan($record->connectionId, [self::state($record)], [], $mode, $record->entityId) as $message) {
+            $this->dispatcher->dispatch($message);
+        }
+        $this->eraser->erase($record->connectionId, $record->entity, $record->entityId, $email, $mode);
+    }
+
+    private static function state(DeletedSyncRecord $record): SyncStateRecord
+    {
+        return new SyncStateRecord('', $record->entity, $record->entityId, $record->connectionId, $record->remoteType, $record->remoteId, $record->remoteRefs, null, null, SyncStatus::Synced, 0, null, null, null, null);
     }
 
     /**

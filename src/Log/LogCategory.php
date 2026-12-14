@@ -17,4 +17,5 @@ enum LogCategory: string
     case Admin = 'admin';
     case Auth = 'auth';
     case Report = 'report';
+    case Privacy = 'privacy';
 }

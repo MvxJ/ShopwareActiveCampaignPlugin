@@ -178,21 +178,34 @@ final readonly class SubmissionStore
     }
 
     /**
-     * Deletes every submission of the addresses (the contact was deleted in the shop).
+     * Erasure of the addresses: every submission is reduced to its consent proof (time, consent text,
+     * form element, connection, keyed e-mail hash); the address, the values, the IP hash and the
+     * tokens are removed and unfinished submissions expire.
      *
-     * @param list<string> $emails
+     * @param array<string, string> $keyedHashes plain e-mail hash (emailHash()) => keyed hash
      */
-    public function deleteByEmails(array $emails): int
+    public function reduceByEmailHashes(array $keyedHashes, \DateTimeImmutable $now): int
     {
-        if ($emails === []) {
-            return 0;
+        $reduced = 0;
+        foreach ($keyedHashes as $plain => $keyed) {
+            $reduced += (int) $this->connection->executeStatement(
+                'UPDATE `' . self::TABLE . '`
+                 SET `email` = NULL, `payload` = NULL, `confirm_hash` = NULL, `ip_hash` = NULL, `error` = NULL, `next_attempt_at` = NULL,
+                     `email_hash` = :keyed, `status` = IF(`status` IN (:open), :expired, `status`),
+                     `blanked_at` = COALESCE(`blanked_at`, :now), `updated_at` = :now
+                 WHERE `email_hash` = :plain',
+                [
+                    'keyed' => $keyed,
+                    'plain' => (string) $plain,
+                    'open' => [SubmissionStatus::PendingConfirmation->value, SubmissionStatus::Queued->value],
+                    'expired' => SubmissionStatus::Expired->value,
+                    'now' => self::date($now),
+                ],
+                ['open' => ArrayParameterType::STRING],
+            );
         }
 
-        return (int) $this->connection->executeStatement(
-            'DELETE FROM `' . self::TABLE . '` WHERE `email_hash` IN (:hashes)',
-            ['hashes' => array_values(array_unique(array_map(self::emailHash(...), $emails)))],
-            ['hashes' => ArrayParameterType::STRING],
-        );
+        return $reduced;
     }
 
     /**
