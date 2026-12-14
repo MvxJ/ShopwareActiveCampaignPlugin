@@ -6,6 +6,7 @@ namespace Mvx\ActiveCampaign\Tests\Unit\Sync\Queue;
 
 use Mvx\ActiveCampaign\Sync\Queue\ActiveCampaignMessageInterface;
 use Mvx\ActiveCampaign\Sync\Queue\BulkImportStatusMessage;
+use Mvx\ActiveCampaign\Sync\Queue\BulkLaneMessageInterface;
 use Mvx\ActiveCampaign\Sync\Queue\BulkSyncMessage;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
@@ -58,6 +59,7 @@ final class MessengerConfigTest extends TestCase
         static::assertSame([
             BulkSyncMessage::class => 'activecampaign_bulk',
             BulkImportStatusMessage::class => 'activecampaign_bulk',
+            BulkLaneMessageInterface::class => 'activecampaign_bulk',
             ActiveCampaignMessageInterface::class => 'activecampaign',
         ], self::at($shopware, 'messenger', 'routing_overwrite'));
         static::assertSame(['activecampaign', 'activecampaign_bulk'], self::at($shopware, 'admin_worker', 'transports'));

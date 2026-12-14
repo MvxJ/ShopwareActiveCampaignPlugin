@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Mvx\ActiveCampaign\Sync\Queue\ActiveCampaignMessageInterface;
 use Mvx\ActiveCampaign\Sync\Queue\BulkImportStatusMessage;
+use Mvx\ActiveCampaign\Sync\Queue\BulkLaneMessageInterface;
 use Mvx\ActiveCampaign\Sync\Queue\BulkSyncMessage;
 use Mvx\ActiveCampaign\Sync\Queue\QueueName;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -44,6 +45,7 @@ return static function (ContainerConfigurator $configurator): void {
                 // Exact classes are matched first. SyncDispatcher also sends bulk lane record messages to the bulk transport.
                 BulkSyncMessage::class => QueueName::BULK,
                 BulkImportStatusMessage::class => QueueName::BULK,
+                BulkLaneMessageInterface::class => QueueName::BULK,
                 ActiveCampaignMessageInterface::class => QueueName::LIVE,
             ],
         ],

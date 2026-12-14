@@ -107,7 +107,7 @@ final readonly class SyncDispatcher
     {
         return match (true) {
             $message instanceof AbstractSyncRecordsMessage => $message->lane,
-            $message instanceof BulkSyncMessage, $message instanceof BulkImportStatusMessage => Lane::Bulk,
+            $message instanceof BulkSyncMessage, $message instanceof BulkImportStatusMessage, $message instanceof BulkLaneMessageInterface => Lane::Bulk,
             default => Lane::Live,
         };
     }
