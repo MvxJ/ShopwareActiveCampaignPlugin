@@ -1,3 +1,7 @@
+# 0.8.0
+
+* Kontakte und Listen: Kunden und Newsletter-Empfänger werden als ActiveCampaign-Kontakte synchronisiert (ein Kontakt pro E-Mail-Adresse), mit Listenstatus aus den Listenzuordnungen pro Verkaufskanal, Sprache und Kundengruppe, Newsletter-Einwilligung aus dem Double-Opt-in von Shopware (keine Liste vor der Bestätigung, abgemeldet beim Opt-out), Listenzuordnungen, die Kunden ohne Einwilligung nur bei ausdrücklicher Freigabe eintragen, E-Mail-Änderungen, die den Kontakt aktualisieren oder ihn mit dem Inhaber der neuen Adresse zusammenführen, optionalen Gastkontakten ohne Listen, einer Notiz mit dem Link zum Kunden, dem Löschen des Kontakts mit seinem letzten Shopware-Datensatz, historischem Import über den Bulk-Import und einer Karte für den Kontaktimport mit fehlgeschlagenen Zeilen und erneutem Senden in der Administration
+
 # 0.7.0
 
 * Geschäftsereignisse: Kundenregistrierung, Entscheidungen über Kundengruppen, Newsletter-Anmeldung, -Bestätigung und -Abmeldung, aufgegebene Bestellungen sowie Änderungen des Bestell-, Zahlungs- und Lieferstatus reihen die betroffenen Datensätze sofort und ohne doppelte Nachrichten in die Live-Spur ein, jedes Ereignis lässt sich pro Verbindung ausschalten, und die ActiveCampaign-IDs gelöschter Datensätze werden vor dem Löschen erfasst

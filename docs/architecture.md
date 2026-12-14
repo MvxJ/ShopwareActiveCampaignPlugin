@@ -16,6 +16,7 @@ Only layers that contain code exist as directories. Planned layers:
 |---------------|-----------------------------------------------------------------------------|
 | `Api`         | HTTP client for the ActiveCampaign API v3, request/response objects, errors |
 | `Sync`        | Synchronisation use cases and message handlers (queue)                       |
+| `Contact`     | Contact payloads, writers, bulk import and delete reaction (module contacts) |
 | `Mapping`     | Mapping of Shopware entities to ActiveCampaign payloads                     |
 | `Indexer`     | Entity indexers that detect changes and dispatch sync messages              |
 | `Subscriber`  | Event subscribers that dispatch sync messages                                |
@@ -31,14 +32,15 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.7.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Indexer`, `Lifecycle`, `Mapping`,
-`Migration`, `Subscriber`, `Sync`.
+Present in 0.8.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Contact`, `Indexer`, `Lifecycle`,
+`Mapping`, `Migration`, `Subscriber`, `Sync`.
 
 ### Dependency direction
 
 ```
 Subscriber, Indexer, Flow, Rule, Cms ──► Sync ──► Connection ──► Api
                                           └────► Mapping
+Contact (builders, writers, reactions) ──► Sync, Mapping, Connection, Api, Indexer\RecordChangeProcessor
 Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config
 ```
 
@@ -170,7 +172,7 @@ retry task, operation messages ────────────────�
   the current data: ten quick changes give one call.
 - Bulk lane: with a `BulkWriterInterface` for the type, `Lane::Bulk` dispatches `BulkSyncMessage`s
   (500 ids), submits them and polls the batch with `BulkImportStatusMessage` every minute for up to a
-  day. Without a bulk writer the bulk lane sends record messages. The contact bulk writer comes with 08.
+  day. Without a bulk writer the bulk lane sends record messages. Contacts have bulk writers (see *Contacts*).
 - `Sync\Metadata\MetadataRefresherInterface` (auto-tagged) is run hourly per active connection.
 
 Configuration of the transports is bundle configuration in
@@ -224,9 +226,10 @@ share their code through the trait `SyncIndexerBehaviour`:
   the indexer does not).
 - **Customer aggregates** (`Sync\Aggregate\CustomerAggregateLoader`, two queries per batch): order
   count, lifetime and average value (integer cents, default currency), last order date (UTC) and
-  favourite category, for orders of the connection's channels, live version, not cancelled. Builders
-  (08, 11) expose them as `aggregate.*` sources, so they are part of the hash; that is why order
-  writes re-hash their customers.
+  favourite category, for orders of the connection's channels, live version, not cancelled. Contact field
+  contributors (field mapping) and the DeepData customer builder (11) expose them as `aggregate.*`
+  sources, so they are part of the hash; that is why order writes re-hash their customers (the 0.8.0
+  contact payload has no aggregates, so its hash does not change).
 - Verified on 6.6 and 6.7: `EntityIndexer` and `EntityIndexingMessage` (`forceQueue`,
   `isFullIndexing`) have the same API; `dal:refresh:index --only/--skip` take comma-separated names
   (no wildcards); `IterateEntityIndexerMessage(name, offset, skip)`.
@@ -282,6 +285,48 @@ EntityDeleteEvent ─► Delete\SyncedRecordDeleteSubscriber ─(after the delet
   `DeletedSyncRecord` with remote id and refs) in `addSuccess()`, i.e. after the delete inside its
   transaction; a failed delete dispatches nothing. Deletion is not an event switch; the consumer
   decides (privacy settings).
+
+## Contacts
+
+`Contact` implements the sync engine's extension points for `(customer, contact)` and
+`(newsletter_recipient, contact)`; the engine finds them by their tags.
+
+```
+Builder\{Customer,NewsletterRecipient}ContactBuilder (AbstractContactBuilder)
+   Source\ContactRecordLoader (1 query) + Settings\ContactSettingsProvider (by connection id)
+   + Field\ContactFieldValues (ContactFieldContributorInterface chain)
+   + Consent\ListStatusPlanner (ListMappingResolver rules, NewsletterConsent)
+   ─► Request\ContactRequestFactory::payload()            (hashed array)
+Writer\{...}ContactWriter (AbstractContactWriter) ─ ContactRequestFactory::fromPayload() ─► Api contacts
+Bulk\{...}ContactBulkWriter ─► import/bulk_import, import/info
+Delete\ContactDeleteReaction (SyncedRecordsDeletedEvent) ─► DeleteContactMessage ─► DeleteContactHandler
+```
+
+- **Payload**: `{contact: {email, firstName, lastName, phone, fieldValues}, lists: [{id, status}],
+  consent, note: {url}|null}`, sorted, so that list mappings, consent, contributor values and the note
+  option are part of the hash. Builders read everything by record ids and the connection id. Skip
+  codes: `no_email`, `owned_by_customer`, `guest_disabled`, `newsletter_unconfirmed`.
+- **Extension point for field mapping**: tagged `ContactFieldContributorInterface` services return
+  field values per record (batched); `ContactRequestFactory` (public service) is the one reader of the
+  payload, for writers, bulk writers and previews.
+- **Writer steps** (repeatable; remote refs `email`, `lists`, `noteId` are patched only after all
+  steps): `contact/sync`, or `PUT contacts/{id}` when the e-mail changed (404: `contact/sync`; taken
+  address: find the owner, `contact/merge` into it, `contact/sync`); `contactLists` only for statuses
+  that differ from `remoteRefs.lists`, withdrawn consent also unsubscribes every list stored as
+  active; one note. A contact imported in bulk (no id) is found by its last sent address when that
+  changed.
+- **Bulk**: one request per chunk of `BulkImportClient::chunks()`, so every batch id has its exact
+  records. `import/info` reports failures by e-mail only: failed addresses are given up
+  (`bulk_row_error`, visible in the report), the other records of a completed batch are synced with
+  `remoteRefs.email` and no contact id; records of failed or interrupted batches are retried.
+- **Delete reaction**: other sync rows with the same contact id, or a consenting newsletter recipient
+  of a deleted customer, keep the contact (they are re-processed); otherwise the connection option
+  `contact_delete_mode` decides.
+- **Report**: `Sync\Report\SyncReportReader` (rows per status and failed rows with the record's
+  address, error messages redacted) behind `Admin\Controller\SyncReportController`.
+- Connection columns `sync_guests`, `contact_note`, `contact_delete_mode` and list mapping column
+  `requires_consent` (migration 1797465600). `DoubleOptInMode::ActiveCampaign` is reserved: the
+  action route rejects it and the contact sync treats a stored value like `shopware`.
 
 ## Dates
 

@@ -259,10 +259,57 @@ is logged (channel `activecampaign`) without breaking registration, checkout or 
   active connection or with the target module off send nothing.
 - **Deletes**: before a customer, newsletter recipient, order or product is deleted, the plugin reads
   its ActiveCampaign ids (the sync state is removed together with the record) and passes them on
-  after a successful delete. Deleting or anonymising the contact in ActiveCampaign follows with the
-  contact sync; it is not an event switch.
+  after a successful delete. What happens to the contact is a contact option (see *Contacts and
+  lists*); it is not an event switch.
 - Behavioural storefront events (product viewed, cart, search, ...) come with event tracking and
   abandoned carts and require the visitor's tracking consent.
+
+## Contacts and lists
+
+Module `contacts` (on by default). Customers and newsletter recipients become ActiveCampaign
+contacts; the e-mail address (lowercased) is the key, the contact id is kept in the sync state.
+
+- **One contact per address**: a newsletter recipient with a customer account (same address, same
+  sales channel, not a guest) is the customer's contact; the recipient itself is never sent.
+  Customers go to the connection of the sales channel they registered in.
+- **Fields**: e-mail, first and last name, phone of the default billing address. Custom field values
+  come from `Contact\Field\ContactFieldContributorInterface` services (field mapping).
+- **Consent** comes from Shopware's `newsletter_recipient.status`: `direct` and `optIn` are consent,
+  `optOut` is withdrawn, `notSet` (double opt-in mail sent, not confirmed) and no subscription are
+  no consent. A newsletter recipient without consent is not sent at all.
+- **Lists** (list mappings of the connection, additive): newsletter mappings for recipients and
+  customers with consent, customer mappings for registered customers. Every mapping needs newsletter
+  consent unless a customer mapping is explicitly saved with `requiresConsent = false` (the merchant is
+  legally responsible for that choice). Without a matching newsletter mapping the connection's default
+  list is used. Consent lists are active with consent and unsubscribed (status 2) when it is withdrawn,
+  including every list the contact was subscribed to before; without consent they are not sent. A
+  contact that no longer matches a mapping keeps its membership.
+- **Double opt-in**: Shopware sends the confirmation e-mail (connection mode `shopware`, default) or
+  nobody does (`none`; the connection page warns when Shopware's double opt-in is still on). The
+  plugin never sends an opt-in request, so there is never a second confirmation mail. Double opt-in
+  sent by ActiveCampaign (`activecampaign`) is reserved for a later release and cannot be selected.
+- **E-mail change**: the known contact is updated (`PUT contacts/{id}`) instead of creating a second
+  one. When another contact already owns the new address, ours is merged into it
+  (`POST contact/merge`, logged; not reversible).
+- **Guests**: option *Synchronise guest customers* (off by default). Guests become contacts without any
+  list and without a note; their newsletter subscription, if any, is synced as its own record.
+- **Note**: option *Add a note with the customer link* (on): one note per customer contact with the
+  link to the customer in the administration (`APP_URL`).
+- **Deletes**: option *When a customer or recipient is deleted*: `delete` (default) deletes the contact
+  in ActiveCampaign (`DeleteContactMessage`, a 404 counts as done), `keep` leaves it. The contact is kept
+  and the remaining record synced again when another record still belongs to it (another guest account
+  with the address, or the newsletter subscription of a deleted customer). Anonymising follows with the
+  privacy module.
+- **Historical import**: a full synchronisation (*Full synchronisation* card or
+  `bin/console dal:refresh:index --only=activecampaign.contact`) sends contacts through
+  `import/bulk_import` (250 per request, automations excluded: parameter
+  `mvx_active_campaign.contacts.bulk_exclude_automations`). Imported contacts get their list statuses
+  and note with their next live change. The *Contact import* card of the connection shows the rows per
+  status and the failed rows (with *Retry failed contacts*), also through
+  `GET /api/_action/mvx-active-campaign/sync-report/{connectionId}?remoteType=contact` and
+  `POST .../sync-report/{connectionId}/retry`.
+- Not verified on a live account (`@todo sandbox`): the error of `PUT contacts/{id}` with a taken
+  address, the merge errors and the answer of `import/info`.
 
 ## ActiveCampaign API client
 
