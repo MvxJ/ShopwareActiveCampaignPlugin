@@ -17,11 +17,12 @@ use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
  * "Forget me": erases a person in every ActiveCampaign connection while the Shopware records stay.
  *
- *  1. remote steps per connection (RemoteErasurePlanner) are queued from the sync state;
+ *  1. remote steps per connection (RemoteErasurePlanner, RemoteErasureStepInterface) are queued from the sync state;
  *  2. the plugin's local data of the person is removed (LocalDataEraserInterface);
  *  3. the address goes on the erasure list of every connection, so later syncs skip it (ErasureGuard).
  *
@@ -39,6 +40,9 @@ final readonly class CustomerEraser
         private ClockInterface $clock,
         #[Autowire(service: 'monolog.logger.activecampaign')]
         private LoggerInterface $logger,
+        /** @var iterable<RemoteErasureStepInterface> */
+        #[AutowireIterator(RemoteErasureStepInterface::TAG)]
+        private iterable $steps = [],
     ) {
     }
 
@@ -69,6 +73,9 @@ final readonly class CustomerEraser
                 $mode,
                 $subject->emails[0] ?? '',
             );
+            foreach ($this->steps as $step) {
+                array_push($messages, ...$step->messages($connectionId, $subject, $mode));
+            }
             foreach ($messages as $message) {
                 $this->dispatcher->dispatch($message);
                 $type = (new \ReflectionClass($message))->getShortName();
