@@ -26,12 +26,15 @@ final class MvxActiveCampaign extends Plugin
     {
         parent::uninstall($uninstallContext);
 
-        if ($uninstallContext->keepUserData()) {
-            return;
-        }
-
         if ($this->container === null) {
             throw new \LogicException('The service container is not available during uninstall.');
+        }
+
+        if ($uninstallContext->keepUserData()) {
+            // the webhook endpoint disappears either way; a reinstall registers the webhooks again
+            UninstallCleanerFactory::remote($this->container)->clean($uninstallContext);
+
+            return;
         }
 
         UninstallCleanerFactory::create($this->container)->clean($uninstallContext);
