@@ -1,3 +1,7 @@
+# 0.7.0
+
+* Business events: customer registration, customer group decisions, newsletter subscription, confirmation and unsubscription, order placed and order, payment and delivery state changes queue the affected records right away on the live lane without duplicate messages, each event can be switched off per connection, and the ActiveCampaign ids of deleted records are captured before the delete
+
 # 0.6.0
 
 * Entity indexers for contacts, orders and products: changed records are queued with one message per real change and none for unchanged saves, drafts or disabled channels, imports and the Sync API are indexed in batches on the bulk lane, full historical synchronisation with `dal:refresh:index` and from the administration, customer order statistics for payloads

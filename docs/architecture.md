@@ -31,8 +31,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.6.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Indexer`, `Lifecycle`, `Mapping`,
-`Migration`, `Sync`.
+Present in 0.7.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Indexer`, `Lifecycle`, `Mapping`,
+`Migration`, `Subscriber`, `Sync`.
 
 ### Dependency direction
 
@@ -42,6 +42,7 @@ Subscriber, Indexer, Flow, Rule, Cms ──► Sync ──► Connection ──�
 Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config
 ```
 
+- `Subscriber` may use `Indexer\RecordChangeProcessor` (the one way to queue a record change).
 - `Api` depends on nothing else in the plugin; `Mapping` depends only on Shopware entities and the
   connection entity (mappings belong to a connection).
 - Nothing depends on `Admin`, `Storefront` or `StoreApi`; they are entry points only.
@@ -229,6 +230,58 @@ share their code through the trait `SyncIndexerBehaviour`:
 - Verified on 6.6 and 6.7: `EntityIndexer` and `EntityIndexingMessage` (`forceQueue`,
   `isFullIndexing`) have the same API; `dal:refresh:index --only/--skip` take comma-separated names
   (no wildcards); `IterateEntityIndexerMessage(name, offset, skip)`.
+
+## Business events (subscribers)
+
+Indexer = record state, subscriber = event in time. Every DAL write (including state transitions,
+which write the state field through the DAL) is seen by the indexers; subscribers add what a write
+cannot tell: that something happened, when, and with which details.
+
+```
+Shopware event ─► Subscriber\{Customer,Newsletter,Order}\*Subscriber (thin: map ids and data)
+   ─► BusinessEvent\BusinessEventPublisher ─ BusinessEventGate ─► BusinessEventOccurred (in process)
+        ─► BusinessEvent\RecordRefreshReaction ─► Indexer\RecordChangeProcessor (Lane::Live)
+        ─► reactions of later modules (tracked events, tags, double opt-in, automations)
+EntityDeleteEvent ─► Delete\SyncedRecordDeleteSubscriber ─(after the delete)─► SyncedRecordsDeletedEvent
+```
+
+- **Catalog**: `Config\BusinessEvent` (string enum, snake_case values = switch keys, `group()`,
+  `isEnabledByDefault()`, `requiresTrackingConsent()`). A case is added only together with a
+  reaction. Per-connection switches are stored in `activecampaign_connection.event_toggles` (JSON,
+  missing key = default) and read with `ConnectionEntity::isEventToggled()`; the status endpoint lists
+  the catalog (`businessEvents`) for the administration.
+- **Gate** (`BusinessEventGate`): usable connection of the sales channel (`ConnectionResolver`), event
+  switched on, live version. Module checks belong to the reaction (one event feeds several modules).
+  Behavioural cases (`requiresTrackingConsent()`) must additionally be confirmed by the consent check
+  that event tracking introduces with its first behavioural case.
+- **Contract for reactions** (listeners of `BusinessEventOccurred` and `SyncedRecordsDeletedEvent`):
+  dispatch queue messages only, never call ActiveCampaign, keep the work per event constant. The
+  publisher catches every error and logs it; it rethrows only when the shop's transaction is already
+  rollback-only.
+- **Record refresh**: events that imply a changed record call `RecordChangeProcessor::process()` for
+  it on the live lane. When Shopware indexes synchronously (administration), the indexer has already
+  marked the record pending (`StateMachineTransitionEvent` comes after the written event in 6.6 and
+  6.7), so the reaction finds it coalesced and sends nothing; with queued indexing (Store API,
+  imports, `use-queue-indexing`) the reaction queues first and the indexer later finds it queued.
+  Either way one message and at most one API call.
+- **Order transitions**: one `StateMachineTransitionEvent` listener for `order`, `order_transaction`
+  and `order_delivery` (same class in 6.6 and 6.7, from/to technical names); the order and its sales
+  channel are read with one query (`Order\OrderReferenceResolver`, live version).
+- **6.6 / 6.7**: `CheckoutOrderPlacedEvent` takes `(SalesChannelContext, OrderEntity)` in both (6.6
+  also accepts a `Context` plus channel id); the subscriber uses only `getOrderId()`,
+  `getSalesChannelId()`, `getContext()`. `GuestCustomerRegisterEvent` extends
+  `CustomerRegisterEvent` but is dispatched under its own class, so both are subscribed. Shopware
+  also dispatches `CustomerRegisterEvent` for every customer created through the DAL outside the
+  Store API (administration, imports, Sync API), with a restored sales channel context. The
+  subscriber remembers customers inserted with another source on `customer.written` (before the core
+  listener) and ignores their registration event, so an import stays on the indexer's bulk lane.
+- **Deletes**: `CustomerDeletedEvent` comes after the delete, when the foreign keys have already
+  removed the sync state. `SyncedRecordDeleteSubscriber` therefore reads `SyncStateStore::findForEntities()`
+  on `EntityDeleteEvent` (before the delete, live version only; `getIds()` drops the version, so
+  the delete commands are read) and dispatches `SyncedRecordsDeletedEvent` (list of
+  `DeletedSyncRecord` with remote id and refs) in `addSuccess()`, i.e. after the delete inside its
+  transaction; a failed delete dispatches nothing. Deletion is not an event switch; the consumer
+  decides (privacy settings).
 
 ## Dates
 

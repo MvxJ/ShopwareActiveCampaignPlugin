@@ -1,3 +1,7 @@
+# 0.7.0
+
+* Geschäftsereignisse: Kundenregistrierung, Entscheidungen über Kundengruppen, Newsletter-Anmeldung, -Bestätigung und -Abmeldung, aufgegebene Bestellungen sowie Änderungen des Bestell-, Zahlungs- und Lieferstatus reihen die betroffenen Datensätze sofort und ohne doppelte Nachrichten in die Live-Spur ein, jedes Ereignis lässt sich pro Verbindung ausschalten, und die ActiveCampaign-IDs gelöschter Datensätze werden vor dem Löschen erfasst
+
 # 0.6.0
 
 * Entity-Indexer für Kontakte, Bestellungen und Produkte: geänderte Datensätze werden mit einer Nachricht pro tatsächlicher Änderung eingereiht, unveränderte Speichervorgänge, Entwürfe und deaktivierte Kanäle erzeugen keine, Importe und die Sync-API werden gebündelt über die Bulk-Spur indexiert, vollständige historische Synchronisierung mit `dal:refresh:index` und aus der Administration, Bestellstatistiken der Kunden für Payloads

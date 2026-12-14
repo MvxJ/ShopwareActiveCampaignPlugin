@@ -66,6 +66,8 @@ to different accounts, can exist side by side.
 - **Module switches**: a module runs for a sales channel only when it is enabled in the plugin
   configuration (globally or for the channel), switched on in the connection and offered by the
   account plan (DeepData, custom objects).
+- **Event switches**: every business event (see below) can be switched off per connection in the
+  *Events* card; all are on by default.
 - **DeepData**: with the DeepData module switched on, saving creates the e-commerce connection in
   ActiveCampaign (external id = connection id, name and link = domain of the first sales channel).
   A failure is shown as a warning and retried on the next save.
@@ -226,6 +228,41 @@ API, imports and state transitions (order, payment and delivery states are part 
   orders of the connection's sales channels in the default currency, without cancelled orders.
 - Until the payload builders of the following releases are installed, the indexers find nothing to
   build and do nothing.
+
+## Business events (subscribers)
+
+Event subscribers react to things that *happen* in the shop, as opposed to the indexers, which follow
+the *state* of records. They only queue messages and never call ActiveCampaign, and an error in them
+is logged (channel `activecampaign`) without breaking registration, checkout or the administration.
+
+| Event (switch)                 | Shopware event                                                    | Reaction in this release |
+|--------------------------------|-------------------------------------------------------------------|--------------------------|
+| `customer_registered`          | `CustomerRegisterEvent`, `GuestCustomerRegisterEvent` in the storefront or Store API (also after the double opt-in confirmation; customers created in the administration or imported are synced by the indexer only) | contact and e-commerce customer |
+| `customer_group_decided`       | `CustomerGroupRegistrationAccepted` / `...Declined`               | contact and e-commerce customer |
+| `newsletter_registered`        | `NewsletterRegisterEvent`                                         | contact of the recipient (or of its customer account) |
+| `newsletter_confirmed`         | `NewsletterConfirmEvent`                                          | same |
+| `newsletter_unsubscribed`      | `NewsletterUnsubscribeEvent`                                      | same |
+| `order_placed`                 | `CheckoutOrderPlacedEvent`                                        | e-commerce order and its customer |
+| `order_state_changed`          | state transition of the order (`open`, `in_progress`, `completed`, `cancelled`) | e-commerce order |
+| `order_payment_state_changed`  | state transition of a transaction (`paid`, `refunded`, ...)        | e-commerce order |
+| `order_delivery_state_changed` | state transition of a delivery (`shipped`, `returned`, ...)        | e-commerce order |
+
+- **Switches**: *Events* card of the connection. Switching an event off stops its reactions only:
+  the records themselves keep syncing through the indexers while their module is on (a shipped order
+  still updates its e-commerce order).
+- **Why both**: Shopware indexes Store API writes (checkout, registration, newsletter) and imports
+  later on the core queue. The subscriber queues the affected records right away on the live lane,
+  so an order marked as shipped reaches ActiveCampaign within the debounce time (5 seconds) plus the
+  worker's delay. Whichever of both comes second finds the change already queued: one message, one
+  API call.
+- Events in a draft version (order edited in the administration), of sales channels without an
+  active connection or with the target module off send nothing.
+- **Deletes**: before a customer, newsletter recipient, order or product is deleted, the plugin reads
+  its ActiveCampaign ids (the sync state is removed together with the record) and passes them on
+  after a successful delete. Deleting or anonymising the contact in ActiveCampaign follows with the
+  contact sync; it is not an event switch.
+- Behavioural storefront events (product viewed, cart, search, ...) come with event tracking and
+  abandoned carts and require the visitor's tracking consent.
 
 ## ActiveCampaign API client
 
