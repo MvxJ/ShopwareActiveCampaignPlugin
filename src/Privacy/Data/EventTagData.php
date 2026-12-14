@@ -35,7 +35,7 @@ final readonly class EventTagData implements LocalDataEraserInterface, SubjectDa
     {
         $where = $this->where($subject);
 
-        return $where === null ? 0 : (int) $this->connection->executeStatement('DELETE FROM `' . self::TABLE . '` WHERE ' . $where[0], $where[1], $where[2]);
+        return $where === null ? 0 : (int) $this->connection->executeStatement('DELETE FROM `' . self::TABLE . '` WHERE ' . $where[0], $where[1]);
     }
 
     public function export(ErasureSubject $subject): array
@@ -48,7 +48,6 @@ final readonly class EventTagData implements LocalDataEraserInterface, SubjectDa
             'SELECT LOWER(HEX(`connection_id`)) AS `connection_id`, `entity_name`, LOWER(HEX(`entity_id`)) AS `entity_id`, `tag_key`, `occurred_at`
              FROM `' . self::TABLE . '` WHERE ' . $where[0] . ' ORDER BY `occurred_at`',
             $where[1],
-            $where[2],
         );
 
         return array_map(static fn (array $row): array => [
@@ -61,7 +60,7 @@ final readonly class EventTagData implements LocalDataEraserInterface, SubjectDa
     }
 
     /**
-     * @return array{0: string, 1: array<string, list<string>>, 2: array<string, \Doctrine\DBAL\ArrayParameterType>}|null
+     * @return array{0: string, 1: array<string, string>}|null
      */
     private function where(ErasureSubject $subject): ?array
     {

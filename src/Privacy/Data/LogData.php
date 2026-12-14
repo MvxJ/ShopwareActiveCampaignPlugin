@@ -36,7 +36,7 @@ final readonly class LogData implements LocalDataEraserInterface, SubjectDataPro
     {
         $where = SubjectQuery::where(['entity_id' => $subject->entityIds()]);
 
-        return $where === null ? 0 : (int) $this->connection->executeStatement('DELETE FROM `' . self::TABLE . '` WHERE ' . $where[0], $where[1], $where[2]);
+        return $where === null ? 0 : (int) $this->connection->executeStatement('DELETE FROM `' . self::TABLE . '` WHERE ' . $where[0], $where[1]);
     }
 
     public function export(ErasureSubject $subject): array
@@ -49,7 +49,6 @@ final readonly class LogData implements LocalDataEraserInterface, SubjectDataPro
             'SELECT `level`, `category`, `code`, `message`, `entity_name`, LOWER(HEX(`entity_id`)) AS `entity_id`, `created_at`
              FROM `' . self::TABLE . '` WHERE ' . $where[0] . ' ORDER BY `created_at`',
             $where[1],
-            $where[2],
         );
 
         return array_map(static fn (array $row): array => [

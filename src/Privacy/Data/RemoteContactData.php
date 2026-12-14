@@ -36,7 +36,7 @@ final readonly class RemoteContactData implements LocalDataEraserInterface, Subj
     {
         $where = $this->where($subject);
 
-        return $where === null ? 0 : (int) $this->connection->executeStatement('DELETE FROM `' . self::TABLE . '` WHERE ' . $where[0], $where[1], $where[2]);
+        return $where === null ? 0 : (int) $this->connection->executeStatement('DELETE FROM `' . self::TABLE . '` WHERE ' . $where[0], $where[1]);
     }
 
     public function export(ErasureSubject $subject): array
@@ -49,7 +49,6 @@ final readonly class RemoteContactData implements LocalDataEraserInterface, Subj
             'SELECT LOWER(HEX(`connection_id`)) AS `connection_id`, `remote_id`, `email`, `tags`, `list_statuses`, `bounce_type`, `bounced_at`, `last_event_at`
              FROM `' . self::TABLE . '` WHERE ' . $where[0],
             $where[1],
-            $where[2],
         );
 
         return array_map(static fn (array $row): array => [
@@ -65,7 +64,7 @@ final readonly class RemoteContactData implements LocalDataEraserInterface, Subj
     }
 
     /**
-     * @return array{0: string, 1: array<string, list<string>>, 2: array<string, \Doctrine\DBAL\ArrayParameterType>}|null
+     * @return array{0: string, 1: array<string, string>}|null
      */
     private function where(ErasureSubject $subject): ?array
     {

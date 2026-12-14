@@ -35,7 +35,7 @@ final readonly class CartData implements LocalDataEraserInterface, SubjectDataPr
     {
         $where = SubjectQuery::where(['customer_id' => $subject->customerIds]);
 
-        return $where === null ? 0 : (int) $this->connection->executeStatement('DELETE FROM `' . self::TABLE . '` WHERE ' . $where[0], $where[1], $where[2]);
+        return $where === null ? 0 : (int) $this->connection->executeStatement('DELETE FROM `' . self::TABLE . '` WHERE ' . $where[0], $where[1]);
     }
 
     public function export(ErasureSubject $subject): array
@@ -48,7 +48,6 @@ final readonly class CartData implements LocalDataEraserInterface, SubjectDataPr
             'SELECT LOWER(HEX(`connection_id`)) AS `connection_id`, `snapshot`, `status`, `remote_id`, `last_change_at`, `abandoned_at`, `sent_at`, `created_at`
              FROM `' . self::TABLE . '` WHERE ' . $where[0] . ' ORDER BY `created_at`',
             $where[1],
-            $where[2],
         );
 
         return array_map(static fn (array $row): array => [
