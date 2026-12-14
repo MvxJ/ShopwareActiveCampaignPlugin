@@ -6,6 +6,7 @@ namespace Mvx\ActiveCampaign\Tests\Integration\Lifecycle;
 
 use Doctrine\DBAL\Connection;
 use Mvx\ActiveCampaign\Lifecycle\Uninstall\UninstallCleanerFactory;
+use Mvx\ActiveCampaign\Migration\Migration1798156800AddFormDoubleOptInMail;
 use Mvx\ActiveCampaign\MvxActiveCampaign;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -56,6 +57,7 @@ final class UninstallCleanersTest extends TestCase
 
         static::assertSame(1, $this->configRows());
         static::assertSame(1, $this->taskRows());
+        static::assertSame([1, 1], $this->formMailRows());
     }
 
     public function testPluginUninstallRemovesConfigurationAndScheduledTasks(): void
@@ -66,6 +68,7 @@ final class UninstallCleanersTest extends TestCase
 
         static::assertSame(0, $this->configRows());
         static::assertSame(0, $this->taskRows());
+        static::assertSame([0, 0], $this->formMailRows(), 'the double opt-in mail type and its flow are removed');
     }
 
     public function testCleanerChainDropsListedTables(): void
@@ -148,6 +151,17 @@ final class UninstallCleanersTest extends TestCase
             static::assertInstanceOf(MigrationStep::class, $migration);
             $migration->update($this->connection);
         }
+    }
+
+    /**
+     * @return array{int, int} mail template types and flows of the CMS form double opt-in
+     */
+    private function formMailRows(): array
+    {
+        return [
+            $this->countRows('SELECT COUNT(*) FROM mail_template_type WHERE technical_name = ?', Migration1798156800AddFormDoubleOptInMail::TEMPLATE_TYPE),
+            $this->countRows('SELECT COUNT(*) FROM flow WHERE event_name = ?', Migration1798156800AddFormDoubleOptInMail::EVENT_NAME),
+        ];
     }
 
     private function configRows(): int

@@ -14,6 +14,10 @@ final class ConfigKey
 
     public const WEBHOOK_BASE_URL = self::PREFIX . 'webhookBaseUrl';
 
+    public const FORM_CONFIRM_URL = self::PREFIX . 'formConfirmUrl';
+
+    public const FORM_RETENTION_DAYS = self::PREFIX . 'formRetentionDays';
+
     private function __construct()
     {
     }

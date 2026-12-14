@@ -85,11 +85,11 @@ final class ModuleConfigTest extends TestCase
             );
         }
 
-        foreach ([ConfigKey::DEBUG_LOGGING, ConfigKey::LOG_PAYLOADS, ConfigKey::WEBHOOK_BASE_URL] as $key) {
+        foreach ([ConfigKey::DEBUG_LOGGING, ConfigKey::LOG_PAYLOADS, ConfigKey::WEBHOOK_BASE_URL, ConfigKey::FORM_CONFIRM_URL, ConfigKey::FORM_RETENTION_DAYS] as $key) {
             static::assertArrayHasKey(substr($key, \strlen(ConfigKey::PREFIX)), $fields);
         }
 
-        static::assertCount(\count(Module::cases()) + 3, $fields, 'config.xml declares fields without a matching key.');
+        static::assertCount(\count(Module::cases()) + 5, $fields, 'config.xml declares fields without a matching key.');
     }
 
     /**

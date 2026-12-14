@@ -41,6 +41,21 @@ final readonly class StorefrontDomains
     }
 
     /**
+     * @return list<string> URLs of the sales channel's domains, without a trailing slash
+     */
+    public function all(string $salesChannelId): array
+    {
+        $urls = [];
+        foreach ($this->domains as $domain) {
+            if ($domain['channel'] === $salesChannelId) {
+                $urls[] = rtrim($domain['url'], '/');
+            }
+        }
+
+        return $urls;
+    }
+
+    /**
      * @return array{id: string, url: string}|null
      */
     public function byId(string $domainId): ?array

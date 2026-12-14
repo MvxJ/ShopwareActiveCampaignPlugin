@@ -84,6 +84,8 @@ plugin_tables() {
 assert_seeds_remain() {
     assert_count 1 "SELECT COUNT(*) FROM system_config WHERE configuration_key = '${SEED_CONFIG_KEY}'" \
         'seeded configuration key is kept'
+    assert_count 1 "SELECT COUNT(*) FROM flow WHERE event_name = 'mvx_active_campaign.form.double_opt_in'" \
+        'form double opt-in flow exists once'
 }
 
 assert_clean() {
@@ -95,6 +97,11 @@ assert_clean() {
         'no plugin migrations left'
     assert_count 0 "SELECT COUNT(*) FROM messenger_messages WHERE queue_name IN ('activecampaign', 'activecampaign_bulk')
         OR (queue_name = 'failed' AND headers LIKE '%Mvx%ActiveCampaign%')" 'no plugin messages left'
+
+    assert_count 0 "SELECT COUNT(*) FROM mail_template_type WHERE technical_name = 'mvx_active_campaign_form_double_opt_in'" \
+        'no form double opt-in mail template type left'
+    assert_count 0 "SELECT COUNT(*) FROM flow WHERE event_name = 'mvx_active_campaign.form.double_opt_in'" \
+        'no form double opt-in flow left'
 
     local table
     for table in $(plugin_tables); do
