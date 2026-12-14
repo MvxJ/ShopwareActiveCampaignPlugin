@@ -189,6 +189,7 @@ API, imports and state transitions (order, payment and delivery states are part 
 | `activecampaign.contact` | customers, newsletter recipients without customer account | customer, address, tags, newsletter recipient, customer group (all its customers), orders (order statistics) |
 | `activecampaign.order`   | orders (live version)                                  | order, line items, transactions, deliveries, addresses, order customer |
 | `activecampaign.product` | products visible in a connected sales channel (and products sent before, to hide them) | product, translations, prices, media, categories, visibilities (also removed ones), SEO URLs, stock changes of orders; a parent change includes its variants |
+| `activecampaign.custom-object` | wishlist items and product reviews of registered customers | wishlist item, product review (product renames and price changes are refreshed by a full reindex only) |
 
 - **Only real changes are sent**: the indexer builds the payload of the changed records, compares its
   hash with the sync state and queues only changed ones. Saving a record without changes, changing a
@@ -765,6 +766,79 @@ Not verified on a live account (`@todo sandbox`): default stages of a new pipeli
 custom field meta resources, note `reltype: Subscriber` for contacts, the CRM plan probe and the
 `deal_update` keys.
 
+## Custom objects (wishlists, reviews)
+
+Module `customObjects` (off by default; switch it on in the plugin configuration and on the
+connection, then switch the types on in the connection's tab *Custom objects* and save). It sends
+Shopware data that is neither a contact nor an order as ActiveCampaign custom object records, each
+related to the customer's contact:
+
+| Type | Schema slug | One record per | Fields |
+|------|-------------|----------------|--------|
+| `wishlist_item` | `shopware-wishlist-item` | product on a customer's wishlist | product id, number, name, storefront URL, gross price (number) and currency (ISO code) of the default currency, added at, sales channel |
+| `product_review` | `shopware-product-review` | review of a registered customer | product id, number, name, title, content (max. 5 000 characters), rating, approved (`yes`/`no`), created at, locale |
+
+- **Plan**: records written through the API need an ActiveCampaign plan with custom objects
+  (Enterprise). The connection test probes `GET customObjects/schemas`; because that probe may pass on
+  lower plans, a 402 or 403 answer of a custom objects request also marks the feature as
+  *unavailable* at runtime. The module then pauses (no sync state, no messages, no failed rows), the
+  tab shows a notice, and the connection keeps its status: these answers never mark the API key as
+  invalid. The next successful connection test probes the plan again.
+- **Schemas**: the plugin creates one private schema per type (relation `primary-contact` to
+  contacts) when a type is switched on, the module is switched on or the connection is saved, and on
+  *Create or update schemas*. A schema with the same slug is adopted (several shops on one account
+  share it). Schemas are versioned in code; a newer version only **adds** fields: fields are never
+  removed or retyped, a field removed in ActiveCampaign is added again, a field with the same id and
+  another type stops the type with a readable error. The plugin never deletes schemas or records it
+  did not create, and never deletes a schema at all (that would delete every record).
+- **Records**: upsert by `externalId` = the Shopware id (`POST customObjects/records/{schemaId}`),
+  only real changes are sent. Records whose schema is not ready yet are skipped
+  (`custom_object_schema_missing`) and sent by the re-index that follows a successful provisioning
+  (back-fill of existing wishlists and reviews). Guest and imported reviews without a customer are
+  skipped (`no_customer`), so no contacts are created for them.
+- **Deletes**: removing a product from a wishlist, deleting a wishlist, a product (also its variants'
+  items) or a customer, or deleting a review deletes the record by external id
+  (`DELETE customObjects/records/{schemaId}/external/{externalId}`; 404 counts as deleted). Reviews
+  stay in Shopware when their customer is deleted, their records are deleted anyway. This does not
+  depend on the contact delete mode: the records mirror the shop's data.
+- Switching a type or the module off, or removing the connection, stops the sync; schemas and records
+  stay in ActiveCampaign.
+
+**Extension point**: `Mvx\ActiveCampaign\CustomObject\Type\CustomObjectTypeInterface` (tagged) defines
+a type's schema and version. To send more data, decorate a type, add fields, raise `version()` and fill
+the values with an `ActiveCampaignPayloadBuiltEvent` listener:
+
+```php
+#[AsDecorator(WishlistItemType::class)]
+final readonly class WishlistItemTypeWithBrand implements CustomObjectTypeInterface
+{
+    public function __construct(#[AutowireDecorated] private CustomObjectTypeInterface $inner) {}
+
+    public function key(): string { return $this->inner->key(); }
+    public function syncEntity(): SyncEntity { return $this->inner->syncEntity(); }
+    public function version(): int { return $this->inner->version() + 100; }
+
+    public function schema(): SchemaDefinition
+    {
+        $schema = $this->inner->schema();
+
+        return new SchemaDefinition($schema->slug, $schema->singularLabel, $schema->pluralLabel, $schema->description,
+            [...$schema->fields, new FieldDefinition('brand', 'Brand')]);
+    }
+}
+
+// listener of ActiveCampaignPayloadBuiltEvent for RemoteType::CustomObjectRecord:
+// $payload['fields'][] = ['id' => 'brand', 'value' => $brand]; $event->setPayload($payload);
+```
+
+New Shopware entities need a sync state column (`SyncEntity`) and are therefore a plugin change; a
+generic mapper for any DAL entity is not part of this release.
+
+Not verified on a live account (`@todo sandbox`): the status code of plans without custom objects
+(402/403 assumed), records by external id on the API host (the reference shows the
+`activehosted.com` host), whether PUT accepts the fields as returned by GET, schema and record limits,
+and whether deleting a contact deletes its records.
+
 ## Rule Builder conditions
 
 Module `ruleBuilder` (off by default; switch it on in the plugin configuration and on the
@@ -927,7 +1001,7 @@ choose it).
   30 seconds while the tab is visible. *Maintenance* holds the module flags, the plugin version and
   the global full synchronisation.
 - **Connection page** with tabs: General, Contacts and lists (list mapping editor, field mapping,
-  tags, import report), E-commerce and CRM, Tracking and webhooks, Forms and events, Sync. The Sync tab
+  tags, import report), E-commerce and CRM, Custom objects, Tracking and webhooks, Forms and events, Sync. The Sync tab
   starts a resync of the connection per type and sales channel, optionally sending everything again
   (forgets the sent payload hashes), and shows the progress of the latest runs
   (`activecampaign_sync_run`).
@@ -1046,7 +1120,8 @@ sub-processor, cookies, retention and the record of processing template: **[docs
   console command `mvx-active-campaign:privacy:erase --email= --mode=` or
   `POST /api/_action/mvx-active-campaign/privacy/erase {customerId|email, mode}`. Queues the remote
   steps, removes the local data from every plugin table (form submissions keep a reduced consent
-  proof) and lists the address. The customer stays in Shopware.
+  proof) and lists the address. The customer stays in Shopware. Custom object records of the person
+  (wishlist items, reviews) are deleted in the `delete` and `anonymize` modes.
 - **Export**: *Export data* in the same card or `GET /api/_action/mvx-active-campaign/privacy/export?customerId=|email=&remote=1`
   (JSON with consents, every local row and the live ActiveCampaign data; partial on API errors).
 - **Data minimisation** (connection, *Contacts and lists*): switch off names, phone and the
@@ -1060,6 +1135,7 @@ sub-processor, cookies, retention and the record of processing template: **[docs
 - **Permission**: the additional permission *ActiveCampaign privacy* (`activecampaign_privacy.manage`)
   is needed for the privacy card, the export and the erasure.
 - Extension points: `Privacy\Erasure\LocalDataEraserInterface` (erase a person from your tables),
+  `Privacy\Erasure\RemoteErasureStepInterface` (queue further remote erasure steps),
   `Privacy\Export\SubjectDataProviderInterface` (export) and `Privacy\Retention\RetentionPrunerInterface`
   (daily cleanup). `PersonalDataCoverageTest` fails when a plugin table has no eraser and is not listed in
   `Privacy\NoPersonalData`.

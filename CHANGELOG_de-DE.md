@@ -1,3 +1,13 @@
+# 0.22.0
+
+* Custom Objects (Modul `customObjects`, Enterprise-Tarife): Merkzettel-Einträge und Produktbewertungen registrierter Kunden werden zu ActiveCampaign-Custom-Object-Datensätzen, verknüpft mit dem Kontakt des Kunden und per externer ID (= Shopware-ID) aktualisiert; die Typen werden im neuen Verbindungs-Tab „Custom Objects“ aktiviert
+* Das Plugin legt pro Typ ein privates Schema an (`shopware-wishlist-item`, `shopware-product-review`), übernimmt ein vorhandenes Schema mit gleichem Slug und erweitert Schemas nur um Felder; es löscht nie Schemas oder Datensätze, die es nicht angelegt hat; „Schemas anlegen oder aktualisieren“ im Tab; bestehende Merkzettel und Bewertungen werden gesendet, sobald das Schema bereit ist
+* Das Löschen eines Merkzettel-Eintrags, Merkzettels, Produkts, Kunden oder einer Bewertung löscht den Datensatz per externer ID
+* Ein Tarif ohne Custom Objects (HTTP 402/403) wird im Tab angezeigt und pausiert das Modul ohne Fehler in der Warteschlange; der API-Schlüssel wird nicht als ungültig markiert
+* Datenschutz: „Daten löschen“ entfernt die Custom-Object-Datensätze der Person (Modi delete und anonymize), der Export listet sie; neuer Erweiterungspunkt `Privacy\Erasure\RemoteErasureStepInterface`
+* Erweiterungspunkt `CustomObject\Type\CustomObjectTypeInterface`, um einem Typ Felder hinzuzufügen
+* Abonnements, Reservierungen und ein generischer Mapper für beliebige Entitäten sind nicht Teil dieses Release
+
 # 0.21.0
 
 * Datenschutz (DSGVO): neuer Löschmodus `anonymize` neben `delete` (Standard) und `keep`: Kontakt und E-Commerce-Kunde erhalten eine Platzhalteradresse (`erased-<hash>@anonymized.invalid`), Namen, Telefon und zugeordnete Felder werden geleert und Listen abgemeldet, Bestellungen bleiben für die Statistik; mit `delete` werden auch die E-Commerce-Bestellungen eines gelöschten Kunden gelöscht

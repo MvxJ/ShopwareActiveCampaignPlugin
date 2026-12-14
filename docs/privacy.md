@@ -43,6 +43,7 @@ privacy policy.
 | CMS forms (`cmsForms`) | form values, consent text and time | `contact/sync`, lists, tags | form submit (double opt-in optional) | consent given in the form |
 | Embedded forms | whatever the visitor enters in the ActiveCampaign form | `<account>.activehosted.com` | only after the forms consent | consent |
 | CRM (`crm`) | e-mail, company (name, VAT id), order value | `deals`, `accounts`, `accountContacts`, `notes`, `dealTasks` | B2B orders | contract / legitimate interest (B2B sales) |
+| Custom objects (`customObjects`, per type) | e-mail (to find the contact); wishlist items (product, price, date, sales channel); product reviews of registered customers (title, text, rating, approval, date, locale) | `customObjects/records` | wishlist item or review created/changed/deleted | legitimate interest (marketing based on the customer's own wishlist or review); the merchant's decision per type, off by default |
 | Flow Builder (`flowBuilder`) | e-mail, the values of the configured actions | per action | merchant-defined flows | consent for list and tracking actions unless the merchant declares another legal basis in the action |
 | Webhooks (`webhooks`) | e-mail, list status, tags, bounces sent back by ActiveCampaign | inbound | changes in ActiveCampaign | as for the contact |
 
@@ -120,8 +121,9 @@ your account (`@todo sandbox`). List them in your cookie policy.
 | `activecampaign_erasure` | keyed hash of erased addresses | kept (see below) |
 | `messenger_messages` | queued messages (ids, for deletes also ActiveCampaign ids) | seconds to minutes until the worker handles them; purge the `failed` transport yourself |
 
-Tables of configuration, ActiveCampaign metadata, reports (aggregated) and CRM accounts (companies)
-hold no personal data (`Privacy\NoPersonalData`). The cleanup runs daily (scheduled task
+Sync state rows of custom object records (wishlist items, reviews) are erased and exported with the
+customer (`CustomObject\Privacy\CustomObjectRecordStates`). Tables of configuration, ActiveCampaign
+metadata, custom object schemas, reports (aggregated) and CRM accounts (companies) hold no personal data (`Privacy\NoPersonalData`). The cleanup runs daily (scheduled task
 `mvx_active_campaign.sync_prune`).
 
 **Log masking**: every record of the `activecampaign` log channel is masked before any handler sees
@@ -135,8 +137,9 @@ Customer detail > *ActiveCampaign* > *Privacy* > **Export data** downloads one J
 
 - `subject`: addresses and the ids of customers, newsletter recipients and orders;
 - `consents`: newsletter consents per sales channel, ActiveCampaign list statuses, form consents;
-- `local`: everything the plugin stores (sync states without hashes, remote contact copies, event
-  tags, carts, form submissions, webhook events, log entries, earlier erasures);
+- `local`: everything the plugin stores (sync states without hashes, custom object records of the
+  customer's wishlist items and reviews, remote contact copies, event tags, carts, form submissions,
+  webhook events, log entries, earlier erasures);
 - `remote`: read live from ActiveCampaign per connection (contact, custom field values, lists, tags,
   e-commerce ids); an API error marks only that part (`error`).
 
@@ -165,7 +168,8 @@ Customer detail > *ActiveCampaign* > *Privacy* > **Erase ActiveCampaign data** (
 address), or `bin/console mvx-active-campaign:privacy:erase --email=<address> --mode=delete|anonymize|keep`,
 or `POST /api/_action/mvx-active-campaign/privacy/erase {customerId|email, mode}`:
 
-1. per connection the remote steps of the chosen mode are queued (`keep`: none);
+1. per connection the remote steps of the chosen mode are queued (`keep`: none); custom object records
+   of the person (wishlist items, reviews) are deleted in the `delete` and `anonymize` modes;
 2. the plugin's local data of every customer, newsletter recipient and order with the address is
    removed; form submissions are reduced to the consent proof (time, consent text, form element,
    connection, keyed e-mail hash);

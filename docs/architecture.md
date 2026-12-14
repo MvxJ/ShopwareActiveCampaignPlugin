@@ -20,6 +20,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Ecom`        | DeepData customers, orders, abandoned carts and the product catalog (modules deepData, abandonedCart, productCatalog) |
 | `Mapping`     | Mapping of Shopware entities to ActiveCampaign payloads                     |
 | `Crm`         | CRM accounts and deals, stage rules, settings, metadata, default pipeline (module crm) |
+| `CustomObject`| Custom object types, schema provisioning, record builders, writers and deletes (module customObjects) |
 | `Tracking`    | Tracking consent, tracked events and the ActiveCampaign tracking setup (modules siteTracking, eventTracking) |
 | `Webhook`     | Webhooks from ActiveCampaign: endpoint, inbox, handlers, loop prevention, registration (module webhooks) |
 | `Indexer`     | Entity indexers that detect changes and dispatch sync messages              |
@@ -39,7 +40,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.21.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Crm`, `Ecom`, `Flow`, `Form`,
+Present in 0.22.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Crm`, `CustomObject`, `Ecom`, `Flow`, `Form`,
 `Indexer`, `Lifecycle`, `Log`, `Mapping`, `Migration`, `Privacy`, `Report`, `Rule`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
 
 ### Dependency direction
@@ -56,7 +57,9 @@ Form (config, submissions, queue) ──► Sync, Connection, Mapping\Field\Remo
 Cms (resolvers) ──► Form, Connection, Mapping\Field\Remote
 Rule (conditions, data, refresh) ──► Sync, Connection, Contact\Tag\Remote, Webhook\Inbound (RemoteContactStore), Api
 Crm (builders, writers, metadata, setup, deal event) ──► Sync, Mapping, Contact\Source, Connection, Ecom (amounts), Webhook\Event, Api
-Flow\Execution\CrmActionExecutor ──► Crm, Indexer\RecordChangeProcessor; Connection\Write ──► Crm\Settings (value object)
+Flow\Execution\CrmActionExecutor ──► Crm, Indexer\RecordChangeProcessor; Connection\Write ──► Crm\Settings, CustomObject\Settings (value objects)
+CustomObject (types, schemas, builders, writers, deletes, privacy) ──► Sync, Connection (incl. Write\FeatureAvailabilityRecorder), Contact\Remote, Indexer\Reindexer, Ecom (URLs), Privacy (interfaces), Api
+Crm\Contact\CrmContactResolver ──► Contact\Remote\ContactIdResolver
 Contact\Tag\Rule ──► Rule\Condition (the evaluator ignores rules with ActiveCampaign conditions)
 Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config (Admin\Dashboard also reads Log and Webhook\Inbox)
 Privacy (consent, erasure, export, retention) ──► Sync, Connection, Api, Contact (settings, field mapping, insight cache), Ecom\Delete, Form\Submission, Webhook\Inbox, Log
@@ -841,6 +844,52 @@ ActiveCampaignWebhookReceivedEvent (deal_update) ─► Crm\Event\DealWebhookSub
 - Migration 1798416000: `crm_settings`, `activecampaign_crm_account`, `activecampaign_remote_metadata.parent_remote_id`.
 - Cut: Shopware B2B Components (quotes, employees), inbound account/deal mappings, deletes of
   accounts and deals, automatic notes on state changes, several pipelines per connection.
+
+## Custom objects
+
+```
+CustomObject\Type\CustomObjectTypeInterface (tagged: WishlistItemType, ProductReviewType) ─ CustomObjectTypeRegistry
+CustomObject\Schema\SchemaProvisioningTrigger (activecampaign_connection.written) ─► ProvisionCustomObjectSchemaMessage
+  ─► ProvisionCustomObjectSchemaHandler (OperationRetrier) ─ CustomObjectSchemaSync ─ SchemaProvisioner ─► Api customObjects/schemas
+     └─ schema became ready ─► Indexer\Reindexer('custom-object') (back-fill on the bulk lane)
+Indexer\ActiveCampaignCustomObjectIndexer (customer_wishlist_product, product_review) ─► RecordChangeProcessor ─► SyncCustomObjectMessage
+Wishlist\WishlistItemPayloadBuilder, Review\ProductReviewPayloadBuilder (AbstractCustomObjectPayloadBuilder) ─ settings, SchemaStateStore
+Writer\WishlistItemRecordWriter, ProductReviewRecordWriter (AbstractCustomObjectRecordWriter) ─ Contact\Remote\ContactIdResolver ─► Api customObjects/records
+SyncedRecordDeleteSubscriber (RootIdResolver::cascadedChildren) ─► SyncedRecordsDeletedEvent ─► Delete\CustomObjectDeleteReaction
+  ─► DeleteCustomObjectRecordsMessage (≤ 50 external ids per schema) ─► DeleteCustomObjectRecordsHandler
+Privacy\CustomObjectRecordStates: RemoteErasureStepInterface, LocalDataEraserInterface, SubjectDataProviderInterface
+Admin\Controller\CustomObjectController (/connection/{id}/custom-objects[/provision])
+```
+
+- **Entities** `customer_wishlist_product` and `product_review` are sync entities with unversioned
+  foreign key columns (`customer_wishlist_product_id`, `product_review_id`, cascade); remote type
+  `custom_object`. Their sales channel is the wishlist's or the review's. externalId = Shopware id.
+- **Payload** `{schemaId, externalId, customerId, email, fields: [{id, value}]}`; the schema id is part
+  of the hash, so a re-created schema re-sends every record. Skips: `custom_object_disabled`,
+  `custom_object_schema_missing`, `no_customer`, `no_email`, `erased` (ErasureGuard, by the record's
+  created_at).
+- **Schema state** `activecampaign_custom_object_schema` (connection, type key → schema id, slug,
+  version, status `ready|pending|error|unavailable`, last error). The provisioner adopts by slug,
+  upgrades add-only (PUT with the remote fields plus the missing ones), stops on a field type conflict
+  and never deletes. Type switches: `custom_object_settings` JSON on the connection
+  (`CustomObjectSettings::fromArray()` in the save action, `CustomObjectSettingsProvider`).
+- **Plan**: `CustomObjectClient` maps 402 and 403 to `Api\Exception\FeatureUnavailableException`
+  (permanent, failure code `feature_unavailable`), never to `AuthenticationException`, so
+  `FailureRecorder`/`OperationRetrier` do not mark the connection `invalid_credentials`.
+  `Connection\Write\FeatureAvailabilityRecorder` sets the feature to `unavailable` (the module gate stops
+  it), deletes unsent `custom_object` state rows and logs one warning; the writer then reports the record
+  as skipped (`Sync\Engine\SkipRecordException`, code `module_disabled`). The next connection test
+  probes again.
+- **Writes**: no batch endpoint; one upsert per record. The contact id comes from the record's last write,
+  else the contact sync state, else `contact/sync` with the e-mail only. 404 on the records path: the
+  schema is marked pending, provisioning queued, the record skipped (`custom_object_schema_missing`).
+- **Deletes** are captured before the cascade: direct deletes of items and reviews, and through
+  `RootIdResolver::cascadedChildren()` the items of deleted wishlists, customers and products and the
+  reviews of deleted customers (FK `SET NULL`) and products. The handler deletes by external id
+  (404 = done) and removes leftover state rows. Independent of `contact_delete_mode`.
+- Migration 1798848000: sync state columns, `custom_object_settings`, `activecampaign_custom_object_schema`.
+- Cut: subscriptions and reservations (no core entity), generic DAL mapper, product change fan-out to
+  wishlist items, `hasMany` and non-contact relations, sync from ActiveCampaign.
 
 ## Administration
 

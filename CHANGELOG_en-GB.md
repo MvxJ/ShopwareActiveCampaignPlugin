@@ -1,3 +1,13 @@
+# 0.22.0
+
+* Custom objects (module `customObjects`, Enterprise plans): wishlist items and product reviews of registered customers become ActiveCampaign custom object records related to the customer's contact, upserted by external id (= Shopware id); switch the types on in the new connection tab "Custom objects"
+* The plugin creates one private schema per type (`shopware-wishlist-item`, `shopware-product-review`), adopts an existing schema with the same slug and upgrades schemas add-only; it never deletes schemas or records it did not create; "Create or update schemas" in the tab; existing wishlists and reviews are sent once the schema is ready
+* Deleting a wishlist item, wishlist, product, customer or review deletes the record by external id
+* A plan without custom objects (HTTP 402/403) is shown in the tab and pauses the module without queue errors; the API key is not marked as invalid
+* Privacy: "forget me" deletes the person's custom object records (modes delete and anonymize), the export lists them; new extension point `Privacy\Erasure\RemoteErasureStepInterface`
+* Extension point `CustomObject\Type\CustomObjectTypeInterface` to add fields to a type
+* Subscriptions, reservations and a generic mapper for any entity are not part of this release
+
 # 0.21.0
 
 * Privacy (GDPR): new delete mode `anonymize` next to `delete` (default) and `keep`: the contact and the e-commerce customer get a placeholder address (`erased-<hash>@anonymized.invalid`), names, phone and mapped fields are emptied and lists unsubscribed, orders stay for the statistics; with `delete` the e-commerce orders of a deleted customer are deleted too
