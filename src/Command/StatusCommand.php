@@ -49,7 +49,7 @@ final class StatusCommand extends Command
             return self::INVALID;
         }
 
-        $context = Context::createDefaultContext();
+        $context = Context::createCLIContext();
         $connection = $salesChannelId !== null ? $this->connectionResolver->forSalesChannel($salesChannelId, $context) : null;
 
         $rows = array_map(
