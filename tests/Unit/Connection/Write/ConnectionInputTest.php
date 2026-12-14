@@ -68,6 +68,27 @@ final class ConnectionInputTest extends TestCase
         yield 'reserved ActiveCampaign double opt-in' => [['name' => 'n', 'doubleOptInMode' => 'activecampaign']];
         yield 'unknown delete mode' => [['name' => 'n', 'contactDeleteMode' => 'anonymize']];
         yield 'http logo' => [['name' => 'n', 'logoUrl' => 'http://shop.example.com/logo.png']];
+        yield 'catalog channel not assigned' => [['name' => 'n', 'salesChannelIds' => [str_repeat('a', 32)], 'catalogSalesChannelId' => str_repeat('b', 32)]];
+        yield 'bad catalog category' => [['name' => 'n', 'catalogCategoryIds' => ['shoes']]];
+    }
+
+    public function testCatalogSettings(): void
+    {
+        $channel = str_repeat('A', 32);
+        $input = ConnectionInput::fromArray([
+            'name' => 'n',
+            'salesChannelIds' => [$channel],
+            'catalogSalesChannelId' => $channel,
+            'catalogCategoryIds' => [str_repeat('c', 32), str_repeat('B', 32), str_repeat('c', 32)],
+            'catalogOnlyAvailable' => true,
+        ]);
+
+        static::assertSame([
+            'catalogSalesChannelId' => strtolower($channel),
+            'catalogCategoryIds' => [str_repeat('b', 32), str_repeat('c', 32)],
+            'catalogOnlyAvailable' => true,
+        ], $input->catalogSettings(), 'normalised and sorted, so a reorder is no change');
+        static::assertSame(['catalogSalesChannelId' => null, 'catalogCategoryIds' => [], 'catalogOnlyAvailable' => false], ConnectionInput::fromArray(['name' => 'n'])->catalogSettings());
     }
 
     /**

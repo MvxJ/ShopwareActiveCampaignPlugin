@@ -14,6 +14,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\EntityDefinition;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\BoolField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\DateTimeField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Field;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\FkField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\ApiAware;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\CascadeDelete;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\PrimaryKey;
@@ -93,6 +94,7 @@ final class ConnectionDefinition extends EntityDefinition
             'abandonedCartMaxAgeDays' => self::DEFAULT_CART_MAX_AGE_DAYS,
             'abandonedCartLinkDays' => self::DEFAULT_CART_LINK_DAYS,
             'abandonedCartConsent' => AbandonedCartConsent::Newsletter->value,
+            'catalogOnlyAvailable' => false,
             'tagPrefix' => self::DEFAULT_TAG_PREFIX,
         ];
     }
@@ -133,6 +135,10 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(new StringField('abandoned_cart_consent', 'abandonedCartConsent', 16)),
             self::api(self::system(new DateTimeField('field_mapping_changed_at', 'fieldMappingChangedAt'))),
             self::api(self::system(new DateTimeField('tag_rules_changed_at', 'tagRulesChangedAt'))),
+            self::api(new FkField('catalog_sales_channel_id', 'catalogSalesChannelId', SalesChannelDefinition::class)),
+            self::api(new JsonField('catalog_category_ids', 'catalogCategoryIds')),
+            self::api(new BoolField('catalog_only_available', 'catalogOnlyAvailable')),
+            self::api(self::system(new DateTimeField('catalog_settings_changed_at', 'catalogSettingsChangedAt'))),
             self::api((new ManyToManyAssociationField(
                 'salesChannels',
                 SalesChannelDefinition::class,

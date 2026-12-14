@@ -84,6 +84,15 @@ final class ConnectionEntity extends Entity
 
     protected ?\DateTimeInterface $tagRulesChangedAt = null;
 
+    protected ?string $catalogSalesChannelId = null;
+
+    /** @var list<string>|null */
+    protected ?array $catalogCategoryIds = null;
+
+    protected bool $catalogOnlyAvailable = false;
+
+    protected ?\DateTimeInterface $catalogSettingsChangedAt = null;
+
     protected ?string $tagPrefix = null;
 
     /**
@@ -310,6 +319,36 @@ final class ConnectionEntity extends Entity
     public function getTagRulesChangedAt(): ?\DateTimeInterface
     {
         return $this->tagRulesChangedAt;
+    }
+
+    /**
+     * Sales channel whose language, currency, prices and URLs the product catalog uses; null: the
+     * first assigned channel the product is visible in.
+     */
+    public function getCatalogSalesChannelId(): ?string
+    {
+        return $this->catalogSalesChannelId;
+    }
+
+    /**
+     * @return list<string> categories (with their subcategories) the catalog is limited to; empty: all
+     */
+    public function getCatalogCategoryIds(): array
+    {
+        return array_values(array_filter($this->catalogCategoryIds ?? [], 'is_string'));
+    }
+
+    public function isCatalogOnlyAvailable(): bool
+    {
+        return $this->catalogOnlyAvailable;
+    }
+
+    /**
+     * Last change of the catalog options that has not been resynchronised yet.
+     */
+    public function getCatalogSettingsChangedAt(): ?\DateTimeInterface
+    {
+        return $this->catalogSettingsChangedAt;
     }
 
     public function getFieldMappings(): ?FieldMappingCollection

@@ -19,11 +19,14 @@ use Shopware\Core\Framework\Uuid\Uuid;
  */
 final readonly class ConnectionInput
 {
+    public const MAX_CATALOG_CATEGORIES = 100;
+
     /**
      * @param list<string> $salesChannelIds
      * @param list<string> $defaultTags
      * @param array<string, bool> $moduleToggles
      * @param array<string, bool> $eventToggles
+     * @param list<string> $catalogCategoryIds
      */
     public function __construct(
         public ?string $id,
@@ -51,7 +54,27 @@ final readonly class ConnectionInput
         public int $abandonedCartMaxAgeDays = ConnectionDefinition::DEFAULT_CART_MAX_AGE_DAYS,
         public int $abandonedCartLinkDays = ConnectionDefinition::DEFAULT_CART_LINK_DAYS,
         public AbandonedCartConsent $abandonedCartConsent = AbandonedCartConsent::Newsletter,
+        public ?string $catalogSalesChannelId = null,
+        public array $catalogCategoryIds = [],
+        public bool $catalogOnlyAvailable = false,
     ) {
+    }
+
+    /**
+     * Options whose change needs a resync of the product catalog.
+     *
+     * @return array{catalogSalesChannelId: ?string, catalogCategoryIds: list<string>, catalogOnlyAvailable: bool}
+     */
+    public function catalogSettings(): array
+    {
+        $categoryIds = $this->catalogCategoryIds;
+        sort($categoryIds);
+
+        return [
+            'catalogSalesChannelId' => $this->catalogSalesChannelId,
+            'catalogCategoryIds' => $categoryIds,
+            'catalogOnlyAvailable' => $this->catalogOnlyAvailable,
+        ];
     }
 
     /**
@@ -91,6 +114,21 @@ final readonly class ConnectionInput
         $cartConsent = AbandonedCartConsent::tryFrom(self::optionalString($data, 'abandonedCartConsent') ?? AbandonedCartConsent::Newsletter->value)
             ?? throw ConnectionException::invalidInput('abandonedCartConsent', 'unknown option');
 
+        $catalogChannel = self::optionalString($data, 'catalogSalesChannelId');
+        $catalogChannel = $catalogChannel === null ? null : strtolower($catalogChannel);
+        if ($catalogChannel !== null && !\in_array($catalogChannel, $salesChannelIds, true)) {
+            throw ConnectionException::invalidInput('catalogSalesChannelId', 'must be one of the assigned sales channels');
+        }
+        $categoryIds = array_values(array_unique(array_map(strtolower(...), self::stringList($data, 'catalogCategoryIds'))));
+        foreach ($categoryIds as $categoryId) {
+            if (!Uuid::isValid($categoryId)) {
+                throw ConnectionException::invalidInput('catalogCategoryIds', 'contains an invalid id');
+            }
+        }
+        if (\count($categoryIds) > self::MAX_CATALOG_CATEGORIES) {
+            throw ConnectionException::invalidInput('catalogCategoryIds', \sprintf('at most %d categories', self::MAX_CATALOG_CATEGORIES));
+        }
+
         $logoUrl = self::optionalString($data, 'logoUrl');
         if ($logoUrl !== null && (filter_var($logoUrl, \FILTER_VALIDATE_URL) === false || !str_starts_with($logoUrl, 'https://'))) {
             throw ConnectionException::invalidInput('logoUrl', 'must be an https URL');
@@ -120,6 +158,9 @@ final readonly class ConnectionInput
             self::int($data, 'abandonedCartMaxAgeDays', ConnectionDefinition::DEFAULT_CART_MAX_AGE_DAYS),
             self::int($data, 'abandonedCartLinkDays', ConnectionDefinition::DEFAULT_CART_LINK_DAYS),
             $cartConsent,
+            $catalogChannel,
+            $categoryIds,
+            self::bool($data, 'catalogOnlyAvailable', false),
         );
     }
 

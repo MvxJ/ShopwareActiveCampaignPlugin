@@ -68,6 +68,7 @@ final readonly class ConnectionWriter
         }
 
         $this->assertSalesChannelsFree($id, $input->salesChannelIds);
+        $this->assertCategoriesExist($input->catalogCategoryIds);
 
         $data = [
             'id' => $id,
@@ -90,6 +91,9 @@ final readonly class ConnectionWriter
             'abandonedCartMaxAgeDays' => $input->abandonedCartMaxAgeDays,
             'abandonedCartLinkDays' => $input->abandonedCartLinkDays,
             'abandonedCartConsent' => $input->abandonedCartConsent->value,
+            'catalogSalesChannelId' => $input->catalogSalesChannelId,
+            'catalogCategoryIds' => $input->catalogCategoryIds === [] ? null : $input->catalogCategoryIds,
+            'catalogOnlyAvailable' => $input->catalogOnlyAvailable,
             'salesChannels' => array_map(static fn (string $salesChannelId): array => ['id' => $salesChannelId], $input->salesChannelIds),
         ];
 
@@ -116,7 +120,9 @@ final readonly class ConnectionWriter
             }
         }
 
-        $this->connection->transactional(function () use ($id, $data, $input, $context): void {
+        $catalogChanged = $existing !== null && $existing['catalog'] !== $input->catalogSettings();
+
+        $this->connection->transactional(function () use ($id, $data, $input, $context, $catalogChanged): void {
             $context->scope(Context::SYSTEM_SCOPE, function (Context $systemContext) use ($id, $data, $input): void {
                 $this->activecampaignConnectionRepository->upsert([$data], $systemContext);
                 $this->removeOtherSalesChannels($id, $input->salesChannelIds, $systemContext);
@@ -128,6 +134,17 @@ final readonly class ConnectionWriter
 
             if ($input->eventKey !== null) {
                 $this->secrets->store($id, SecretField::EventKey, $input->eventKey);
+            }
+
+            if ($catalogChanged) {
+                // the administration offers a catalog resync until it is started
+                $this->connection->executeStatement(
+                    'UPDATE `activecampaign_connection` SET `catalog_settings_changed_at` = :now WHERE `id` = :id',
+                    [
+                        'now' => \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->format(Defaults::STORAGE_DATE_TIME_FORMAT),
+                        'id' => Uuid::fromHexToBytes($id),
+                    ],
+                );
             }
         });
 
@@ -183,12 +200,14 @@ final readonly class ConnectionWriter
     }
 
     /**
-     * @return array{apiUrl: string, features: array<string, string>, deepDataConnectionId: ?string}|null
+     * @return array{apiUrl: string, features: array<string, string>, deepDataConnectionId: ?string, catalog: array{catalogSalesChannelId: ?string, catalogCategoryIds: list<string>, catalogOnlyAvailable: bool}}|null
      */
     private function existing(string $id): ?array
     {
         $row = $this->connection->fetchAssociative(
-            'SELECT `api_url`, `features`, `deep_data_connection_id` FROM `activecampaign_connection` WHERE `id` = :id',
+            'SELECT `api_url`, `features`, `deep_data_connection_id`, LOWER(HEX(`catalog_sales_channel_id`)) AS `catalog_sales_channel_id`,
+                `catalog_category_ids`, `catalog_only_available`
+             FROM `activecampaign_connection` WHERE `id` = :id',
             ['id' => Uuid::fromHexToBytes($id)],
         );
 
@@ -208,7 +227,44 @@ final readonly class ConnectionWriter
             'apiUrl' => $row['api_url'],
             'features' => $features,
             'deepDataConnectionId' => \is_string($row['deep_data_connection_id']) ? $row['deep_data_connection_id'] : null,
+            'catalog' => (new ConnectionInput(
+                null,
+                '',
+                true,
+                '',
+                catalogSalesChannelId: \is_string($row['catalog_sales_channel_id']) && $row['catalog_sales_channel_id'] !== '' ? $row['catalog_sales_channel_id'] : null,
+                catalogCategoryIds: self::idList($row['catalog_category_ids']),
+                catalogOnlyAvailable: (bool) $row['catalog_only_available'],
+            ))->catalogSettings(),
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function idList(mixed $json): array
+    {
+        $decoded = \is_string($json) ? json_decode($json, true) : null;
+
+        return \is_array($decoded) ? array_values(array_map(strtolower(...), array_filter($decoded, 'is_string'))) : [];
+    }
+
+    /**
+     * @param list<string> $categoryIds
+     */
+    private function assertCategoriesExist(array $categoryIds): void
+    {
+        if ($categoryIds === []) {
+            return;
+        }
+        $found = $this->connection->fetchOne(
+            'SELECT COUNT(DISTINCT `id`) FROM `category` WHERE `id` IN (:ids) AND `version_id` = :live',
+            ['ids' => Uuid::fromHexToBytesList($categoryIds), 'live' => Uuid::fromHexToBytes(Defaults::LIVE_VERSION)],
+            ['ids' => ArrayParameterType::BINARY],
+        );
+        if ((int) (is_numeric($found) ? $found : 0) !== \count($categoryIds)) {
+            throw ConnectionException::invalidInput('catalogCategoryIds', 'contains a category that does not exist');
+        }
     }
 
     /**
