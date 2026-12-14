@@ -100,7 +100,7 @@ final readonly class EcomOrderBuilder implements PayloadBuilderInterface
             $params,
             $types,
         );
-        $shippingMethods = $this->shippingMethods($params, $types);
+        $shippingMethods = $this->shippingMethods($params);
         $refunds = $this->connection->fetchAllKeyValue(
             'SELECT LOWER(HEX(t.`order_id`)), SUM(JSON_EXTRACT(r.`amount`, \'$.totalPrice\'))
              FROM `order_transaction_capture_refund` r
@@ -258,11 +258,10 @@ final readonly class EcomOrderBuilder implements PayloadBuilderInterface
      * Name of the first delivery's shipping method in the order's language.
      *
      * @param array<string, mixed> $params
-     * @param array<string, ArrayParameterType> $types
      *
      * @return array<string, string>
      */
-    private function shippingMethods(array $params, array $types): array
+    private function shippingMethods(array $params): array
     {
         $rows = $this->connection->fetchAllAssociative(
             'SELECT LOWER(HEX(d.`order_id`)) AS `id`, COALESCE(own.`name`, sys.`name`) AS `name`
@@ -273,7 +272,7 @@ final readonly class EcomOrderBuilder implements PayloadBuilderInterface
              WHERE d.`order_id` IN (:ids) AND d.`order_version_id` = :live
              ORDER BY d.`created_at` DESC, d.`id` DESC',
             $params + ['system' => Uuid::fromHexToBytes(Defaults::LANGUAGE_SYSTEM)],
-            $types,
+            ['ids' => ArrayParameterType::BINARY],
         );
         $names = [];
         foreach ($rows as $row) {

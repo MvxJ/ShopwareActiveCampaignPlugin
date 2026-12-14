@@ -111,7 +111,11 @@ final class CartRecoveryTest extends TestCase
         static::assertSame($this->currencyId, $context->getCurrencyId());
         static::assertNull($context->getCustomer(), 'never logged in');
         $restored = $this->service(CartService::class)->getCart($token, $context)->getLineItems();
-        static::assertSame([$productId], array_values($restored->fmap(static fn ($item): ?string => $item->getReferencedId())));
+        $referenced = [];
+        foreach ($restored as $item) {
+            $referenced[] = $item->getReferencedId();
+        }
+        static::assertSame([$productId], $referenced);
         static::assertSame(2, $restored->first()?->getQuantity());
 
         // opened again: nothing is added twice
