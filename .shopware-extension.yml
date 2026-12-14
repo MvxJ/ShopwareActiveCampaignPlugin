@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shopware/shopware-cli/main/shopware-extension-schema.json
+compatibility_date: "2026-02-11"
+build:
+  zip:
+    composer:
+      enabled: false
+    assets:
+      enabled: true
+    pack:
+      excludes:
+        paths:
+          - tests
+          - bin
+          - docs
+          - compose.yaml
+          - ecs.php
+          - phpstan.neon.dist
+          - phpunit.xml.dist
+          - eslint.config.mjs
+          - .stylelintrc.json
+          - package.json
+          - package-lock.json
+          - src/Storefront
+changelog:
+  enabled: true

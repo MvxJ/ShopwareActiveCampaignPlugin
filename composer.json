@@ -43,9 +43,9 @@
             "pl-PL": "Integracja ActiveCampaign"
         },
         "description": {
-            "en-GB": "Connects your shop directly with ActiveCampaign: contacts, e-commerce data, product catalog, tracking and automation.",
-            "de-DE": "Verbindet Ihren Shop direkt mit ActiveCampaign: Kontakte, E-Commerce-Daten, Produktkatalog, Tracking und Automatisierung.",
-            "pl-PL": "Łączy sklep bezpośrednio z ActiveCampaign: kontakty, dane e-commerce, katalog produktów, śledzenie i automatyzacje."
+            "en-GB": "Connects your Shopware shop directly with ActiveCampaign: contacts and lists, e-commerce DeepData, product catalog, site and event tracking, CRM, webhooks and automations.",
+            "de-DE": "Verbindet Ihren Shopware-Shop direkt mit ActiveCampaign: Kontakte und Listen, E-Commerce-DeepData, Produktkatalog, Site- und Event-Tracking, CRM, Webhooks und Automatisierungen.",
+            "pl-PL": "Łączy sklep Shopware bezpośrednio z ActiveCampaign: kontakty i listy, dane e-commerce DeepData, katalog produktów, śledzenie witryny i zdarzeń, CRM, webhooki i automatyzacje."
         },
         "manufacturerLink": {
             "en-GB": "https://github.com/MvxJ/ShopwareActiveCampaignPlugin",
