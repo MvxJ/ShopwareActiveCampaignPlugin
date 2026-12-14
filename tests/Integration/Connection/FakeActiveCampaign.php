@@ -264,6 +264,7 @@ final class FakeActiveCampaign
             $method === 'GET' && $path === 'contacts' => self::json(['contacts' => $this->findContacts($query['email'] ?? null), 'meta' => ['total' => '0']]),
             $method === 'POST' && $path === 'contactLists' => self::json(['contactList' => ['id' => (string) $this->nextId++] + (\is_array($body['contactList'] ?? null) ? $body['contactList'] : [])]),
             $method === 'POST' && $path === 'notes' => self::json(['note' => ['id' => (string) $this->nextId++]], 201),
+            $method === 'POST' && $path === 'contactAutomations' => self::json(['contactAutomation' => ['id' => (string) $this->nextId++] + (\is_array($body['contactAutomation'] ?? null) ? $body['contactAutomation'] : [])], 201),
             $method === 'POST' && $path === 'contact/merge' => $this->merge($body),
             $method === 'POST' && $path === 'import/bulk_import' => $this->bulkImport($body),
             $method === 'GET' && $path === 'import/info' => self::json([
