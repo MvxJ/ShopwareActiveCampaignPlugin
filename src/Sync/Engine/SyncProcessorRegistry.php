@@ -10,7 +10,7 @@ use Mvx\ActiveCampaign\Sync\State\SyncEntity;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
- * Payload builders, writers and bulk writers per (entity, remote type), collected from their tags.
+ * Payload builders, writers, batch writers and bulk writers per (entity, remote type), collected from their tags.
  */
 final class SyncProcessorRegistry
 {
@@ -23,10 +23,14 @@ final class SyncProcessorRegistry
     /** @var array<string, BulkWriterInterface>|null */
     private ?array $bulkWriters = null;
 
+    /** @var array<string, BatchWriterInterface>|null */
+    private ?array $batchWriters = null;
+
     /**
      * @param iterable<PayloadBuilderInterface> $builderServices
      * @param iterable<RemoteWriterInterface>   $writerServices
      * @param iterable<BulkWriterInterface>     $bulkWriterServices
+     * @param iterable<BatchWriterInterface>    $batchWriterServices
      */
     public function __construct(
         #[AutowireIterator(PayloadBuilderInterface::TAG)]
@@ -35,6 +39,8 @@ final class SyncProcessorRegistry
         private readonly iterable $writerServices,
         #[AutowireIterator(BulkWriterInterface::TAG)]
         private readonly iterable $bulkWriterServices = [],
+        #[AutowireIterator(BatchWriterInterface::TAG)]
+        private readonly iterable $batchWriterServices = [],
     ) {
     }
 
@@ -59,8 +65,15 @@ final class SyncProcessorRegistry
         return $this->bulkWriters[self::key($entity, $remoteType)] ?? null;
     }
 
+    public function batchWriter(SyncEntity $entity, RemoteType $remoteType): ?BatchWriterInterface
+    {
+        $this->batchWriters ??= self::index($this->batchWriterServices);
+
+        return $this->batchWriters[self::key($entity, $remoteType)] ?? null;
+    }
+
     /**
-     * @template T of PayloadBuilderInterface|RemoteWriterInterface|BulkWriterInterface
+     * @template T of PayloadBuilderInterface|RemoteWriterInterface|BulkWriterInterface|BatchWriterInterface
      *
      * @param iterable<T> $services
      *

@@ -34,6 +34,9 @@ trait EngineTestBehaviour
 {
     private FakeContactProcessor $processor;
 
+    /** Set to run the engine with a batch writer instead of FakeContactWriter. */
+    private ?FakeBatchContactWriter $batchWriter = null;
+
     /** @var array<string, int> number of handled envelopes per transport */
     private array $cursors = [];
 
@@ -88,7 +91,9 @@ trait EngineTestBehaviour
 
     private function handler(): SyncRecordsHandler
     {
-        $registry = new SyncProcessorRegistry([$this->processor], [new FakeContactWriter($this->processor)]);
+        $registry = $this->batchWriter === null
+            ? new SyncProcessorRegistry([$this->processor], [new FakeContactWriter($this->processor)])
+            : new SyncProcessorRegistry([$this->processor], [], [], [$this->batchWriter]);
         $logger = new NullLogger();
 
         return new SyncRecordsHandler(

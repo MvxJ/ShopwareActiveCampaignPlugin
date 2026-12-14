@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Tests\Integration\Sync\Engine;
 
+use Mvx\ActiveCampaign\Api\Exception\RateLimitedException;
 use Mvx\ActiveCampaign\Api\Exception\ServerErrorException;
+use Mvx\ActiveCampaign\Api\Exception\ValidationException;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Connection\ConnectionResolver;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
 use Mvx\ActiveCampaign\Sync\Engine\FailedSyncRetrier;
+use Mvx\ActiveCampaign\Sync\Engine\RecordLock;
 use Mvx\ActiveCampaign\Sync\Engine\SyncRecordsHandler;
 use Mvx\ActiveCampaign\Sync\Payload\ActiveCampaignPayloadBuiltEvent;
 use Mvx\ActiveCampaign\Sync\Payload\BuiltPayload;
@@ -345,6 +348,55 @@ final class SyncEngineTest extends TestCase
 
         static::assertStringContainsString('Set by another plugin', (string) ($this->contactSyncs()[0]['body'] ?? ''));
         static::assertSame($built->hash, $this->store()->find($this->contactKey($customerId))?->payloadHash, 'the change is part of the hash');
+    }
+
+    public function testBatchWriterSendsTheRecordsOfAMessageInOneCall(): void
+    {
+        $this->batchWriter = new FakeBatchContactWriter($this->processor);
+        $ids = [$this->unindexedCustomerId(), $this->unindexedCustomerId(), $this->unindexedCustomerId()];
+        foreach ($ids as $index => $id) {
+            $this->processor->set($id, $this->channel, 'batch' . $index . '@example.com', 'Batch');
+        }
+        $this->store()->markSynced($this->contactKey($ids[2]), 'r-' . $ids[2], [], $this->payloadFactory()->build(SyncEntity::Customer, RemoteType::Contact, [$ids[2]], $this->connection(), Context::createDefaultContext())[$ids[2]]->hash ?? '', new \DateTimeImmutable());
+        $busy = $this->service(RecordLock::class)->acquire($this->contactKey($ids[1]));
+        static::assertNotNull($busy);
+
+        $this->dispatcher()->dispatchRecords(SyncEntity::Customer, RemoteType::Contact, $this->connectionId, $ids);
+        $this->runQueue(1);
+        $busy->release();
+
+        static::assertSame([[$ids[0]]], $this->batchWriter->calls, 'unchanged and locked records are not passed');
+        static::assertSame('r-' . $ids[0], $this->store()->find($this->contactKey($ids[0]))?->remoteId);
+        $queued = $this->queued();
+        static::assertCount(1, $queued, 'the locked record is deferred');
+        $message = $queued[0]->getMessage();
+        static::assertInstanceOf(SyncContactMessage::class, $message);
+        static::assertSame([$ids[1]], $message->entityIds);
+    }
+
+    public function testBatchResultsAreRecordedPerRecordAndRateLimitedRecordsRequeued(): void
+    {
+        $this->batchWriter = new FakeBatchContactWriter($this->processor);
+        [$fine, $invalid, $limited] = [$this->unindexedCustomerId(), $this->unindexedCustomerId(), $this->unindexedCustomerId()];
+        foreach ([$fine, $invalid, $limited] as $id) {
+            $this->processor->set($id, $this->channel, $id . '@example.com', 'Batch');
+        }
+        $this->processor->errors[$invalid] = new ValidationException('Invalid product', 422);
+        $this->processor->errors[$limited] = new RateLimitedException('Throttled', 30);
+
+        $this->dispatcher()->dispatchRecords(SyncEntity::Customer, RemoteType::Contact, $this->connectionId, [$fine, $invalid, $limited]);
+        $this->runQueue(1);
+
+        static::assertSame(SyncStatus::Synced, $this->store()->find($this->contactKey($fine))?->status);
+        $invalidState = $this->store()->find($this->contactKey($invalid));
+        static::assertSame([SyncStatus::Failed, null], [$invalidState?->status, $invalidState?->nextAttemptAt], 'given up');
+        static::assertNotSame(SyncStatus::Failed, $this->store()->find($this->contactKey($limited))?->status, 'no failure for a rate limit');
+        $queued = $this->queued();
+        static::assertCount(1, $queued);
+        $message = $queued[0]->getMessage();
+        static::assertInstanceOf(SyncContactMessage::class, $message);
+        static::assertSame([[$limited], 1], [$message->entityIds, $message->rateLimitDeferrals]);
+        static::assertGreaterThanOrEqual(30000, $queued[0]->last(DelayStamp::class)?->getDelay());
     }
 
     private function contactKey(string $customerId): SyncStateKey

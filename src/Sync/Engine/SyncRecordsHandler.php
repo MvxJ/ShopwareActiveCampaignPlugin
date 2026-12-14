@@ -6,8 +6,10 @@ namespace Mvx\ActiveCampaign\Sync\Engine;
 
 use Doctrine\DBAL\Exception as DbalException;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
+use Mvx\ActiveCampaign\Api\ActiveCampaignClient;
 use Mvx\ActiveCampaign\Connection\ConnectionClientProvider;
 use Mvx\ActiveCampaign\Connection\ConnectionResolver;
+use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
 use Mvx\ActiveCampaign\Sync\Payload\PayloadFactory;
 use Mvx\ActiveCampaign\Sync\Payload\SkipReason;
 use Mvx\ActiveCampaign\Sync\Queue\AbstractSyncRecordsMessage;
@@ -17,6 +19,7 @@ use Mvx\ActiveCampaign\Sync\State\SyncStateStore;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\Context;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Lock\LockInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -24,6 +27,10 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * change detection, per-record lock, write, sync state. One record's error never fails the others;
  * API errors are recorded in the sync state (FailureClassifier), only database errors reach the
  * Messenger retry.
+ *
+ * With a BatchWriterInterface for the type, the records that passed gate, change detection and
+ * lock are sent with one writeMany() call; its results are recorded per record, rate limited
+ * records are requeued.
  */
 #[AsMessageHandler]
 final readonly class SyncRecordsHandler
@@ -79,6 +86,7 @@ final readonly class SyncRecordsHandler
 
         $states = $this->store->findMany($message->entity, $message->entityIds, $message->connectionId, $remoteType);
         $writer = $this->registry->writer($message->entity, $remoteType);
+        $batchWriter = $this->registry->batchWriter($message->entity, $remoteType);
 
         try {
             $client = $this->clientProvider->forConnection($message->connectionId);
@@ -99,6 +107,8 @@ final readonly class SyncRecordsHandler
         $deferred = [];
         $followUps = [];
         $ids = array_keys($keys);
+        /** @var array<string, array{record: BatchRecord, hash: string, lock: LockInterface}> $batch */
+        $batch = [];
 
         foreach ($ids as $index => $entityId) {
             $key = $keys[$entityId];
@@ -110,7 +120,7 @@ final readonly class SyncRecordsHandler
             }
 
             $skip = $payload instanceof SkipReason ? $payload : $this->gate->check($payload, $module, $connection, $context);
-            if ($skip !== null || $writer === null) {
+            if ($skip !== null || ($writer === null && $batchWriter === null)) {
                 $this->recorder->skipped($key, $skip === null ? SkipReason::NO_BUILDER : $skip->code, $now);
                 ++$counts['skipped'];
 
@@ -129,6 +139,12 @@ final readonly class SyncRecordsHandler
             if ($lock === null) {
                 $deferred[] = $entityId;
                 ++$counts['deferred'];
+
+                continue;
+            }
+
+            if ($batchWriter !== null || $writer === null) {
+                $batch[$entityId] = ['record' => new BatchRecord($key, $payload->payload, $state), 'hash' => $payload->hash, 'lock' => $lock];
 
                 continue;
             }
@@ -172,6 +188,10 @@ final readonly class SyncRecordsHandler
             }
         }
 
+        if ($batch !== [] && $batchWriter !== null) {
+            $followUps = [...$followUps, ...$this->writeBatch($batchWriter, $client, $connection, $message, $batch, $now, $counts)];
+        }
+
         if ($deferred !== []) {
             $this->dispatcher->dispatch($message->withIds($deferred), self::BUSY_DELAY_MS);
         }
@@ -182,6 +202,78 @@ final readonly class SyncRecordsHandler
         }
 
         $this->log($message, $counts, $started);
+    }
+
+    /**
+     * @param non-empty-array<string, array{record: BatchRecord, hash: string, lock: LockInterface}> $batch
+     * @param array<string, int>                                                                     $counts
+     *
+     * @return list<string> ids that need a follow-up message
+     */
+    private function writeBatch(
+        BatchWriterInterface $writer,
+        ActiveCampaignClient $client,
+        ConnectionEntity $connection,
+        AbstractSyncRecordsMessage $message,
+        array $batch,
+        \DateTimeImmutable $now,
+        array &$counts,
+    ): array {
+        $followUps = [];
+        $requeue = [];
+        $retryAfter = 1;
+
+        try {
+            try {
+                $results = $writer->writeMany($client, $connection, array_map(static fn (array $item): BatchRecord => $item['record'], $batch));
+            } catch (DbalException $error) {
+                throw $error;
+            } catch (\Throwable $error) {
+                $results = array_fill_keys(array_keys($batch), $error);
+            }
+
+            foreach ($batch as $entityId => $item) {
+                $entityId = (string) $entityId;
+                $record = $item['record'];
+                $result = $results[$entityId] ?? new \LogicException(\sprintf('%s returned no result for %s.', $writer::class, $entityId));
+                if ($result instanceof WriteResult) {
+                    try {
+                        if ($this->store->markSynced($record->key, $result->remoteId, $result->remoteRefsPatch, $item['hash'], $now)) {
+                            $followUps[] = $entityId;
+                        }
+                        ++$counts['synced'];
+                    } catch (ForeignKeyConstraintViolationException) {
+                        ++$counts['gone'];
+                    }
+
+                    continue;
+                }
+                if ($result instanceof DbalException) {
+                    throw $result;
+                }
+
+                $failure = $this->classifier->classify($result);
+                if ($failure->outcome === FailureOutcome::RateLimited && $message->rateLimitDeferrals < AbstractSyncRecordsMessage::MAX_RATE_LIMIT_DEFERRALS) {
+                    $requeue[] = $entityId;
+                    $retryAfter = max($retryAfter, $failure->retryAfterSeconds ?? 1);
+                    ++$counts['deferred'];
+
+                    continue;
+                }
+                $this->recorder->failed($record->key, $record->state, $failure, $now);
+                ++$counts['failed'];
+            }
+        } finally {
+            foreach ($batch as $item) {
+                $item['lock']->release();
+            }
+        }
+
+        if ($requeue !== []) {
+            $this->dispatcher->dispatch($message->withIds($requeue, $message->rateLimitDeferrals + 1), $this->policy->rateLimitDelayMs($retryAfter));
+        }
+
+        return $followUps;
     }
 
     /**
