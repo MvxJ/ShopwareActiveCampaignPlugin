@@ -34,7 +34,8 @@ final class ReportSnapshotTaskHandler extends ScheduledTaskHandler
     public function run(): void
     {
         $criteria = (new Criteria())->addFilter(new EqualsFilter('active', true));
-        foreach ($this->activecampaignConnectionRepository->searchIds($criteria, Context::createCLIContext())->getIds() as $id) {
+        $ids = $this->activecampaignConnectionRepository->searchIds($criteria, Context::createCLIContext())->getIds();
+        foreach ($ids as $id) {
             if (\is_string($id)) {
                 $this->dispatcher->dispatch(new RefreshReportMessage($id));
             }
