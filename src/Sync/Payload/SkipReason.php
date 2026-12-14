@@ -13,6 +13,10 @@ final readonly class SkipReason
     public const MODULE_DISABLED = 'module_disabled';
     public const CHANNEL_REASSIGNED = 'channel_reassigned';
     public const NO_BUILDER = 'no_builder';
+    public const NO_EMAIL = 'no_email';
+    public const OWNED_BY_CUSTOMER = 'owned_by_customer';
+    public const GUEST_DISABLED = 'guest_disabled';
+    public const NEWSLETTER_UNCONFIRMED = 'newsletter_unconfirmed';
 
     public function __construct(
         public string $code,

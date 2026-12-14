@@ -89,9 +89,22 @@ final class SyncEngineTest extends TestCase
         $this->resetQueues();
     }
 
+    /**
+     * A customer without the change the production contact indexer queued for it: these tests run
+     * the engine with FakeContactProcessor only.
+     */
+    private function unindexedCustomerId(): string
+    {
+        $id = $this->newCustomerId();
+        $this->db()->executeStatement('DELETE FROM `activecampaign_sync_state` WHERE `customer_id` = ?', [Uuid::fromHexToBytes($id)]);
+        $this->resetQueues();
+
+        return $id;
+    }
+
     public function testDispatchingSendsNothingUntilTheWorkerRuns(): void
     {
-        $customerId = $this->newCustomerId();
+        $customerId = $this->unindexedCustomerId();
         $this->processor->set($customerId, $this->channel, 'max@example.com', 'Max');
 
         $this->dispatcher()->dispatchRecords(SyncEntity::Customer, RemoteType::Contact, $this->connectionId, [$customerId]);
@@ -114,7 +127,7 @@ final class SyncEngineTest extends TestCase
 
     public function testTenQuickChangesResultInOneApiCall(): void
     {
-        $customerId = $this->newCustomerId();
+        $customerId = $this->unindexedCustomerId();
         $key = $this->contactKey($customerId);
 
         $dispatched = 0;
@@ -137,7 +150,7 @@ final class SyncEngineTest extends TestCase
 
     public function testChangeDuringTheSendIsSentByAFollowUpMessage(): void
     {
-        $customerId = $this->newCustomerId();
+        $customerId = $this->unindexedCustomerId();
         $key = $this->contactKey($customerId);
         $this->processor->set($customerId, $this->channel, 'max@example.com', 'Before');
         $this->markPending($key);
@@ -158,7 +171,7 @@ final class SyncEngineTest extends TestCase
 
     public function testServerErrorIsRetriedByTheTaskWithBackoff(): void
     {
-        $customerId = $this->newCustomerId();
+        $customerId = $this->unindexedCustomerId();
         $key = $this->contactKey($customerId);
         $this->processor->set($customerId, $this->channel, 'max@example.com', 'Max');
         $this->contactSyncAnswers(503);
@@ -194,7 +207,7 @@ final class SyncEngineTest extends TestCase
 
     public function testRecordIsGivenUpAfterSixFailures(): void
     {
-        $customerId = $this->newCustomerId();
+        $customerId = $this->unindexedCustomerId();
         $key = $this->contactKey($customerId);
         $this->processor->set($customerId, $this->channel, 'max@example.com', 'Max');
         $this->processor->errors[$customerId] = new ServerErrorException('Service unavailable', 503);
@@ -222,7 +235,7 @@ final class SyncEngineTest extends TestCase
 
     public function testValidationErrorIsGivenUpImmediately(): void
     {
-        $customerId = $this->newCustomerId();
+        $customerId = $this->unindexedCustomerId();
         $this->processor->set($customerId, $this->channel, 'not-an-email', 'Max');
         $this->contactSyncAnswers(422);
 
@@ -239,8 +252,8 @@ final class SyncEngineTest extends TestCase
 
     public function testRateLimitRequeuesTheRemainingRecordsAfterRetryAfter(): void
     {
-        $first = $this->newCustomerId();
-        $second = $this->newCustomerId();
+        $first = $this->unindexedCustomerId();
+        $second = $this->unindexedCustomerId();
         $this->processor->set($first, $this->channel, 'first@example.com', 'First');
         $this->processor->set($second, $this->channel, 'second@example.com', 'Second');
         $this->activeCampaign->override('POST', 'contact/sync', new MockResponse('{"message":"Too many requests"}', [
@@ -264,8 +277,8 @@ final class SyncEngineTest extends TestCase
 
     public function testOneFailingRecordDoesNotStopTheOthers(): void
     {
-        $broken = $this->newCustomerId();
-        $fine = $this->newCustomerId();
+        $broken = $this->unindexedCustomerId();
+        $fine = $this->unindexedCustomerId();
         $this->processor->set($broken, $this->channel, 'broken@example.com', 'Broken');
         $this->processor->set($fine, $this->channel, 'fine@example.com', 'Fine');
         $this->processor->errors[$broken] = new \RuntimeException('Bug in a writer');
@@ -281,7 +294,7 @@ final class SyncEngineTest extends TestCase
 
     public function testUnchangedPayloadIsNotSentAgain(): void
     {
-        $customerId = $this->newCustomerId();
+        $customerId = $this->unindexedCustomerId();
         $this->processor->set($customerId, $this->channel, 'max@example.com', 'Max');
 
         $this->dispatcher()->dispatchRecords(SyncEntity::Customer, RemoteType::Contact, $this->connectionId, [$customerId]);
@@ -294,8 +307,8 @@ final class SyncEngineTest extends TestCase
     public function testRecordsAreSkippedWhenTheyMustNotReachTheConnection(): void
     {
         $otherChannel = $this->salesChannelIds(2)[1];
-        $reassigned = $this->newCustomerId();
-        $skippedByBuilder = $this->newCustomerId();
+        $reassigned = $this->unindexedCustomerId();
+        $skippedByBuilder = $this->unindexedCustomerId();
         $this->processor->set($reassigned, $otherChannel, 'other@example.com', 'Other');
         $this->processor->records[$skippedByBuilder] = new SkipReason('no_consent');
 
@@ -316,7 +329,7 @@ final class SyncEngineTest extends TestCase
 
     public function testListenerCanChangeThePayload(): void
     {
-        $customerId = $this->newCustomerId();
+        $customerId = $this->unindexedCustomerId();
         $this->processor->set($customerId, $this->channel, 'max@example.com', 'Max');
         $this->listener = static function (ActiveCampaignPayloadBuiltEvent $event): void {
             $event->setPayload($event->getPayload() + ['lastName' => 'Set by another plugin']);

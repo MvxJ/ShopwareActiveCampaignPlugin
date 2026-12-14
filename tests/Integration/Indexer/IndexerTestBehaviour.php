@@ -9,7 +9,11 @@ use Mvx\ActiveCampaign\Connection\ConnectionResolver;
 use Mvx\ActiveCampaign\Indexer\ChannelConnectionMap;
 use Mvx\ActiveCampaign\Indexer\RecordChangeProcessor;
 use Mvx\ActiveCampaign\Sync\Queue\AbstractSyncRecordsMessage;
+use Mvx\ActiveCampaign\Sync\Queue\BulkSyncMessage;
+use Mvx\ActiveCampaign\Sync\Queue\Lane;
 use Mvx\ActiveCampaign\Sync\Queue\QueueName;
+use Mvx\ActiveCampaign\Sync\Queue\SyncContactMessage;
+use Mvx\ActiveCampaign\Sync\State\RemoteType;
 use Mvx\ActiveCampaign\Tests\Integration\Connection\FakeActiveCampaign;
 use Shopware\Core\Framework\DataAbstractionLayer\Indexing\EntityIndexerRegistry;
 use Shopware\Core\Framework\DataAbstractionLayer\Indexing\EntityIndexingMessage;
@@ -116,7 +120,8 @@ trait IndexerTestBehaviour
     }
 
     /**
-     * Sync messages sent so far (live or bulk transport), optionally of one class only.
+     * Sync messages sent so far (live or bulk transport), optionally of one class only. Bulk
+     * messages of contacts count as the contact record messages of their ids (50 per message).
      *
      * @param class-string<AbstractSyncRecordsMessage>|null $class
      *
@@ -127,6 +132,17 @@ trait IndexerTestBehaviour
         $messages = [];
         foreach ($this->memoryTransport($name)->getSent() as $envelope) {
             $message = $envelope->getMessage();
+            if ($message instanceof BulkSyncMessage && $message->remoteType === RemoteType::Contact) {
+                // contacts have a bulk writer: seen here as the record messages it replaces
+                foreach (array_chunk($message->entityIds, AbstractSyncRecordsMessage::MAX_IDS) as $ids) {
+                    $message = new SyncContactMessage($message->connectionId, $message->entity, $ids, Lane::Bulk);
+                    if ($class === null || $message instanceof $class) {
+                        $messages[] = $message;
+                    }
+                }
+
+                continue;
+            }
             if ($message instanceof AbstractSyncRecordsMessage && ($class === null || $message instanceof $class)) {
                 $messages[] = $message;
             }

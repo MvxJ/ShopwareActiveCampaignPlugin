@@ -283,12 +283,16 @@ final class IndexerTest extends TestCase
     public function testWithoutBuildersTheIndexersDoNothing(): void
     {
         TestPayloadBuilder::reset(false);
-        static::assertFalse($this->processor()->isSynced(SyncEntity::Customer) && TestPayloadBuilder::$enabled);
 
         $customerId = $this->newCustomerId();
 
-        static::assertSame([], $this->syncMessages());
-        static::assertSame(0, $this->stateRows(SyncEntity::Customer, $customerId));
+        // only the production contact builder remains: no e-commerce customer state or message
+        static::assertSame([], $this->syncMessages(QueueName::LIVE, SyncEcomCustomerMessage::class));
+        static::assertSame(1, $this->stateRows(SyncEntity::Customer, $customerId));
+        $productId = $this->newProductId();
+        $this->addVisibility($productId, TestDefaults::SALES_CHANNEL);
+        static::assertSame([], $this->syncMessages(QueueName::LIVE, SyncProductMessage::class));
+        static::assertSame(0, $this->stateRows(SyncEntity::Product, $productId));
     }
 
     public function testSyncApiImportIsIndexedInBatchesOnTheBulkLane(): void

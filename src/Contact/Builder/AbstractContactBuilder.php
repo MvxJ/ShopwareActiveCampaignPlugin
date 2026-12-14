@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mvx\ActiveCampaign\Contact\Builder;
+
+use Mvx\ActiveCampaign\Config\Module;
+use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
+use Mvx\ActiveCampaign\Contact\Consent\ListStatusPlanner;
+use Mvx\ActiveCampaign\Contact\Consent\NewsletterConsent;
+use Mvx\ActiveCampaign\Contact\Field\ContactFieldValues;
+use Mvx\ActiveCampaign\Contact\Request\ContactRequestFactory;
+use Mvx\ActiveCampaign\Contact\Settings\ContactSettings;
+use Mvx\ActiveCampaign\Contact\Settings\ContactSettingsProvider;
+use Mvx\ActiveCampaign\Contact\Source\ContactRecord;
+use Mvx\ActiveCampaign\Contact\Source\ContactRecordLoader;
+use Mvx\ActiveCampaign\Sync\Payload\PayloadBuilderInterface;
+use Mvx\ActiveCampaign\Sync\Payload\PayloadDraft;
+use Mvx\ActiveCampaign\Sync\Payload\SkipReason;
+use Mvx\ActiveCampaign\Sync\State\RemoteType;
+use Shopware\Core\Framework\Context;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+/**
+ * Contact payloads of customers and newsletter recipients: standard fields, field values of the
+ * contributors, list statuses (ListStatusPlanner), consent and the note link. Queries per batch are
+ * constant: records 1, settings 1 and mappings 2 per connection (memoized), plus the contributors'.
+ */
+abstract class AbstractContactBuilder implements PayloadBuilderInterface
+{
+    public function __construct(
+        private readonly ContactRecordLoader $loader,
+        private readonly ContactSettingsProvider $settings,
+        private readonly ListStatusPlanner $planner,
+        private readonly ContactFieldValues $fieldValues,
+        private readonly ContactRequestFactory $requests,
+        #[Autowire('%env(default::APP_URL)%')]
+        private readonly ?string $appUrl = null,
+    ) {
+    }
+
+    public function remoteType(): RemoteType
+    {
+        return RemoteType::Contact;
+    }
+
+    public function module(): Module
+    {
+        return Module::Contacts;
+    }
+
+    public function build(array $entityIds, ConnectionEntity $connection, Context $context): array
+    {
+        $connectionId = $connection->getId();
+        $settings = $this->settings->forConnection($connectionId);
+
+        $results = [];
+        $eligible = [];
+        foreach ($this->loader->load($this->entity(), $entityIds) as $entityId => $record) {
+            $skip = $this->skipReason($record, $settings);
+            if ($skip !== null) {
+                $results[$entityId] = new SkipReason($skip);
+            } else {
+                $eligible[$entityId] = $record;
+            }
+        }
+
+        $fieldValues = $this->fieldValues->collect($eligible, $connectionId, $context);
+        foreach ($eligible as $entityId => $record) {
+            $results[$entityId] = new PayloadDraft($record->salesChannelId, $this->requests->payload(
+                $record->email,
+                $record->firstName,
+                $record->lastName,
+                $record->phone,
+                $fieldValues[$entityId] ?? [],
+                $this->planner->plan($record, $connectionId),
+                NewsletterConsent::fromStatus($record->newsletterStatus),
+                $this->noteUrl($record, $settings),
+            ));
+        }
+
+        return $results;
+    }
+
+    private function skipReason(ContactRecord $record, ContactSettings $settings): ?string
+    {
+        return match (true) {
+            $record->email === '' => SkipReason::NO_EMAIL,
+            // the customer with the same e-mail address in the same sales channel owns the contact
+            $record->ownedByCustomer => SkipReason::OWNED_BY_CUSTOMER,
+            $record->guest && !$settings->syncGuests => SkipReason::GUEST_DISABLED,
+            !$record->isCustomer() && NewsletterConsent::fromStatus($record->newsletterStatus) === NewsletterConsent::None => SkipReason::NEWSLETTER_UNCONFIRMED,
+            default => null,
+        };
+    }
+
+    private function noteUrl(ContactRecord $record, ContactSettings $settings): ?string
+    {
+        if (!$record->isCustomer() || $record->guest || !$settings->contactNote || $this->appUrl === null || $this->appUrl === '') {
+            return null;
+        }
+
+        return rtrim($this->appUrl, '/') . '/admin#/sw/customer/detail/' . $record->entityId;
+    }
+}

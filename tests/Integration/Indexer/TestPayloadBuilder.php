@@ -8,6 +8,8 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
+use Mvx\ActiveCampaign\Contact\Builder\CustomerContactBuilder;
+use Mvx\ActiveCampaign\Contact\Builder\NewsletterRecipientContactBuilder;
 use Mvx\ActiveCampaign\Sync\Aggregate\CustomerAggregateLoader;
 use Mvx\ActiveCampaign\Sync\Payload\PayloadBuilderInterface;
 use Mvx\ActiveCampaign\Sync\Payload\PayloadDraft;
@@ -19,8 +21,9 @@ use Shopware\Core\Framework\Uuid\Uuid;
 
 /**
  * Test-only payload builders (registered in services_test.php) that stand in for the builders of
- * tasks 08, 11 and 12: a few mapped fields read with plain SQL, batched. Disabled by default, so
- * the indexers stay no-ops in other tests.
+ * tasks 11 and 12: a few mapped fields read with plain SQL, batched. Disabled by default, so the
+ * indexers stay no-ops in other tests. The contact ones decorate the production contact builders
+ * and delegate to them while disabled.
  */
 final class TestPayloadBuilder implements PayloadBuilderInterface
 {
@@ -31,6 +34,12 @@ final class TestPayloadBuilder implements PayloadBuilderInterface
         'newsletter_contact' => ['newsletter_recipient', 'contact'],
         'order_ecom_order' => ['order', 'ecom_order'],
         'product_product' => ['product', 'product'],
+    ];
+
+    /** @var array<string, class-string<PayloadBuilderInterface>> service suffix => decorated production builder */
+    public const PRODUCTION_BUILDERS = [
+        'customer_contact' => CustomerContactBuilder::class,
+        'newsletter_contact' => NewsletterRecipientContactBuilder::class,
     ];
 
     public static bool $enabled = false;
@@ -47,6 +56,7 @@ final class TestPayloadBuilder implements PayloadBuilderInterface
         string $remoteType,
         private readonly Connection $connection,
         private readonly CustomerAggregateLoader $aggregates,
+        private readonly ?PayloadBuilderInterface $inner = null,
     ) {
         $this->entity = SyncEntity::from($entity);
         $this->remoteType = RemoteType::from($remoteType);
@@ -79,6 +89,9 @@ final class TestPayloadBuilder implements PayloadBuilderInterface
 
     public function build(array $entityIds, ConnectionEntity $connection, Context $context): array
     {
+        if (!self::$enabled && $this->inner !== null) {
+            return $this->inner->build($entityIds, $connection, $context);
+        }
         if (!self::$enabled || $entityIds === []) {
             return [];
         }

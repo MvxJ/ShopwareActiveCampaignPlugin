@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Doctrine\DBAL\Connection;
+use Mvx\ActiveCampaign\Contact\Settings\ContactSettingsProvider;
 use Mvx\ActiveCampaign\Indexer\ChannelConnectionMap;
 use Mvx\ActiveCampaign\Indexer\RecordChangeProcessor;
 use Mvx\ActiveCampaign\Mapping\Field\FieldMappingProvider;
@@ -32,10 +33,11 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
  * so that tests can fetch them, and so are the engine services: tests build the handlers with fake
  * payload builders and writers.
  *
- * The indexer tests need payload builders inside the container (the production builders come with
+ * The indexer tests need payload builders inside the container (most production builders come with
  * later tasks): the test builders of tests/Integration/Indexer are registered when the test classes
  * can be loaded (tests/bootstrap.php registers them before the kernel is built). They are disabled
- * until a test enables them.
+ * until a test enables them; the contact test builders decorate the production contact builders
+ * and delegate to them while disabled.
  */
 return static function (ContainerConfigurator $configurator): void {
     $configurator->parameters()->set('mvx_active_campaign.rate_limit.intervals_ms', [
@@ -53,17 +55,26 @@ return static function (ContainerConfigurator $configurator): void {
         SyncStateStore::class, PayloadHasher::class, FieldMappingProvider::class, ListMappingResolver::class, TagRuleProvider::class,
         SyncDispatcher::class, FailedSyncRetrier::class, FailureClassifier::class, FailureRecorder::class, SyncGate::class,
         SyncRetryPolicy::class, RecordLock::class, RecordChangeProcessor::class, ChannelConnectionMap::class,
-        CustomerAggregateLoader::class,
+        CustomerAggregateLoader::class, ContactSettingsProvider::class,
     ] as $id) {
         $services->get($id)->public();
     }
 
     if (class_exists(TestPayloadBuilder::class)) {
         foreach (TestPayloadBuilder::DEFINITIONS as $suffix => [$entity, $remoteType]) {
-            $services->set('mvx_active_campaign.test.payload_builder.' . $suffix, TestPayloadBuilder::class)
-                ->args([$entity, $remoteType, service(Connection::class), service(CustomerAggregateLoader::class)])
-                ->tag(PayloadBuilderInterface::TAG)
+            $definition = $services->set('mvx_active_campaign.test.payload_builder.' . $suffix, TestPayloadBuilder::class)
                 ->public();
+            $production = TestPayloadBuilder::PRODUCTION_BUILDERS[$suffix] ?? null;
+            if ($production === null) {
+                $definition->args([$entity, $remoteType, service(Connection::class), service(CustomerAggregateLoader::class)])
+                    ->tag(PayloadBuilderInterface::TAG);
+
+                continue;
+            }
+            // Production builders exist for contacts: the test builder decorates them (and takes over
+            // their tag) and delegates to them while it is disabled.
+            $definition->decorate($production)
+                ->args([$entity, $remoteType, service(Connection::class), service(CustomerAggregateLoader::class), service('.inner')]);
         }
     }
 };

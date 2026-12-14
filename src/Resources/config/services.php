@@ -11,6 +11,7 @@ use Mvx\ActiveCampaign\Api\RateLimit\CooldownRegistry;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionSalesChannelDefinition;
 use Mvx\ActiveCampaign\Connection\Secret\SecretKey;
+use Mvx\ActiveCampaign\Contact\Request\ContactRequestFactory;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignContactIndexer;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignOrderIndexer;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignProductIndexer;
@@ -72,6 +73,8 @@ return static function (ContainerConfigurator $configurator): void {
     // write above which changes go to the bulk lane (imports, Sync API).
     $parameters->set('mvx_active_campaign.indexer.batch_size', 200);
     $parameters->set('mvx_active_campaign.indexer.bulk_threshold', 500);
+    // Historical contact imports (bulk_import) do not start automations in ActiveCampaign.
+    $parameters->set('mvx_active_campaign.contacts.bulk_exclude_automations', true);
 
     $services = $configurator->services()
         ->defaults()
@@ -123,6 +126,10 @@ return static function (ContainerConfigurator $configurator): void {
         ->public();
 
     $services->set(ConnectionTester::class)
+        ->public();
+
+    // Shared by the contact writers and previews of later modules (field mapping).
+    $services->get(ContactRequestFactory::class)
         ->public();
 
     $services->set(ConnectionDefinition::class)
