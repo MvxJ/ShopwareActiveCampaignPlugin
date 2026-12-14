@@ -38,7 +38,7 @@ final class SyncStateStoreTest extends TestCase
 
         static::assertSame(ChangeDecision::Enqueue, $store->markPending($key, self::HASH_A, $now), 'new record');
         static::assertSame(ChangeDecision::AlreadyQueued, $store->markPending($key, self::HASH_A, $now), 'same change queued twice');
-        static::assertSame(ChangeDecision::Enqueue, $store->markPending($key, self::HASH_B, $now), 'newer change while queued');
+        static::assertSame(ChangeDecision::Coalesced, $store->markPending($key, self::HASH_B, $now), 'newer change while queued');
 
         $store->markSynced($key, '17', ['ecomCustomer' => '3'], self::HASH_B, $now);
         $record = $store->find($key);
@@ -237,5 +237,120 @@ final class SyncStateStoreTest extends TestCase
         static::assertTrue(is_numeric($value));
 
         return (int) $value;
+    }
+
+    public function testNewerChangesAreCoalescedIntoTheQueuedMessage(): void
+    {
+        $key = $this->key(SyncEntity::Customer, $this->newCustomerId(), $this->newConnection());
+        $now = new \DateTimeImmutable('2026-12-01 10:00:00');
+        $store = $this->store();
+
+        static::assertSame(ChangeDecision::Enqueue, $store->markPending($key, self::HASH_A, $now));
+        static::assertSame(ChangeDecision::Coalesced, $store->markPending($key, self::HASH_B, $now->modify('+1 minute')));
+        static::assertFalse(ChangeDecision::Coalesced->shouldDispatch());
+        $record = $store->find($key);
+        static::assertSame(self::HASH_B, $record?->pendingHash, 'latest change wins');
+        static::assertEquals($now, $record->queuedAt, 'the queued message keeps its time');
+
+        // The message was queued so long ago that it was probably lost: dispatch again.
+        static::assertSame(ChangeDecision::Enqueue, $store->markPending($key, self::HASH_A, $now->modify('+16 minutes')));
+
+        // After a full reset nothing is queued, so a change is dispatched.
+        $store->resetForConnection($key->connectionId);
+        static::assertSame(ChangeDecision::Enqueue, $store->markPending($key, self::HASH_B, $now->modify('+17 minutes')));
+    }
+
+    public function testNewChangeOfAFailedRecordStartsTheAttemptsAgain(): void
+    {
+        $key = $this->key(SyncEntity::Customer, $this->newCustomerId(), $this->newConnection());
+        $now = new \DateTimeImmutable();
+        $store = $this->store();
+
+        $store->markPending($key, self::HASH_A, $now);
+        $store->markFailed($key, 'http_503', 'down', null, $now);
+        $store->markFailed($key, 'http_503', 'down', null, $now);
+        $failed = $store->find($key);
+        static::assertNotNull($failed);
+        static::assertSame(2, $failed->attempts);
+
+        static::assertSame(ChangeDecision::Enqueue, $store->markPending($key, self::HASH_B, $now));
+        $record = $store->find($key);
+        static::assertNotNull($record);
+        static::assertSame(SyncStatus::Pending, $record->status);
+        static::assertSame(0, $record->attempts);
+    }
+
+    public function testRequeueStaleRowsAndUnchangedResolution(): void
+    {
+        $connectionId = $this->newConnection();
+        $failed = $this->key(SyncEntity::Customer, $this->newCustomerId(), $connectionId);
+        $stale = $this->key(SyncEntity::Customer, $this->newCustomerId(), $connectionId);
+        $resetConnectionId = $this->newConnection();
+        $reset = $this->key(SyncEntity::Customer, $this->newCustomerId(), $resetConnectionId);
+        $old = new \DateTimeImmutable('-2 hours');
+        $now = new \DateTimeImmutable();
+        $store = $this->store();
+
+        $store->markPending($failed, self::HASH_A, $old);
+        $store->markFailed($failed, 'http_503', 'down', null, $old);
+        $store->markFailed($failed, 'http_503', 'down', $old, $old);
+        $store->markPending($stale, self::HASH_A, $old);
+        $store->markSynced($reset, '1', [], self::HASH_A, $old);
+        $store->resetForConnection($resetConnectionId);
+
+        $staleIds = array_map(static fn (SyncStateRecord $record): string => $record->entityId, $store->findStalePending($now->modify('-1 hour'), 100));
+        static::assertContains($stale->entityId, $staleIds);
+        static::assertNotContains($reset->entityId, $staleIds, 'a reset row has no queued change');
+
+        $failedRecord = $store->find($failed);
+        static::assertNotNull($failedRecord);
+        static::assertSame([$failedRecord->id], array_map(static fn (SyncStateRecord $record): string => $record->id, $store->findFailed($connectionId, SyncEntity::Customer, true, 10)));
+        $store->markRequeued([$failedRecord->id], $now);
+        $record = $store->find($failed);
+        static::assertSame(SyncStatus::Pending, $record?->status);
+        static::assertSame(2, $record->attempts, 'the retry task keeps the attempts');
+        static::assertNull($record->nextAttemptAt);
+        static::assertSame([], $store->findFailed($connectionId, null, true, 10));
+
+        $store->markRequeued([$failedRecord->id], $now, true);
+        static::assertSame(0, $store->find($failed)?->attempts, 'manual retry starts again');
+
+        $synced = $this->key(SyncEntity::Customer, $this->newCustomerId(), $connectionId);
+        $store->markSynced($synced, '5', [], self::HASH_A, $now);
+        $store->markPending($synced, self::HASH_B, $now);
+        $store->resolveUnchanged($synced, self::HASH_B, $now);
+        static::assertSame(SyncStatus::Pending, $store->find($synced)?->status, 'a different payload is not unchanged');
+        $store->resolveUnchanged($synced, self::HASH_A, $now);
+        $record = $store->find($synced);
+        static::assertSame(SyncStatus::Synced, $record?->status);
+        static::assertNull($record->pendingHash);
+    }
+
+    public function testMarkSyncedReportsANewerQueuedChange(): void
+    {
+        $key = $this->key(SyncEntity::Customer, $this->newCustomerId(), $this->newConnection());
+        $now = new \DateTimeImmutable();
+        $store = $this->store();
+
+        $store->markPending($key, self::HASH_A, $now);
+        static::assertFalse($store->markSynced($key, '1', [], self::HASH_A, $now));
+        $store->markPending($key, self::HASH_B, $now);
+        $store->markPending($key, self::HASH_A, $now);
+        static::assertTrue($store->markSynced($key, '1', [], self::HASH_B, $now));
+    }
+
+    public function testDeletedRecordsAreDroppedFromABatch(): void
+    {
+        $connectionId = $this->newConnection();
+        $existing = $this->newCustomerId();
+        $deleted = Uuid::randomHex();
+
+        $decisions = $this->store()->markPendingMany(SyncEntity::Customer, RemoteType::Contact, $connectionId, [
+            $existing => self::HASH_A,
+            $deleted => self::HASH_A,
+        ], new \DateTimeImmutable());
+
+        static::assertSame([$existing => ChangeDecision::Enqueue], $decisions);
+        static::assertSame(1, $this->stateRows(SyncEntity::Customer, $existing));
     }
 }

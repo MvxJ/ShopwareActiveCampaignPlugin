@@ -15,6 +15,11 @@ enum ChangeDecision: string
     case Unchanged = 'unchanged';
     /** The same payload is already queued: do not dispatch again. */
     case AlreadyQueued = 'already_queued';
+    /**
+     * A different change is already queued and its message has not run yet: the pending hash is
+     * updated, the queued message reads the latest data. Do not dispatch again.
+     */
+    case Coalesced = 'coalesced';
 
     public function shouldDispatch(): bool
     {

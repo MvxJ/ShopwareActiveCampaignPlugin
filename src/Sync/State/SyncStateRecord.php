@@ -30,6 +30,7 @@ final readonly class SyncStateRecord
         public ?string $lastError,
         public ?\DateTimeImmutable $nextAttemptAt,
         public ?\DateTimeImmutable $syncedAt,
+        public ?\DateTimeImmutable $queuedAt = null,
     ) {
     }
 
@@ -56,6 +57,7 @@ final readonly class SyncStateRecord
             self::nullableString($row, 'last_error'),
             self::date($row, 'next_attempt_at'),
             self::date($row, 'synced_at'),
+            self::date($row, 'queued_at'),
         );
     }
 

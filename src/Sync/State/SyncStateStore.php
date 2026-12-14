@@ -6,9 +6,11 @@ namespace Mvx\ActiveCampaign\Sync\State;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Mvx\ActiveCampaign\Api\Logging\Redactor;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Uuid\Uuid;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Reads and writes sync state rows with plain SQL (hot path of indexers and queue handlers).
@@ -17,6 +19,9 @@ use Shopware\Core\Framework\Uuid\Uuid;
  *
  * Change detection: payload_hash is the hash of the last payload sent successfully, pending_hash
  * the hash of the latest queued change. See markPending().
+ *
+ * Coalescing: while a change is queued (queued_at younger than the coalesce window) further changes
+ * only update pending_hash; the queued message builds the payload from the latest data.
  */
 final readonly class SyncStateStore
 {
@@ -28,6 +33,8 @@ final readonly class SyncStateStore
     public function __construct(
         private Connection $connection,
         private Redactor $redactor,
+        #[Autowire(param: 'mvx_active_campaign.sync.coalesce_window_seconds')]
+        private int $coalesceWindowSeconds = 900,
     ) {
     }
 
@@ -122,7 +129,8 @@ final readonly class SyncStateStore
      * Records a computed payload hash and decides whether a sync message has to be dispatched:
      * - the hash equals the last payload sent and the row is synced: Unchanged
      * - the same hash is already queued (row pending): AlreadyQueued
-     * - otherwise the hash becomes the pending hash and the row pending: Enqueue
+     * - another change is queued and younger than the coalesce window: Coalesced (pending hash updated)
+     * - otherwise the hash becomes the pending hash and the row pending: Enqueue (attempts start at 0)
      */
     public function markPending(SyncStateKey $key, string $hash, \DateTimeImmutable $now): ChangeDecision
     {
@@ -141,24 +149,67 @@ final readonly class SyncStateStore
     public function markPendingMany(SyncEntity $entity, RemoteType $remoteType, string $connectionId, array $hashes, \DateTimeImmutable $now): array
     {
         $decisions = [];
+        $coalesceAfter = $now->modify('-' . $this->coalesceWindowSeconds . ' seconds');
         foreach (array_chunk($hashes, self::CHUNK_SIZE, true) as $chunk) {
             $existing = $this->findMany($entity, array_map('strval', array_keys($chunk)), $connectionId, $remoteType);
             $enqueue = [];
+            $coalesce = [];
             foreach ($chunk as $entityId => $hash) {
                 $entityId = (string) $entityId;
-                $decision = self::decide($existing[$entityId] ?? null, $hash);
+                $decision = self::decide($existing[$entityId] ?? null, $hash, $coalesceAfter);
                 $decisions[$entityId] = $decision;
                 if ($decision === ChangeDecision::Enqueue) {
                     $enqueue[$entityId] = $hash;
+                } elseif ($decision === ChangeDecision::Coalesced) {
+                    $coalesce[$entityId] = $hash;
                 }
             }
 
-            if ($enqueue !== []) {
-                $this->upsertPending($entity, $remoteType, $connectionId, $enqueue, $now);
+            foreach ($this->writePending($entity, $remoteType, $connectionId, $enqueue, $now, true) as $deletedId) {
+                unset($decisions[$deletedId]);
+            }
+            foreach ($this->writePending($entity, $remoteType, $connectionId, $coalesce, $now, false) as $deletedId) {
+                unset($decisions[$deletedId]);
             }
         }
 
         return $decisions;
+    }
+
+    /**
+     * Writes the pending rows of a chunk. When a record of the chunk was deleted meanwhile (foreign
+     * key violation), the rows are written one by one and the ids of deleted records are returned.
+     *
+     * @param array<string, string> $hashes
+     *
+     * @return list<string> ids of records that no longer exist
+     */
+    private function writePending(SyncEntity $entity, RemoteType $remoteType, string $connectionId, array $hashes, \DateTimeImmutable $now, bool $enqueue): array
+    {
+        if ($hashes === []) {
+            return [];
+        }
+
+        try {
+            $this->upsertPending($entity, $remoteType, $connectionId, $hashes, $now, $enqueue);
+
+            return [];
+        } catch (ForeignKeyConstraintViolationException) {
+            if (\count($hashes) === 1) {
+                return [(string) array_key_first($hashes)];
+            }
+        }
+
+        $deleted = [];
+        foreach ($hashes as $entityId => $hash) {
+            try {
+                $this->upsertPending($entity, $remoteType, $connectionId, [(string) $entityId => $hash], $now, $enqueue);
+            } catch (ForeignKeyConstraintViolationException) {
+                $deleted[] = (string) $entityId;
+            }
+        }
+
+        return $deleted;
     }
 
     /**
@@ -167,8 +218,10 @@ final readonly class SyncStateStore
      * newer change was queued in the meantime.
      *
      * @param array<string, mixed> $remoteRefsPatch
+     *
+     * @return bool true when a newer change is still pending (it needs another message)
      */
-    public function markSynced(SyncStateKey $key, ?string $remoteId, array $remoteRefsPatch, string $sentHash, \DateTimeImmutable $now): void
+    public function markSynced(SyncStateKey $key, ?string $remoteId, array $remoteRefsPatch, string $sentHash, \DateTimeImmutable $now): bool
     {
         $values = $this->insertValues($key, $now) + [
             'remote_id' => $remoteId,
@@ -192,6 +245,91 @@ final readonly class SyncStateStore
             `synced_at` = VALUES(`synced_at`),
             `updated_at` = VALUES(`created_at`)
             SQL);
+
+        return $this->find($key)?->status === SyncStatus::Pending;
+    }
+
+    /**
+     * The built payload equals the last one sent: nothing is sent, a queued change of the same data
+     * is resolved (synced, no pending hash).
+     */
+    public function resolveUnchanged(SyncStateKey $key, string $hash, \DateTimeImmutable $now): void
+    {
+        $this->connection->executeStatement(
+            'UPDATE `' . self::TABLE . '`
+             SET `status` = :synced, `pending_hash` = NULL, `attempts` = 0, `last_error_code` = NULL, `last_error` = NULL,
+                 `next_attempt_at` = NULL, `updated_at` = :now
+             WHERE `entity_name` = :entity AND `entity_id` = :entityId AND `connection_id` = :connectionId
+               AND `remote_type` = :remoteType AND `payload_hash` = :hash AND `status` <> :synced',
+            [
+                'synced' => SyncStatus::Synced->value,
+                'now' => self::date($now),
+                'entity' => $key->entity->value,
+                'entityId' => Uuid::fromHexToBytes($key->entityId),
+                'connectionId' => Uuid::fromHexToBytes($key->connectionId),
+                'remoteType' => $key->remoteType->value,
+                'hash' => $hash,
+            ],
+        );
+    }
+
+    /**
+     * Puts rows back into the queue (retry task, lost messages, manual retry): pending, no retry
+     * time, queued now. Attempts are kept unless $resetAttempts (manual retry of given-up rows).
+     *
+     * @param list<string> $ids sync state row ids (hex)
+     */
+    public function markRequeued(array $ids, \DateTimeImmutable $now, bool $resetAttempts = false): void
+    {
+        foreach (array_chunk($ids, self::CHUNK_SIZE) as $chunk) {
+            $this->connection->executeStatement(
+                'UPDATE `' . self::TABLE . '`
+                 SET `status` = :pending, `next_attempt_at` = NULL, `queued_at` = :now, `updated_at` = :now'
+                    . ($resetAttempts ? ', `attempts` = 0' : '') . '
+                 WHERE `id` IN (:ids)',
+                ['pending' => SyncStatus::Pending->value, 'now' => self::date($now), 'ids' => Uuid::fromHexToBytesList($chunk)],
+                ['ids' => ArrayParameterType::BINARY],
+            );
+        }
+    }
+
+    /**
+     * Pending rows with a queued change older than $before: their message was probably lost.
+     *
+     * @return list<SyncStateRecord>
+     */
+    public function findStalePending(\DateTimeImmutable $before, int $limit): array
+    {
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT * FROM `' . self::TABLE . '`
+             WHERE `status` = :status AND `pending_hash` IS NOT NULL AND `queued_at` < :before
+             ORDER BY `queued_at` LIMIT ' . max(1, $limit),
+            ['status' => SyncStatus::Pending->value, 'before' => self::date($before)],
+        );
+
+        return array_map(SyncStateRecord::fromRow(...), $rows);
+    }
+
+    /**
+     * Failed rows of a connection that are still retried; with $includeGivenUp also the given-up ones.
+     *
+     * @return list<SyncStateRecord>
+     */
+    public function findFailed(string $connectionId, ?SyncEntity $entity, bool $includeGivenUp, int $limit): array
+    {
+        $sql = 'SELECT * FROM `' . self::TABLE . '` WHERE `connection_id` = :connectionId AND `status` = :status';
+        $parameters = ['connectionId' => Uuid::fromHexToBytes($connectionId), 'status' => SyncStatus::Failed->value];
+        if (!$includeGivenUp) {
+            $sql .= ' AND `next_attempt_at` IS NOT NULL';
+        }
+        if ($entity !== null) {
+            $sql .= ' AND `entity_name` = :entity';
+            $parameters['entity'] = $entity->value;
+        }
+
+        $rows = $this->connection->fetchAllAssociative($sql . ' ORDER BY `updated_at` LIMIT ' . max(1, $limit), $parameters);
+
+        return array_map(SyncStateRecord::fromRow(...), $rows);
     }
 
     /**
@@ -311,7 +449,7 @@ final readonly class SyncStateStore
         );
     }
 
-    private static function decide(?SyncStateRecord $record, string $hash): ChangeDecision
+    private static function decide(?SyncStateRecord $record, string $hash, \DateTimeImmutable $coalesceAfter): ChangeDecision
     {
         if ($record === null) {
             return ChangeDecision::Enqueue;
@@ -325,13 +463,18 @@ final readonly class SyncStateStore
             return ChangeDecision::AlreadyQueued;
         }
 
+        if ($record->status === SyncStatus::Pending && $record->pendingHash !== null
+            && $record->queuedAt !== null && $record->queuedAt > $coalesceAfter) {
+            return ChangeDecision::Coalesced;
+        }
+
         return ChangeDecision::Enqueue;
     }
 
     /**
      * @param array<string, string> $hashes
      */
-    private function upsertPending(SyncEntity $entity, RemoteType $remoteType, string $connectionId, array $hashes, \DateTimeImmutable $now): void
+    private function upsertPending(SyncEntity $entity, RemoteType $remoteType, string $connectionId, array $hashes, \DateTimeImmutable $now, bool $enqueue): void
     {
         $columns = null;
         $placeholders = [];
@@ -357,8 +500,10 @@ final readonly class SyncStateStore
                 self::TABLE,
                 implode(', ', array_map(static fn (string $column): string => '`' . $column . '`', $columns)),
                 implode(', ', $placeholders),
-                '`pending_hash` = VALUES(`pending_hash`), `status` = VALUES(`status`), `queued_at` = VALUES(`queued_at`),
-                 `next_attempt_at` = NULL, `updated_at` = VALUES(`created_at`)',
+                $enqueue
+                    ? '`pending_hash` = VALUES(`pending_hash`), `status` = VALUES(`status`), `queued_at` = VALUES(`queued_at`),
+                       `attempts` = 0, `next_attempt_at` = NULL, `updated_at` = VALUES(`created_at`)'
+                    : '`pending_hash` = VALUES(`pending_hash`), `updated_at` = VALUES(`created_at`)',
             ),
             $parameters,
         );
