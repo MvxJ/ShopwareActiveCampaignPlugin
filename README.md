@@ -635,6 +635,97 @@ personalization tag in `contact[fields]`, the tag of tag events, `bounce[type]`)
 `date_time` (read as UTC without an offset), the encoding of the signature (hex and base64 are
 accepted) and the shape of the signature header in the webhook request.
 
+## CMS forms
+
+Module `cmsForms` (off by default; switch it on in the plugin configuration and on the connection).
+The Shopping Experiences get a block category **ActiveCampaign** with these blocks and elements:
+
+| Block / element                         | What it does                                                        |
+|-----------------------------------------|---------------------------------------------------------------------|
+| ActiveCampaign form (`mvx-ac-form`)     | Native form: fields, list, tags, automation, consent, texts          |
+| ActiveCampaign newsletter sign-up (`mvx-ac-newsletter`) | Native preset: e-mail, optional first name, a list   |
+| ActiveCampaign form (embed) (`mvx-ac-form-embed`) | A form designed in ActiveCampaign, loaded after cookie consent |
+| Text, image and ActiveCampaign form     | Three columns (one on small screens) with a newsletter element      |
+
+A marketer drags a block onto a layout, picks a list and saves; the layout is then assigned to a
+category as usual. Every element stores its connection: it renders only in sales channels of that
+connection (a layout may be shared by channels of different accounts) and when the module is on.
+
+**Native or embed?** The native elements are rendered by Shopware: no ActiveCampaign script, no
+cookie needed, they work in headless shops and use the shop's double opt-in. The embed element shows
+a form designed in ActiveCampaign (its lists, tags, double opt-in and styling apply); it loads
+ActiveCampaign's script only after the visitor allows the cookie *ActiveCampaign forms*
+(`mvx-active-campaign-forms`, in the cookie group *ActiveCampaign*), shows a placeholder with a
+button to the cookie settings before, and does not work headless. Enter the form host
+(`<account>.activehosted.com`, see the form's embed code; suggested from the API URL). A revoke takes
+effect on the next page load.
+
+**Native forms**
+
+- Fields: e-mail (always first and required), first name, last name, phone and the ActiveCampaign
+  custom fields (cached in the field mapping; the input type and options come from the field type:
+  text, text area, date, dropdown, radio, checkboxes). Label, placeholder, required and width per field.
+  Importing fields from an ActiveCampaign form is not offered (the API does not document the fields
+  of a form).
+- List, tags (created on demand) and automation are read from the element on the server; a request
+  can not change them. The values, the list, the tags and the automation are copied into the
+  submission, so later edits of the element do not change a given consent.
+- A list always needs the consent checkbox (default text with a link to the privacy page, or your
+  own text). The consent text is stored with the submission.
+- Validation per field (required, e-mail, length, options, date) with the errors at the fields;
+  Shopware's captchas (honeypot, basic captcha, Google reCAPTCHA) apply to the storefront route; a
+  hidden honeypot field `hp`; at most 5 submits per 10 minutes per client IP and element and 3 per
+  hour per e-mail address (`429` with `Retry-After`).
+- Double opt-in follows the connection's mode: with *Shopware* and a list or consent, the submit is
+  stored as `pending_confirmation` and the flow *ActiveCampaign form double opt-in* sends the mail
+  template *ActiveCampaign form: double opt-in* (variables `url`, `formTitle`, `email`; both editable
+  in Flow Builder and the mail templates). Nothing reaches ActiveCampaign before the click; the link
+  is valid for 7 days, a second click shows the same success. With mode *none* (or no list and no
+  consent) the submit is queued at once.
+- The queue sends the contact (only filled values, so existing ActiveCampaign data is never blanked),
+  the list subscription, the tags and the automation; every step is repeatable and a retry continues
+  after the last finished step. Form tags are not managed by the tag rules and never removed.
+- Prefill and visibility: logged-in customers get e-mail and name prefilled and the visibility
+  (*everyone*, *visitors who are not logged in*, *visitors who are not subscribed*) is applied from a
+  private, uncached request, so cached pages hold no customer data. "Not subscribed" uses the shop's
+  knowledge (confirmed form sign-ups to the element's list, else the newsletter status).
+- Retention: submissions are the consent proof. After *Keep form values (days)* (default 30) the
+  e-mail address and the values of sent, failed and expired submissions are blanked; the time, the
+  e-mail hash, the IP hash (HMAC, never the IP), the consent text, the element and the connection
+  stay until the customer or newsletter recipient with that address is deleted in the shop.
+
+**Headless (Store API)**
+
+```bash
+curl -X POST https://shop.example.com/store-api/mvx-active-campaign/form/<slot id> \
+  -H 'sw-access-key: <sales channel access key>' -H 'Content-Type: application/json' \
+  -d '{"fields": {"email": "ann@example.com", "firstName": "Ann"}, "consent": true, "hp": ""}'
+# 200 {"status": "pending_confirmation" | "accepted", "message": "..."}
+# 400 errors with source.pointer /fields/<target> or /consent, 404 unknown element, 429 rate limit
+
+curl -X POST https://shop.example.com/store-api/mvx-active-campaign/form/confirm \
+  -H 'sw-access-key: <sales channel access key>' -H 'Content-Type: application/json' \
+  -d '{"id": "<submission id>", "token": "<token>"}'
+# 200 {"status": "confirmed"}, 404 for a wrong or expired link
+```
+
+The field definitions are part of the element's `data` in `/store-api/cms/<id>` (and category
+pages). Optional body values: `entity` and `entityId` (category, landing page or product whose slot
+config overrides the layout), `storefrontUrl` (one of the channel's domains, used for the
+confirmation link). Headless shops set *Form confirmation URL* in the plugin configuration (e.g.
+`https://pwa.example.com/form-confirm?id={id}&token={token}`) and call the confirm route from there.
+The Store API is not protected by Shopware's captcha; the honeypot and the rate limits apply.
+
+**Shopware contact form**: the connection's *Forms* card has a switch (off by default) that sends
+contact form requests (core form and CMS contact element) to ActiveCampaign: e-mail, name and phone
+as a contact with a tag (default `shopware-contact-form`), without a list (a contact request is no
+marketing consent). Subject and message are not sent.
+
+Not verified on a live account (`@todo sandbox`): the answer of `POST /contactAutomations` for a
+contact already in the automation (taken as done on 422), the form host and embed code of
+floating and modal forms, and whether `GET /forms` reports the form type (the element lets you
+choose it).
+
 ## ActiveCampaign API client
 
 `Mvx\ActiveCampaign\Api` is the only code that talks to ActiveCampaign. A client is created per

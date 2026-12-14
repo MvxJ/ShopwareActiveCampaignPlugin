@@ -25,7 +25,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Subscriber`  | Event subscribers that dispatch sync messages                                |
 | `Flow`        | Flow Builder actions                                                         |
 | `Rule`        | Rule Builder conditions                                                      |
-| `Cms`         | CMS elements (forms)                                                         |
+| `Cms`         | CMS element data resolvers and structs (forms)                               |
+| `Form`        | CMS form use cases: slot config, validation, submissions, double opt-in, queue, contact form (module cmsForms) |
 | `Admin`       | Administration API controllers                                               |
 | `Storefront`  | Storefront controllers, page extensions and tracking                        |
 | `StoreApi`    | Store API routes                                                             |
@@ -35,8 +36,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.14.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Contact`, `Ecom`, `Indexer`, `Lifecycle`,
-`Mapping`, `Migration`, `Storefront`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
+Present in 0.15.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Ecom`, `Form`, `Indexer`,
+`Lifecycle`, `Mapping`, `Migration`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
 
 ### Dependency direction
 
@@ -47,6 +48,8 @@ Contact (builders, writers, reactions) ──► Sync, Mapping, Connection, Api,
 Ecom (builders, writers, carts, reactions) ──► Sync, Connection, Api, Contact\Consent
 Tracking (consent, reaction, handler, setup) ──► Sync, Connection, Api, Subscriber\BusinessEvent
 Webhook (endpoint, inbox, handlers, setup) ──► Sync, Connection, Mapping, Api, Indexer\RecordChangeProcessor
+Form (config, submissions, queue) ──► Sync, Connection, Mapping\Field\Remote, Contact\Tag\Remote, Ecom\Url, Api
+Cms (resolvers) ──► Form, Connection, Mapping\Field\Remote
 Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config
 ```
 
@@ -628,6 +631,65 @@ Connection\Removal\WebhookCleanup · Lifecycle\Uninstall\WebhookUninstallCleaner
   customer tags, deal mapping, Flow triggers, removal on plugin deactivation, the `api` source and a
   periodic reconciliation of list statuses.
 
+## Forms
+
+```
+Admin sw-cms elements/blocks (category "mvx-active-campaign") ─► cms_slot.config (connection, fields, list, tags, automation, texts)
+Cms\Resolver\{NativeForm,NewsletterForm,EmbedForm}CmsElementResolver ─ ConnectionModuleGate (cmsForms, same connection)
+   ─ Form\Definition\FormConfigParser + RemoteFieldStore ─► Cms\Struct\{NativeForm,EmbedForm}Struct (slot.data, no visitor data)
+storefront JS (form.plugin: state, prefill, visibility, submit; embed.plugin: consent gate) ─► Storefront\Form\FormController
+   submit (_captcha) ─► StoreApi\Route\FormSubmitRoute ◄─ headless clients
+      SlotFormConfigLoader (slot + entity slotConfig, live version, context language) · Honeypot · FormRateLimiter
+      · DataValidator(FormValidationFactory) · FormSubmitter ─► Submission\SubmissionStore (activecampaign_form_submission)
+         DOI: FormDoubleOptInEvent ─► flow "send mail" (migration) ─► confirm link ─► Confirm\FormConfirmer
+         no DOI / confirmed ─► Queue\SubmitFormMessage (live lane) ─► SubmitFormHandler ─ OperationRetrier ─► Api
+ContactForm\ContactFormSubscriber (ContactFormEvent, connection switch) ─► SubmissionStore ─► SubmitFormMessage
+sync_retry ─► Queue\SubmissionRequeuer · sync_prune ─► Submission\SubmissionPruner · Submission\SubmissionErasure (EntityDeleteEvent)
+```
+
+- **Native first, embed optional**: native elements are rendered by Shopware and submitted through
+  the Store API route; the embed element only places ActiveCampaign's script after consent (entry
+  `mvx-active-campaign-forms` in the cookie group of tracking: `TrackingCookieAvailability::forms()`;
+  the group is listed when tracking or CMS forms run, each entry only when its module runs).
+- **Server-side config only**: the submit route loads the slot (live version, context language),
+  applies the slot config override of the given category, landing page or product (direct override
+  only; the 6.7 inheritance of parent overrides is not resolved) and never takes list, tags or
+  automation from the request. A slot of another type, another connection than the channel's or a
+  disabled module answers 404.
+- **Abuse**: honeypot `hp` (fake success, nothing stored); Shopware's rate limiter with the plugin's
+  limits `mvx_active_campaign_form` (5 per 10 minutes per IP hash and slot) and
+  `mvx_active_campaign_form_email` (3 per hour), configured in `packages/mvx_active_campaign_rate_limiter.php`
+  (merged into `shopware.api.rate_limiter` on 6.6.10 and 6.7.17). 429 carries `seconds`; 6.7 adds the
+  `Retry-After` header for Store API answers, the storefront route sets it on both versions. The
+  storefront route has `_captcha: true` (Shopware answers a failed captcha with its alert list).
+- **Submissions** (`activecampaign_form_submission`, FK cascade on the connection, plain SQL): status
+  `pending_confirmation|queued|sent|failed|expired`, payload `{fields, listId, tags, automationId,
+  done, contactId}`, `confirm_hash` (SHA-256 of the 32-byte token that only the mail contains),
+  `email_hash`, `ip_hash` (HMAC with the kernel secret), `consent_text`, `next_attempt_at` (retry
+  backoff, so the requeuer only picks lost messages). Prune: pending older than 7 days expire;
+  finished rows are blanked after `formRetentionDays` (email, payload, confirm hash, error); the
+  proof stays until a customer or newsletter recipient with the address is deleted.
+- **Double opt-in**: connection mode `shopware` with a list or a required consent. The flow event
+  `mvx_active_campaign.form.double_opt_in` (MailAware, ScalarValuesAware: `url`, `formTitle`,
+  `email`) is registered in the business event collector; migration 1798156800 adds the mail template
+  type, its default template (en-GB, de-DE, plain SQL that runs on 6.6 and 6.7) and the flow
+  (idempotent, flow indexer registered); `Lifecycle\Uninstall\FormMailCleaner` removes them. The
+  confirmation URL is the plugin setting `formConfirmUrl` (headless) or the storefront route on the
+  requested or best matching domain.
+- **Queue steps** (`SubmitFormHandler`): `contact/sync` (non-empty values only; checkbox fields as
+  `||a||b||`), `contactLists` status 1, tags through `TagResolver` (not in `remoteRefs.tags`, so the
+  record sync never removes them), `contactAutomations` (`Api\Resource\ContactAutomation`, 422 =
+  already in). Finished steps are saved in the payload; `OperationRetrier` got optional give-up and
+  retry callbacks for the row status. The record sync only unsubscribes lists stored in its own
+  `remoteRefs.lists`, so a form list is never unsubscribed by a later customer sync.
+- **Contact form**: connection columns `contact_form_sync` (default off) and `contact_form_tag`
+  (migration 1798070400); gated by the `contacts` module; no list, no subject or message.
+- **Administration**: `Admin\Controller\FormController` (`/api/_action/mvx-active-campaign/forms/{id}/options`:
+  lists, automations and forms cached five minutes, cached custom fields, embed host suggestion;
+  `/submissions`: counts). CMS viewers get `activecampaign_connection:read`. The block category label
+  is the snippet `apps.sw-cms.detail.label.blockCategory.mvx-active-campaign`, which the CMS sidebar
+  of 6.6.10 and 6.7.17 reads for categories of registered blocks (checked in both admin sources).
+
 ## Dates
 
 All dates the plugin writes with plain SQL are UTC, like DAL dates: `SyncStateStore` converts every
@@ -680,6 +742,7 @@ Current remote cleaner: `WebhookUninstallCleaner` (webhooks of every connection)
 connections are not removed on uninstall (use `mvx-active-campaign:cleanup-remote --only=all`).
 
 Current local cleaners: `ScheduledTaskCleaner` (`scheduled_task` rows in the plugin namespace),
+`FormMailCleaner` (flows on the form double opt-in event, its mail templates and type),
 `SystemConfigCleaner` (every key `MvxActiveCampaign.%`, also keys written by code),
 `MessengerQueueCleaner` (rows of the plugin transports and the plugin's messages in the `failed`
 transport in `messenger_messages`; other transport types cannot be purged) and `DropTablesCleaner`
