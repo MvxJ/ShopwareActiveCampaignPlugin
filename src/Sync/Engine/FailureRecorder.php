@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Sync\Engine;
 
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
+use Mvx\ActiveCampaign\Connection\Write\ConnectionStatusRecorder;
 use Mvx\ActiveCampaign\Sync\State\SyncStateKey;
 use Mvx\ActiveCampaign\Sync\State\SyncStateRecord;
 use Mvx\ActiveCampaign\Sync\State\SyncStateStore;
@@ -20,6 +21,7 @@ final readonly class FailureRecorder
     public function __construct(
         private SyncStateStore $store,
         private SyncRetryPolicy $policy,
+        private ConnectionStatusRecorder $connectionStatus,
         #[Autowire(service: 'monolog.logger.activecampaign')]
         private LoggerInterface $logger,
     ) {
@@ -30,6 +32,10 @@ final readonly class FailureRecorder
      */
     public function failed(SyncStateKey $key, ?SyncStateRecord $state, Failure $failure, \DateTimeImmutable $now): void
     {
+        if ($failure->code === 'authentication') {
+            $this->connectionStatus->markInvalidCredentials($key->connectionId, $failure->message);
+        }
+
         $attemptsBefore = $state === null ? 0 : $state->attempts;
         $nextAttemptAt = $failure->outcome === FailureOutcome::GiveUp ? null : $this->policy->nextAttemptAt($attemptsBefore, $now);
 

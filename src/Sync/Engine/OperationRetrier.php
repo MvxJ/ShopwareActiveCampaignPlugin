@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Sync\Engine;
 
+use Mvx\ActiveCampaign\Connection\Write\ConnectionStatusRecorder;
 use Doctrine\DBAL\Exception as DbalException;
 use Mvx\ActiveCampaign\Sync\Queue\AbstractOperationMessage;
 use Mvx\ActiveCampaign\Sync\Queue\SyncDispatcher;
@@ -23,6 +24,7 @@ final readonly class OperationRetrier
         private SyncDispatcher $dispatcher,
         #[Autowire(service: 'monolog.logger.activecampaign')]
         private LoggerInterface $logger,
+        private ?ConnectionStatusRecorder $connectionStatus = null,
     ) {
     }
 
@@ -43,6 +45,9 @@ final readonly class OperationRetrier
             throw $error;
         } catch (\Throwable $error) {
             $failure = $this->classifier->classify($error);
+            if ($failure->code === 'authentication') {
+                $this->connectionStatus?->markInvalidCredentials($message->connectionId, $failure->message);
+            }
             $context = [
                 'message' => $message::class,
                 'connectionId' => $message->connectionId,

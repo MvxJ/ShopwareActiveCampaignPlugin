@@ -32,6 +32,7 @@ use Mvx\ActiveCampaign\Flow\Action\TrackEventAction;
 use Mvx\ActiveCampaign\Flow\Action\UnsubscribeListAction;
 use Mvx\ActiveCampaign\Flow\Action\UpdateFieldAction;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignContactIndexer;
+use Mvx\ActiveCampaign\Log\Entity\LogDefinition;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignOrderIndexer;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignProductIndexer;
 use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingDefinition;
@@ -139,6 +140,7 @@ return static function (ContainerConfigurator $configurator): void {
             '../../Sync/State/Entity/',
             '../../Mapping/*/Entity/',
             '../../Webhook/Entity/',
+            '../../Log/Entity/',
             '../../Connection/Secret/SecretKey.php',
             '../../Storefront/',
             '../../Rule/Condition/',
@@ -202,7 +204,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(ConnectionSalesChannelDefinition::class)
         ->tag('shopware.entity.definition', ['entity' => ConnectionSalesChannelDefinition::ENTITY_NAME]);
 
-    foreach ([SyncStateDefinition::class, FieldMappingDefinition::class, ListMappingDefinition::class, TagRuleDefinition::class, RemoteContactDefinition::class] as $definition) {
+    foreach ([SyncStateDefinition::class, FieldMappingDefinition::class, ListMappingDefinition::class, TagRuleDefinition::class, RemoteContactDefinition::class, LogDefinition::class] as $definition) {
         $services->set($definition)
             ->tag('shopware.entity.definition', ['entity' => $definition::ENTITY_NAME]);
     }

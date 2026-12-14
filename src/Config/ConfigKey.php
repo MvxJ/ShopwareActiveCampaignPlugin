@@ -18,6 +18,8 @@ final class ConfigKey
 
     public const FORM_RETENTION_DAYS = self::PREFIX . 'formRetentionDays';
 
+    public const LOG_RETENTION_DAYS = self::PREFIX . 'logRetentionDays';
+
     private function __construct()
     {
     }

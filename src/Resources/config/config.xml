@@ -189,5 +189,16 @@
             <helpText lang="pl-PL">Loguje także dane wysyłane do ActiveCampaign. Mogą zawierać dane osobowe; włączaj tylko tymczasowo.</helpText>
             <defaultValue>false</defaultValue>
         </input-field>
+        <input-field type="int">
+            <name>logRetentionDays</name>
+            <label>Keep event log entries (days)</label>
+            <label lang="de-DE">Ereignisprotokoll aufbewahren (Tage)</label>
+            <label lang="pl-PL">Przechowywanie wpisów dziennika zdarzeń (dni)</label>
+            <helpText>Warnings, errors and audited actions shown under Marketing > ActiveCampaign > Log are deleted after this many days.</helpText>
+            <helpText lang="de-DE">Warnungen, Fehler und protokollierte Aktionen unter Marketing > ActiveCampaign > Protokoll werden nach so vielen Tagen gelöscht.</helpText>
+            <helpText lang="pl-PL">Ostrzeżenia, błędy i zapisane akcje widoczne w Marketing > ActiveCampaign > Dziennik są usuwane po tylu dniach.</helpText>
+            <min>1</min>
+            <defaultValue>30</defaultValue>
+        </input-field>
     </card>
 </config>
