@@ -31,7 +31,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.3.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Lifecycle`, `Migration`.
+Present in 0.4.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Lifecycle`, `Mapping`, `Migration`,
+`Sync`.
 
 ### Dependency direction
 
@@ -41,7 +42,8 @@ Subscriber, Indexer, Flow, Rule, Cms ──► Sync ──► Connection ──�
 Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config
 ```
 
-- `Api` depends on nothing else in the plugin; `Mapping` depends only on Shopware entities.
+- `Api` depends on nothing else in the plugin; `Mapping` depends only on Shopware entities and the
+  connection entity (mappings belong to a connection).
 - Nothing depends on `Admin`, `Storefront` or `StoreApi`; they are entry points only.
 - Every layer may read `Config`.
 
@@ -102,6 +104,29 @@ hosts other than `api-us1`.
   webhooks: URLs registered for a connection contain `/mvx-active-campaign/webhook/<connection id>`,
   so a webhook cleanup can find exactly the connection's webhooks.
 
+## Sync data model
+
+- `Sync\State`: `activecampaign_sync_state` and its DAL definition (read model, write protected:
+  only system scope writes), the extensions `activeCampaignSyncStates` on customer,
+  newsletter_recipient, order and product, `PayloadHasher` and `SyncStateStore` (plain SQL, batched,
+  used by indexers and handlers). Unique key: entity name, entity id, connection, remote type.
+- The generic `entity_name` / `entity_id` pair is mirrored in one typed foreign key column per
+  entity (`customer_id`, `newsletter_recipient_id`, `order_id` + `order_version_id`, `product_id` +
+  `product_version_id`) with `ON DELETE CASCADE`; `SyncStateStore` and `SyncStateWriteValidator` keep
+  both consistent. No core table is altered.
+- Versioned entities: rows reference the live version only. The order and product extensions have
+  no `CascadeDelete` flag, so the `VersionManager` does not clone sync state into draft versions;
+  the composite foreign key removes the rows when the live record is deleted. Indexers must ignore
+  writes in a non-live version.
+- `Mapping\Field`, `Mapping\MailingList`, `Mapping\Tag`: mapping entities per connection and their
+  providers (`FieldMappingProvider`, `ListMappingResolver` with the pure `ListMappingMatcher`,
+  `TagRuleProvider`). Providers read with plain SQL, keep the result per connection until the
+  container is reset (`kernel.reset`, i.e. per request / message) or a mapping is written.
+- Mappings reference sales channels, languages, customer groups and rules as plain foreign keys
+  (database cascade) without associations, so these core definitions are not extended.
+- `sales_channel` has the association `activeCampaignConnections` (reverse of
+  `activecampaign_connection.salesChannels`).
+
 ## Module flags
 
 Every feature module (`Config\Module`) has a global boolean flag in the plugin configuration
@@ -112,8 +137,9 @@ the module switch of the sales channel's connection and the features of the acco
 ## Service configuration
 
 `src/Resources/config/services.php` autowires and autoconfigures every class under `src/` except
-`Resources`, `Migration`, `Lifecycle`, `Api`, `Connection/Entity` and the plugin class (entity
-definitions and the API services are registered explicitly). Commands register via `#[AsCommand]`,
+`Resources`, `Migration`, `Lifecycle`, `Api`, the `Entity` directories and the plugin class (entity
+definitions and the API services are registered explicitly). Entity extensions are tagged by
+Shopware's autoconfiguration. Commands register via `#[AsCommand]`,
 message handlers via `#[AsMessageHandler]`. Shopware tags (entity definitions, entity indexers,
 scheduled tasks) are added explicitly by the code that introduces them. Routes are imported from
 controller attributes in `src/Resources/config/routes.php`. No XML service or route files are used.

@@ -89,6 +89,43 @@ restored into another environment), stored keys can no longer be read: the conne
 status "API key unreadable", stops syncing, and the API key has to be entered again. Keep the
 variable identical across all servers and when restoring backups.
 
+## Sync state and mappings
+
+The plugin remembers which ActiveCampaign object belongs to which Shopware record and what was sent
+last, so unchanged records are never sent again.
+
+- **Sync state** (`activecampaign_sync_state`): one row per Shopware record (customer, newsletter
+  recipient, order, product), connection and kind of remote object (`contact`, `ecom_customer`,
+  `ecom_order`, `product`, `account`, `deal`); the database enforces this uniqueness. The row holds the
+  remote id, auxiliary remote ids (`remoteRefs`, e.g. list memberships), the status, the number of
+  attempts and the last (masked) error. Rows are removed by foreign keys together with the record or
+  the connection. Orders and products always reference their live version; drafts created while an
+  order is edited in the administration never get sync state.
+- **Status**: `pending` (change queued) → `synced`, or `failed` (retried while `nextAttemptAt` is
+  set, given up when it is empty). `skipped` means deliberately not sent (no consent, module off). A
+  changed payload makes the row `pending` again.
+- **Change detection**: payload builders compute `PayloadHasher::hash()` (sha256 of canonical JSON:
+  object keys sorted, list order kept, money as integer cents). `SyncStateStore::markPending()`
+  returns `Unchanged` when the hash equals the last payload sent, `AlreadyQueued` when the same hash
+  is already queued, and `Enqueue` otherwise; only then a message is dispatched. Handlers call
+  `markSynced()` with the hash they sent, or `markFailed()`. `resetForConnection()` forces a full
+  resend (e.g. after a mapping change).
+- **Before deleting**: the foreign keys remove sync state together with the record, so code that
+  needs the remote ids (to delete remote objects) must read them with `findForEntities()` before the
+  delete, i.e. in an `EntityDeleteEvent` listener.
+- **Admin API**: customers, newsletter recipients, orders and products have the association
+  `activeCampaignSyncStates`, e.g. `POST /api/search/customer` with
+  `{"associations": {"activeCampaignSyncStates": {}}}`. Sync state is read only in the Admin API.
+- **Mappings** (per connection, removed with it):
+  - `activecampaign_field_mapping`: Shopware source (`field`, `custom_field`, `aggregate`, `context`,
+    `constant` with a source path) → ActiveCampaign target (`contact`, `account`, `deal`,
+    `ecom_customer`, `ecom_order` and a field key such as `firstName` or `field:<id>`), an ordered list
+    of transformations and a direction (`out`, `in`, `both`). One target field has one source.
+  - `activecampaign_list_mapping`: audience (`newsletter`, `customer`, `any`), sales channel, language
+    and customer group (empty = any) → list. Mappings are additive: a contact goes on every list whose
+    mapping matches; when none matches, the connection's default list is used.
+  - `activecampaign_tag_rule`: Rule Builder rule → tag, action `add` or `remove`.
+
 ## ActiveCampaign API client
 
 `Mvx\ActiveCampaign\Api` is the only code that talks to ActiveCampaign. A client is created per
