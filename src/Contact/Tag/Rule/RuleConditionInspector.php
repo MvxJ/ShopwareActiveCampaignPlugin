@@ -10,7 +10,8 @@ use Shopware\Core\Framework\Uuid\Uuid;
 
 /**
  * Reads the condition types of rules (plain SQL) and tells which of them cannot be evaluated for a
- * customer outside of a cart (cart, line item, promotion, order, shipping and payment conditions)
+ * customer outside of a cart (cart, line item, promotion, order, shipping and payment conditions,
+ * and the plugin's own ActiveCampaign conditions)
  * and which depend on the current time (re-checked daily).
  */
 final readonly class RuleConditionInspector
@@ -26,7 +27,8 @@ final readonly class RuleConditionInspector
         'dayOfWeek',
     ];
 
-    private const INCOMPATIBLE_PREFIXES = ['cart', 'promotion', 'lineItem', 'order', 'shipping', 'payment', 'allLineItems', 'goods'];
+    /** mvxAc: ActiveCampaign conditions are not allowed in tag rules (loops, see AcConditionUsageValidator) */
+    private const INCOMPATIBLE_PREFIXES = ['cart', 'promotion', 'lineItem', 'order', 'shipping', 'payment', 'allLineItems', 'goods', 'mvxAc'];
 
     public function __construct(
         private Connection $connection,

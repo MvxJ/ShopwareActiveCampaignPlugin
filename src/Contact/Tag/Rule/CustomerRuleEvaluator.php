@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Contact\Tag\Rule;
 
+use Mvx\ActiveCampaign\Rule\Condition\ActiveCampaignContactRule;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Checkout\CheckoutRuleScope;
 use Shopware\Core\Checkout\Customer\CustomerCollection;
@@ -12,6 +13,7 @@ use Shopware\Core\Content\Rule\RuleCollection;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
+use Shopware\Core\Framework\Rule\Container\Container;
 use Shopware\Core\Framework\Rule\Rule;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -24,7 +26,7 @@ use Symfony\Contracts\Service\ResetInterface;
  * addresses as active addresses, and Rule::match() on a CheckoutRuleScope in memory.
  *
  * Conditions that need a cart, line items or an order are not matched in this scope (false); the
- * administration warns about them. Unknown results (null): invalid rule, missing rule payload, no
+ * administration warns about them. Rules with ActiveCampaign conditions are not usable (unknown). Unknown results (null): invalid rule, missing rule payload, no
  * context for the channel or an exception of a condition. Callers must keep the current state of
  * tags with an unknown result.
  */
@@ -114,7 +116,7 @@ final class CustomerRuleEvaluator implements EventSubscriberInterface, ResetInte
             $rules = $this->ruleRepository->search(new Criteria($missing), $context)->getEntities();
             foreach ($rules as $rule) {
                 $payload = $rule->getPayload();
-                $this->payloads[$rule->getId()] = !$rule->isInvalid() && $payload instanceof Rule ? $payload : null;
+                $this->payloads[$rule->getId()] = !$rule->isInvalid() && $payload instanceof Rule && !self::hasActiveCampaignCondition($payload) ? $payload : null;
             }
         }
 
@@ -168,6 +170,26 @@ final class CustomerRuleEvaluator implements EventSubscriberInterface, ResetInte
         ]);
 
         return new CheckoutRuleScope($context);
+    }
+
+    /**
+     * ActiveCampaign conditions are not allowed in tag rules (they would flap), so such a rule is
+     * not usable here: its tags are kept.
+     */
+    public static function hasActiveCampaignCondition(Rule $rule): bool
+    {
+        if ($rule instanceof ActiveCampaignContactRule) {
+            return true;
+        }
+        if ($rule instanceof Container) {
+            foreach ($rule->getRules() as $child) {
+                if (self::hasActiveCampaignCondition($child)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private function match(string $ruleId, Rule $rule, CheckoutRuleScope $scope): ?bool
