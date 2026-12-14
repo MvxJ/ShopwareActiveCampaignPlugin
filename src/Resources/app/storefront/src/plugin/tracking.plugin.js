@@ -5,6 +5,7 @@ import {
     createConsentState,
     hasConsentCookie,
 } from '../helper/consent-state';
+import { acCookieNames, expiredCookieStrings } from '../helper/ac-cookies';
 import { normalizeEventName, parseOptions } from '../helper/options';
 
 const COOKIE_CONFIGURATION_UPDATE = 'CookieConfiguration_Update';
@@ -17,8 +18,8 @@ const IDENTIFY_TIMEOUT_MS = 1500;
  * Site and event tracking. Nothing happens before the visitor's consent: no tracking queue, no
  * script tag and no request. On consent (page load with the cookie, Shopware's cookie manager or a
  * CMP through the bridge event, no reload needed) the page beacon is sent and, with site tracking
- * on, the ActiveCampaign script is loaded once. A revoke stops every further call; a loaded script
- * can not be unloaded.
+ * on, the ActiveCampaign script is loaded once. A revoke stops every further call, switches the
+ * loaded script to "track nothing" (setTrackByDefault false) and removes its cookies.
  */
 export default class MvxActiveCampaignTrackingPlugin extends window.PluginBaseClass {
     static options = {};
@@ -50,9 +51,22 @@ export default class MvxActiveCampaignTrackingPlugin extends window.PluginBaseCl
         if (fromBridge) {
             document.cookie = consentCookieString(granted, window.location.protocol === 'https:');
         }
-        if (this.consent.update(granted) === 'start') {
+        const action = this.consent.update(granted);
+        if (action === 'start') {
             this.start();
+        } else if (action === 'revoke') {
+            this.revoke();
         }
+    }
+
+    revoke() {
+        const queue = window[QUEUE];
+        if (queue && queue.mvxLoaded) {
+            queue('setTrackByDefault', false);
+        }
+        expiredCookieStrings(acCookieNames(this.config.accountId), window.location.hostname).forEach((cookie) => {
+            document.cookie = cookie;
+        });
     }
 
     start() {

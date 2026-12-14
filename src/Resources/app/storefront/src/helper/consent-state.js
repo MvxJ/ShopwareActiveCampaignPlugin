@@ -58,6 +58,21 @@ export function consentFromBridgeEvent(detail) {
 }
 
 /**
+ * Forms consent from the CMP bridge event ({granted?: bool, forms?: bool}); a CMP can grant the
+ * embedded forms entry of the cookie group with the same event.
+ *
+ * @param {unknown} detail
+ * @returns {boolean|null} null when the event says nothing about forms
+ */
+export function formsFromBridgeEvent(detail) {
+    if (!detail || typeof detail !== 'object' || typeof detail.forms !== 'boolean') {
+        return null;
+    }
+
+    return detail.forms;
+}
+
+/**
  * Small state machine: "start" fires once on the first grant (the tracking script can not be
  * unloaded), "revoke" stops every further call.
  *

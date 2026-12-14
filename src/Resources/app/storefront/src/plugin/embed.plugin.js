@@ -1,8 +1,10 @@
-import { createScriptLoader, embedConsentFromCookieUpdate, hasEmbedConsent } from '../helper/embed-consent';
+import { formsFromBridgeEvent } from '../helper/consent-state';
+import { createScriptLoader, embedConsentCookieString, embedConsentFromCookieUpdate, hasEmbedConsent } from '../helper/embed-consent';
 import { isVisible } from '../helper/form-state';
 import { loadFormState } from '../helper/form-state-loader';
 
 const COOKIE_CONFIGURATION_UPDATE = 'CookieConfiguration_Update';
+const BRIDGE_EVENT = 'mvx-active-campaign:consent';
 const loader = createScriptLoader(document);
 
 /**
@@ -26,6 +28,17 @@ export default class MvxActiveCampaignEmbedPlugin extends window.PluginBaseClass
 
         document.$emitter.subscribe(COOKIE_CONFIGURATION_UPDATE, (event) => {
             if (embedConsentFromCookieUpdate(event.detail) === true) {
+                this.load();
+            }
+        });
+        // other consent tools: {forms: bool} in the bridge event sets the same cookie
+        window.addEventListener(BRIDGE_EVENT, (event) => {
+            const forms = formsFromBridgeEvent(event.detail);
+            if (forms === null) {
+                return;
+            }
+            document.cookie = embedConsentCookieString(forms, window.location.protocol === 'https:');
+            if (forms) {
                 this.load();
             }
         });

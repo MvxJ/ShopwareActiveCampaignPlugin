@@ -15,6 +15,17 @@ export function hasEmbedConsent(cookieString) {
 }
 
 /**
+ * Cookie string that stores (granted) or removes (revoked) the forms consent (30 days).
+ *
+ * @param {boolean} granted
+ * @param {boolean} secure
+ * @returns {string}
+ */
+export function embedConsentCookieString(granted, secure) {
+    return `${EMBED_COOKIE}=${granted ? '1' : ''}; path=/; max-age=${granted ? 30 * 86400 : 0}; SameSite=Lax${secure ? '; Secure' : ''}`;
+}
+
+/**
  * Consent from the detail of Shopware's "CookieConfiguration_Update" event ({cookie: bool}).
  *
  * @param {unknown} detail
