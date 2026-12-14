@@ -24,7 +24,11 @@ final readonly class SecretCipher
 
     public function encrypt(#[\SensitiveParameter] string $plaintext, string $additionalData): string
     {
+        // random_compat (a dependency of older Shopware versions) declares random_bytes() without a return type
         $nonce = random_bytes(self::NONCE_BYTES);
+        if (!\is_string($nonce)) {
+            throw new \RuntimeException('No random nonce available.');
+        }
         $ciphertext = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt($plaintext, $additionalData, $nonce, $this->key->bytes());
 
         return self::VERSION . ':' . $this->key->id() . ':' . base64_encode($nonce . $ciphertext);
