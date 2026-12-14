@@ -17,6 +17,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Api`         | HTTP client for the ActiveCampaign API v3, request/response objects, errors |
 | `Sync`        | Synchronisation use cases and message handlers (queue)                       |
 | `Contact`     | Contact payloads, writers, bulk import and delete reaction (module contacts) |
+| `Ecom`        | DeepData customers, orders and abandoned carts (modules deepData, abandonedCart) |
 | `Mapping`     | Mapping of Shopware entities to ActiveCampaign payloads                     |
 | `Indexer`     | Entity indexers that detect changes and dispatch sync messages              |
 | `Subscriber`  | Event subscribers that dispatch sync messages                                |
@@ -32,8 +33,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.10.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Contact`, `Indexer`, `Lifecycle`,
-`Mapping`, `Migration`, `Subscriber`, `Sync`.
+Present in 0.11.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Contact`, `Ecom`, `Indexer`, `Lifecycle`,
+`Mapping`, `Migration`, `Storefront`, `Subscriber`, `Sync`.
 
 ### Dependency direction
 
@@ -41,6 +42,7 @@ Present in 0.10.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Contact`,
 Subscriber, Indexer, Flow, Rule, Cms ──► Sync ──► Connection ──► Api
                                           └────► Mapping
 Contact (builders, writers, reactions) ──► Sync, Mapping, Connection, Api, Indexer\RecordChangeProcessor
+Ecom (builders, writers, carts, reactions) ──► Sync, Connection, Api, Contact\Consent
 Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config
 ```
 
@@ -403,6 +405,61 @@ Admin\Controller\TagController (tags list/create, rule-check, recheck)
   CascadeDelete) for the rule awareness (`activeCampaignTagRules` with `notEquals` of cart, item,
   promotion and flow conditions) and the rule's assignments tab; the tag rule has a `rule`
   association.
+
+## E-commerce
+
+```
+Ecom\Customer\EcomCustomerBuilder (customer, ecom_customer) ─ EcomCustomerWriter (PUT known id │ find by external id │ create │ 422: adopt by e-mail)
+Ecom\Order\EcomOrderBuilder (order, ecom_order) ─ OrderAmounts, OrderStateMapper (pure), Product\ProductLineEnricher, Url\StorefrontUrlResolver
+Ecom\Order\EcomOrderWriter ─ Customer\EcomCustomerResolver (customer lock) ─ Cart\CartStore (converted cart) ─► Api ecomOrders
+Ecom\Delete\EcomDeleteReaction (SyncedRecordsDeletedEvent) ─► DeleteEcomRecordMessage ─► DeleteEcomRecordHandler
+CartSavedEvent / CartVerifyPersistEvent / CartConvertedEvent ─► Cart\CartCaptureSubscriber ─► activecampaign_cart (one statement)
+Cart\CartScanTask (5 min) ─► CartScanner ─► SyncCartMessage ─► SyncCartHandler ─► Api ecomOrders (externalcheckoutid)
+Storefront\Cart\CartRecoveryController ─ Cart\CartRecoverySigner ─► CartService (no login)
+```
+
+- **Payloads** read everything by record ids and the connection id; options come from
+  `Settings\EcomSettingsProvider` (plain SQL by connection id). The order payload is
+  `{order: {ecomOrder attributes without customerid}, customerId, delete}`; no clock is read, so the
+  hash changes only with the data: the update date is the newest `state_machine_history` entry of
+  the order, its transactions and deliveries; `source` and the import window are relative to the
+  fixed `deep_data_since` of the connection. Queries per batch: orders, lines, payments, deliveries,
+  refunds, history and domains one each, plus three per sales channel and language (enricher).
+- **Contract with the product catalog (12)**: the external id of an e-commerce order product is the
+  product id of the variant (`order_line_item.product_id`, for carts the line's referenced id). The
+  catalog must use the same id as `storePrimaryId`; `ProductLineEnricher` (category, image, URL) is
+  shared with it.
+- **Amounts**: value × 100, rounded, in the order's currency (no conversion), for every currency
+  (`@todo sandbox` zero-decimal currencies).
+- **E-commerce customer on demand**: `EcomCustomerResolver::ensure()` builds the customer through
+  `PayloadFactory`, takes the customer's `RecordLock` (blocking: `acquireBlocking()`), writes it when
+  its hash differs and records it with `markSynced()` and that hash, so the customer's own message
+  finds it unchanged. A customer that cannot be built throws `Sync\Engine\PermanentSyncException`
+  (given up with its code).
+- **States**: `OrderStateMapper` decides (latest transaction wins); mode `delete` deletes the order
+  and records `remoteRefs.deleted`, so a delete reaction does not delete it twice.
+- **Carts** (`activecampaign_cart`, FK cascade on connection, sales channel and customer): one active
+  row (open, queued, abandoned) per context token, enforced by a unique key on the generated column
+  `active_token`. Capture is an `INSERT ... ON DUPLICATE KEY UPDATE`; a changed snapshot opens a sent
+  cart again. `CartConvertedEvent` (inside `OrderConverter`, before the order is written) sets
+  `order_id` and makes the row history, so the next cart of the token is a new row with a new
+  `externalcheckoutid`. The scan expires carts past their maximum age, reopens queued carts whose
+  message was lost and conversions whose order was never written (1 hour to 1 day), removes history
+  after 30 days, then queues due carts (keyset pages of 500, `SyncCartMessage` of 50 ids). The
+  handler skips carts that are no longer queued, checks the consent option, resolves the customer,
+  POSTs or PUTs and keeps the remote id even when the cart changed meanwhile; temporary errors reopen
+  the cart for the next scan (5 attempts), 429 requeues the rest. The order writer converts a sent
+  cart with a PUT on its id under the cart's lock.
+- **Spike (6.6.10 and 6.7.17)**: `CartSavedEvent` and `CartVerifyPersistEvent` are dispatched by the
+  database and the Redis cart persister in both versions (checked with Redis cart storage in both
+  shops: the cart tests pass, the carts are in Redis); `CartConvertedEvent` carries the converted
+  order data with its `id`. Administration carts (`AdminSalesChannelApiSource`) are ignored.
+- **Recovery link**: HMAC-SHA256 (key derived from `kernel.secret`) over `cart|id|connection|created_at`,
+  base64url, compared with `hash_equals`; valid while the row exists and for `abandoned_cart_link_days`.
+  The controller (storefront route scope, registered explicitly with the container like Shopware's
+  own controllers) redirects to the cart's domain, switches the currency with `ContextSwitchRoute`,
+  adds the missing products with `LineItemFactoryRegistry` and `CartService` and never touches the
+  customer of the context.
 
 ## Dates
 

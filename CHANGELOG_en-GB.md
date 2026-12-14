@@ -1,3 +1,8 @@
+# 0.11.0
+
+* E-commerce (DeepData): customers and orders are sent to ActiveCampaign's e-commerce API per connection, with amounts in the order's currency (tax, shipping, discounts with their promotions), products with SKU, category, image, URL, price and quantity, shipping method, order number and order link; payments, shipments, cancellations and refunds update the order (cancelled and refunded orders keep their products with amounts 0, or are deleted), historical orders are imported from the administration within a configurable window without starting automations, and deleted orders and customers are deleted in ActiveCampaign
+* Abandoned carts: carts of customers with an e-mail address are captured without calling ActiveCampaign, sent as abandoned carts after a configurable delay (by default only with marketing consent), converted into the order when it is placed (a later cart gets its own checkout id), and come with a signed recovery link that restores the products in the cart's language and currency without logging anybody in
+
 # 0.10.0
 
 * Tags and tagging rules: Rule Builder rules add or remove ActiveCampaign tags per connection, evaluated per customer without a cart (cart conditions are flagged), with a configurable prefix (default `shopware:`, may be empty), event tags for registration, first order and newsletter subscription, default tags, unknown rule results that keep the tags, manual tags in ActiveCampaign that are never removed, tag creation without duplicates, a tags page with the ActiveCampaign tags, the tag rules in the rule's assignments, a re-check prompt after changes and a daily re-check of time-based rules

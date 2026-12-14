@@ -415,6 +415,57 @@ the rule result changes the hash and a contact without changes costs no request.
 - Not verified on a live account (`@todo sandbox`): whether `POST /tags` accepts a duplicate name,
   `POST contactTags` for an existing pair, and whether `bulk_import` creates unknown tags by name.
 
+## E-commerce (DeepData)
+
+Module `deepData` (customers and orders) and `abandonedCart` (carts); both need an ActiveCampaign plan
+with e-commerce. The connection page shows a warning when the plan has no DeepData or when the
+DeepData connection is missing (assign a sales channel with a domain and save). Options are in the
+*E-commerce (DeepData)* card of the connection.
+
+- **Customers**: every Shopware customer (also the guest customer of a guest checkout) becomes an
+  e-commerce customer of the connection's DeepData connection; external id = customer id,
+  `acceptsMarketing` = newsletter consent of the address in the customer's sales channel. Two guest
+  records with one address share one e-commerce customer.
+- **Orders** (external id = order id): amounts in the order's currency times 100 (`totalPrice` gross
+  incl. shipping, `taxAmount`, `shippingAmount`, `discountAmount` and `orderDiscounts` of the
+  promotions), `orderNumber`, `orderUrl` (the guest-safe order link of the storefront domain of the
+  order's language and currency), `shippingMethod` and the top-level product lines (external id =
+  product id of the variant, name, SKU, unit price, quantity, category, image and product URL).
+  The update date is the last state change of the order, its payments and deliveries.
+- **States**: ActiveCampaign has no order status. Paid, shipped and completed orders keep their
+  amounts; a cancelled order or a refunded, cancelled or failed payment sends amounts 0 with the
+  products kept (option *Cancelled and refunded orders* = keep, default) or deletes the order
+  (delete); a partially refunded payment subtracts the completed refunds.
+- **Historical import**: *Import historical orders* (or `dal:refresh:index --only=activecampaign.order`)
+  sends all orders of the connected sales channels on the bulk lane. Orders placed before the start
+  of the live sync (`deepDataSince`, set when the DeepData connection is created) are sent with
+  `source` 0, so they start no automations and are not shown on the dashboard; orders older than the
+  import window (default 24 months before that date, 0 = all) are skipped.
+- **Abandoned carts**: the cart of a customer with an e-mail address (logged in, or a guest after
+  the checkout registration) is stored on every change (database or Redis cart storage), without
+  calling ActiveCampaign. The scheduled task `mvx_active_campaign.abandoned_cart_scan` (every 5
+  minutes) sends carts that did not change for the delay (default 60 minutes, 15 to 1440) and are
+  younger than the maximum age (default 7 days) as e-commerce orders with `externalcheckoutid` and a
+  past `abandonedDate` (source 1), which starts the "Abandons cart" automation trigger. By default
+  only carts of customers with marketing consent are sent; *All customers with an e-mail address*
+  is the merchant's legal responsibility. A later change sends the cart again; an emptied cart is
+  deleted in ActiveCampaign.
+- **Conversion**: the order placed from a sent cart converts that cart (same ActiveCampaign object,
+  state recovered). A new cart of the same visitor gets a new checkout id, so it never overwrites an
+  earlier order.
+- **Recovery link** (the cart's `orderUrl`, used by the cart blocks of ActiveCampaign e-mails):
+  `/mvx-active-campaign/cart/recover/{cartId}/{signature}` on the cart's storefront domain, signed with
+  a key derived from `APP_SECRET` and valid for 30 days (option). It adds the products to the
+  visitor's current cart in the cart's language and currency and opens the cart page; it never logs
+  anybody in. An invalid or expired link is a 404.
+- **Deletes**: deleted orders and customers are deleted in ActiveCampaign (an e-commerce customer
+  shared by another Shopware customer is kept).
+- Not in this release: browse abandonment, bundle and container children, restoring addresses.
+- Not verified on a live account (`@todo sandbox`): the "Abandons cart" automation, the recovered
+  state after the conversion, `orderUrl` as the link of the cart blocks, the 422 of a taken
+  e-commerce customer address, the unit of zero-decimal currencies (JPY), whether deleting an
+  e-commerce customer deletes its orders and carts.
+
 ## ActiveCampaign API client
 
 `Mvx\ActiveCampaign\Api` is the only code that talks to ActiveCampaign. A client is created per
