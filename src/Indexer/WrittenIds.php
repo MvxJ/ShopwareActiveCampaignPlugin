@@ -8,6 +8,7 @@ use Shopware\Core\Defaults;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityWriteResult;
 use Shopware\Core\Framework\DataAbstractionLayer\Event\EntityDeletedEvent;
 use Shopware\Core\Framework\DataAbstractionLayer\Event\EntityWrittenContainerEvent;
+use Shopware\Core\Framework\DataAbstractionLayer\Event\EntityWrittenEvent;
 
 /**
  * Reads the ids of written records from a write event, live version only:
@@ -54,8 +55,9 @@ final class WrittenIds
         }
 
         $ids = [];
-        foreach ($event->getEvents() ?? [] as $written) {
-            if ($written->getEntityName() !== $entityName) {
+        foreach ($event->getEvents() ?? [] as $nested) {
+            $written = self::written($nested);
+            if ($written === null || $written->getEntityName() !== $entityName) {
                 continue;
             }
 
@@ -101,6 +103,14 @@ final class WrittenIds
         $value = self::keyValue($primaryKey, $field) ?? $result->getPayload()[$field] ?? null;
 
         return \is_string($value) && $value !== '' ? strtolower($value) : null;
+    }
+
+    /**
+     * Written events of the container (typed differently in Shopware 6.6 and 6.7).
+     */
+    private static function written(object $event): ?EntityWrittenEvent
+    {
+        return $event instanceof EntityWrittenEvent ? $event : null;
     }
 
     /**

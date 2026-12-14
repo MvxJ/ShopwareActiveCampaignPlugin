@@ -46,7 +46,6 @@ final readonly class CustomerAggregateLoader
             'cancelled' => OrderStates::STATE_CANCELLED,
             'language' => Uuid::fromHexToBytes(Defaults::LANGUAGE_SYSTEM),
         ];
-        $types = ['customers' => ArrayParameterType::BINARY, 'channels' => ArrayParameterType::BINARY];
         $orders = <<<'SQL'
             FROM `order_customer` oc
             INNER JOIN `order` o ON o.`id` = oc.`order_id` AND o.`version_id` = oc.`order_version_id`
@@ -62,10 +61,10 @@ final readonly class CustomerAggregateLoader
              ' . $orders . '
              GROUP BY oc.`customer_id`',
             $parameters,
-            $types,
+            ['customers' => ArrayParameterType::BINARY, 'channels' => ArrayParameterType::BINARY],
         );
 
-        $categories = $this->favouriteCategories($orders, $parameters, $types);
+        $categories = $this->favouriteCategories($orders, $parameters);
 
         foreach ($totals as $row) {
             if (!\is_string($row['customer'])) {
@@ -89,12 +88,11 @@ final readonly class CustomerAggregateLoader
     }
 
     /**
-     * @param array<string, mixed>                     $parameters
-     * @param array<string, ArrayParameterType> $types
+     * @param array<string, mixed> $parameters
      *
      * @return array<string, array{id: string, name: string|null}>
      */
-    private function favouriteCategories(string $orders, array $parameters, array $types): array
+    private function favouriteCategories(string $orders, array $parameters): array
     {
         $rows = $this->connection->fetchAllAssociative(
             'SELECT LOWER(HEX(oc.`customer_id`)) AS `customer`, LOWER(HEX(pc.`category_id`)) AS `category`,
@@ -109,7 +107,7 @@ final readonly class CustomerAggregateLoader
              GROUP BY oc.`customer_id`, pc.`category_id`
              ORDER BY `quantity` DESC, `last` DESC, `category`',
             $parameters,
-            $types,
+            ['customers' => ArrayParameterType::BINARY, 'channels' => ArrayParameterType::BINARY],
         );
 
         $favourites = [];
