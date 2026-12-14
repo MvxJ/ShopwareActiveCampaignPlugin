@@ -16,3 +16,5 @@
 /src/Resources/app/storefront/dist/
 /src/Resources/app/administration/node_modules/
 /src/Resources/app/storefront/node_modules/
+# Stray manifest that shopware-cli extension build writes for the core Storefront bundle
+/src/Storefront/Resources/public/
