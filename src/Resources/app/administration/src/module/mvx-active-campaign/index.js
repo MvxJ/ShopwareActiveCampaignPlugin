@@ -2,6 +2,7 @@ import './page/mvx-active-campaign-overview';
 import './page/mvx-active-campaign-connection-list';
 import './page/mvx-active-campaign-connection-detail';
 import './component/mvx-active-campaign-connection-delete-modal';
+import './component/mvx-active-campaign-contact-report';
 
 Shopware.Module.register('mvx-active-campaign', {
     type: 'plugin',

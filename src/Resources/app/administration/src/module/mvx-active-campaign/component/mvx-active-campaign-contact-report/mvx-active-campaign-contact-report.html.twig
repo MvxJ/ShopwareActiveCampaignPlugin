@@ -1,0 +1,106 @@
+{% block mvx_active_campaign_contact_report %}
+<sw-card
+    class="mvx-active-campaign-contact-report"
+    :title="$tc('mvx-active-campaign.contactReport.title')"
+    :is-loading="isLoading"
+    position-identifier="mvx-active-campaign-contact-report"
+>
+    <p class="mvx-active-campaign-contact-report__help">
+        {{ $tc('mvx-active-campaign.contactReport.help') }}
+    </p>
+
+    <div class="mvx-active-campaign-contact-report__counts">
+        <div
+            v-for="item in counts"
+            :key="item.status"
+            class="mvx-active-campaign-contact-report__count"
+            :class="`is--${item.status}`"
+        >
+            <strong>{{ item.count }}</strong>
+            <span>{{ statusLabel(item.status) }}</span>
+        </div>
+    </div>
+
+    <table
+        v-if="failed.length > 0"
+        class="mvx-active-campaign-contact-report__failed"
+    >
+        <thead>
+            <tr>
+                <th>{{ $tc('mvx-active-campaign.contactReport.columnRecord') }}</th>
+                <th>{{ $tc('mvx-active-campaign.contactReport.columnError') }}</th>
+                <th>{{ $tc('mvx-active-campaign.contactReport.columnAttempts') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr
+                v-for="row in failed"
+                :key="row.entity + row.entityId"
+            >
+                <td>
+                    <router-link
+                        v-if="recordRoute(row)"
+                        :to="recordRoute(row)"
+                    >
+                        {{ row.email || row.entityId }}
+                    </router-link>
+                    <span v-else>{{ row.email || row.entityId }}</span>
+                </td>
+                <td>
+                    <code>{{ row.errorCode }}</code>
+                    <span class="mvx-active-campaign-contact-report__error">{{ row.error }}</span>
+                </td>
+                <td>
+                    {{ row.attempts }}
+                    <span v-if="row.givenUp">({{ $tc('mvx-active-campaign.contactReport.givenUp') }})</span>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <p
+        v-else-if="report"
+        class="mvx-active-campaign-contact-report__empty"
+    >
+        {{ $tc('mvx-active-campaign.contactReport.noFailures') }}
+    </p>
+
+    <div class="mvx-active-campaign-contact-report__actions">
+        <sw-button
+            v-if="pageCount > 1"
+            size="small"
+            :disabled="page <= 1"
+            @click="changePage(-1)"
+        >
+            &lsaquo;
+        </sw-button>
+        <span v-if="pageCount > 1">{{ page }} / {{ pageCount }}</span>
+        <sw-button
+            v-if="pageCount > 1"
+            size="small"
+            :disabled="page >= pageCount"
+            @click="changePage(1)"
+        >
+            &rsaquo;
+        </sw-button>
+
+        <sw-button
+            size="small"
+            :disabled="isLoading"
+            @click="load"
+        >
+            {{ $tc('mvx-active-campaign.contactReport.refresh') }}
+        </sw-button>
+
+        <sw-button
+            v-if="canRetry"
+            size="small"
+            variant="primary"
+            :is-loading="isRetrying"
+            @click="onRetry"
+        >
+            {{ $tc('mvx-active-campaign.contactReport.retry') }}
+        </sw-button>
+    </div>
+</sw-card>
+{% endblock %}

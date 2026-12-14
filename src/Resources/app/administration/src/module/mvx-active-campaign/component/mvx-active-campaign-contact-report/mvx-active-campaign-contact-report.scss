@@ -1,0 +1,54 @@
+.mvx-active-campaign-contact-report__help {
+    margin-bottom: 16px;
+    color: #52667a;
+    font-size: 14px;
+}
+
+.mvx-active-campaign-contact-report__counts {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 16px;
+}
+
+.mvx-active-campaign-contact-report__count {
+    display: flex;
+    flex-direction: column;
+
+    strong {
+        font-size: 20px;
+    }
+
+    &.is--failed strong {
+        color: #de294c;
+    }
+}
+
+.mvx-active-campaign-contact-report__failed {
+    width: 100%;
+    margin-bottom: 16px;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    th,
+    td {
+        padding: 6px 8px;
+        border-bottom: 1px solid #d1d9e0;
+        text-align: left;
+        vertical-align: top;
+    }
+}
+
+.mvx-active-campaign-contact-report__error {
+    display: block;
+    color: #52667a;
+}
+
+.mvx-active-campaign-contact-report__empty {
+    margin-bottom: 16px;
+}
+
+.mvx-active-campaign-contact-report__actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}

@@ -28,13 +28,16 @@ function emptyForm() {
         moduleToggles: {},
         eventToggles: {},
         logoUrl: '',
+        syncGuests: false,
+        contactNote: true,
+        contactDeleteMode: 'delete',
     };
 }
 
 Shopware.Component.register('mvx-active-campaign-connection-detail', {
     template,
 
-    inject: ['repositoryFactory', 'acl', 'mvxActiveCampaignConnectionService', 'mvxActiveCampaignStatusService'],
+    inject: ['repositoryFactory', 'acl', 'mvxActiveCampaignConnectionService', 'mvxActiveCampaignStatusService', 'systemConfigApiService'],
 
     mixins: [Shopware.Mixin.getByName('notification')],
 
@@ -59,6 +62,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
             isTestSuccessful: false,
             isSaveSuccessful: false,
             showDeleteModal: false,
+            shopDoubleOptIn: false,
         };
     },
 
@@ -132,10 +136,22 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
         },
 
         doubleOptInOptions() {
-            return ['shopware', 'activecampaign', 'none'].map((value) => ({
+            // 'activecampaign' is reserved: double opt-in sent by ActiveCampaign is not available yet
+            return ['shopware', 'none'].map((value) => ({
                 value,
                 label: this.$tc(`mvx-active-campaign.connection.detail.doubleOptIn.${value}`),
             }));
+        },
+
+        contactDeleteOptions() {
+            return ['delete', 'keep'].map((value) => ({
+                value,
+                label: this.$tc(`mvx-active-campaign.connection.detail.contactDelete.${value}`),
+            }));
+        },
+
+        showDoubleOptInWarning() {
+            return this.form.doubleOptInMode === 'none' && this.shopDoubleOptIn;
         },
 
         statusLabel() {
@@ -158,7 +174,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
             this.isLoading = true;
             this.testResult = null;
 
-            return Promise.all([this.loadConnection(), this.loadTakenSalesChannels(), this.loadGlobalModules()])
+            return Promise.all([this.loadConnection(), this.loadTakenSalesChannels(), this.loadGlobalModules(), this.loadShopDoubleOptIn()])
                 .finally(() => {
                     this.isLoading = false;
                 });
@@ -187,10 +203,13 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                     salesChannelIds: (connection.salesChannels || []).map((salesChannel) => salesChannel.id),
                     defaultListId: connection.defaultListId || '',
                     defaultTags: Array.isArray(connection.defaultTags) ? connection.defaultTags : Object.values(connection.defaultTags || {}),
-                    doubleOptInMode: connection.doubleOptInMode || 'shopware',
+                    doubleOptInMode: connection.doubleOptInMode === 'none' ? 'none' : 'shopware',
                     moduleToggles: { ...(connection.moduleToggles || {}) },
                     eventToggles: { ...(connection.eventToggles || {}) },
                     logoUrl: connection.logoUrl || '',
+                    syncGuests: !!connection.syncGuests,
+                    contactNote: connection.contactNote !== false,
+                    contactDeleteMode: connection.contactDeleteMode || 'delete',
                 };
             });
         },
@@ -217,6 +236,17 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                 .catch(() => {
                     this.globalModules = {};
                     this.businessEvents = [];
+                });
+        },
+
+        loadShopDoubleOptIn() {
+            return this.systemConfigApiService
+                .getValues('core.newsletter')
+                .then((values) => {
+                    this.shopDoubleOptIn = !!values['core.newsletter.doubleOptIn'] || !!values['core.newsletter.doubleOptInRegistered'];
+                })
+                .catch(() => {
+                    this.shopDoubleOptIn = false;
                 });
         },
 

@@ -180,14 +180,6 @@
                     @update:value="form.defaultTags = $event"
                 />
 
-                <sw-single-select
-                    :value="form.doubleOptInMode"
-                    :options="doubleOptInOptions"
-                    :label="$tc('mvx-active-campaign.connection.detail.doubleOptInMode')"
-                    :disabled="!canEdit"
-                    @update:value="form.doubleOptInMode = $event"
-                />
-
                 <sw-text-field
                     v-model:value="form.logoUrl"
                     name="mvx-connection-logo-url"
@@ -197,6 +189,66 @@
                     :disabled="!canEdit"
                 />
             </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_connection_detail_contacts %}
+            <sw-card
+                class="mvx-active-campaign-connection-detail__contacts"
+                :title="$tc('mvx-active-campaign.connection.detail.contactsCard')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-connection-detail-contacts"
+            >
+                <sw-single-select
+                    :value="form.doubleOptInMode"
+                    :options="doubleOptInOptions"
+                    :label="$tc('mvx-active-campaign.connection.detail.doubleOptInMode')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.doubleOptInHelp')"
+                    :disabled="!canEdit"
+                    @update:value="form.doubleOptInMode = $event"
+                />
+
+                <sw-alert
+                    v-if="showDoubleOptInWarning"
+                    class="mvx-active-campaign-connection-detail__doi-warning"
+                    variant="warning"
+                >
+                    {{ $tc('mvx-active-campaign.connection.detail.doubleOptInWarning') }}
+                </sw-alert>
+
+                <sw-switch-field
+                    v-model:value="form.syncGuests"
+                    :label="$tc('mvx-active-campaign.connection.detail.syncGuests')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.syncGuestsHelp')"
+                    :disabled="!canEdit"
+                />
+
+                <sw-switch-field
+                    v-model:value="form.contactNote"
+                    :label="$tc('mvx-active-campaign.connection.detail.contactNote')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.contactNoteHelp')"
+                    :disabled="!canEdit"
+                />
+
+                <sw-single-select
+                    :value="form.contactDeleteMode"
+                    :options="contactDeleteOptions"
+                    :label="$tc('mvx-active-campaign.connection.detail.contactDeleteMode')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.contactDeleteModeHelp')"
+                    :disabled="!canEdit"
+                    @update:value="form.contactDeleteMode = $event"
+                />
+
+                <p class="mvx-active-campaign-connection-detail__module-hint">
+                    {{ $tc('mvx-active-campaign.connection.detail.listConsentHelp') }}
+                </p>
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_connection_detail_contact_report %}
+            <mvx-active-campaign-contact-report
+                v-if="!isCreate"
+                :connection-id="connectionId"
+            />
             {% endblock %}
 
             {% block mvx_active_campaign_connection_detail_modules %}

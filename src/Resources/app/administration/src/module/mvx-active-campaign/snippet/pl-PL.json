@@ -96,7 +96,6 @@
                 "doubleOptInMode": "Double opt-in",
                 "doubleOptIn": {
                     "shopware": "Shopware wysyła e-mail potwierdzający",
-                    "activecampaign": "ActiveCampaign wysyła e-mail potwierdzający",
                     "none": "Bez double opt-in"
                 },
                 "logoUrl": "URL logo sklepu",
@@ -110,7 +109,21 @@
                     "customer": "Klient",
                     "newsletter": "Newsletter",
                     "order": "Zamówienie"
-                }
+                },
+                "contactsCard": "Kontakty i newsletter",
+                "doubleOptInHelp": "Shopware przechowuje dowód zgody: odbiorcy newslettera trafiają na listy dopiero po potwierdzeniu zapisu (lub przy zapisie bezpośrednim). Double opt-in wysyłany przez ActiveCampaign jest planowany.",
+                "doubleOptInWarning": "Double opt-in jest nadal włączony w ustawieniach newslettera Shopware, więc Shopware nadal wysyła e-maile potwierdzające.",
+                "syncGuests": "Synchronizuj klientów-gości",
+                "syncGuestsHelp": "Goście stają się kontaktami bez zapisu na listy. Ich ewentualny zapis do newslettera jest synchronizowany osobno.",
+                "contactNote": "Dodaj notatkę z linkiem do klienta",
+                "contactNoteHelp": "Tworzy jedną notatkę na kontakcie każdego klienta z linkiem do klienta w panelu Shopware.",
+                "contactDeleteMode": "Po usunięciu klienta lub odbiorcy",
+                "contactDeleteModeHelp": "Kontakt jest usuwany tylko wtedy, gdy nie należy do niego żaden inny rekord Shopware (np. zapis do newslettera).",
+                "contactDelete": {
+                    "delete": "Usuń kontakt w ActiveCampaign",
+                    "keep": "Zachowaj kontakt"
+                },
+                "listConsentHelp": "Mapowania list domyślnie wymagają zgody na newsletter. Mapowanie listy klientów bez tego wymogu dodaje każde konto klienta; odpowiedzialność prawną za ten wybór ponosi sprzedawca."
             },
             "delete": {
                 "title": "Usuń połączenie",
@@ -156,6 +169,25 @@
             "order_state_changed": "Zmiana statusu zamówienia",
             "order_payment_state_changed": "Zmiana statusu płatności (np. opłacone, zwrot)",
             "order_delivery_state_changed": "Zmiana statusu dostawy (np. wysłane, zwrot)"
+        },
+        "contactReport": {
+            "title": "Import kontaktów",
+            "help": "Stan synchronizacji kontaktów tego połączenia, łącznie z importem historycznym uruchomionym pełną synchronizacją.",
+            "status": {
+                "synced": "Zsynchronizowane",
+                "pending": "Oczekujące",
+                "failed": "Błędne",
+                "skipped": "Pominięte"
+            },
+            "columnRecord": "Rekord",
+            "columnError": "Błąd",
+            "columnAttempts": "Próby",
+            "givenUp": "porzucone",
+            "noFailures": "Brak błędnych kontaktów.",
+            "refresh": "Odśwież",
+            "retry": "Ponów błędne kontakty",
+            "retried": "Ponownie zakolejkowano {count} rekordów.",
+            "retryFailed": "Nie udało się ponownie zakolejkować błędnych kontaktów."
         }
     },
     "sw-privileges": {

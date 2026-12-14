@@ -96,7 +96,6 @@
                 "doubleOptInMode": "Double opt-in",
                 "doubleOptIn": {
                     "shopware": "Shopware sends the confirmation e-mail",
-                    "activecampaign": "ActiveCampaign sends the confirmation e-mail",
                     "none": "No double opt-in"
                 },
                 "logoUrl": "Shop logo URL",
@@ -110,7 +109,21 @@
                     "customer": "Customer",
                     "newsletter": "Newsletter",
                     "order": "Order"
-                }
+                },
+                "contactsCard": "Contacts and newsletter",
+                "doubleOptInHelp": "Shopware keeps the proof of consent: newsletter recipients are added to lists only after they confirmed the subscription (or were subscribed directly). Double opt-in sent by ActiveCampaign is planned.",
+                "doubleOptInWarning": "Double opt-in is still switched on in the Shopware newsletter settings, so Shopware keeps sending confirmation e-mails.",
+                "syncGuests": "Synchronise guest customers",
+                "syncGuestsHelp": "Guests become contacts without any list subscription. Their newsletter subscription (if any) is synchronised separately.",
+                "contactNote": "Add a note with the customer link",
+                "contactNoteHelp": "Creates one note on each customer contact with a link to the customer in the Shopware administration.",
+                "contactDeleteMode": "When a customer or recipient is deleted",
+                "contactDeleteModeHelp": "The contact is only deleted when no other Shopware record (for example a newsletter subscription) still belongs to it.",
+                "contactDelete": {
+                    "delete": "Delete the contact in ActiveCampaign",
+                    "keep": "Keep the contact"
+                },
+                "listConsentHelp": "List mappings require newsletter consent by default. A customer list mapping without this requirement adds every customer account; the merchant is legally responsible for that choice."
             },
             "delete": {
                 "title": "Delete connection",
@@ -156,6 +169,25 @@
             "order_state_changed": "Order status changed",
             "order_payment_state_changed": "Payment status changed (e.g. paid, refunded)",
             "order_delivery_state_changed": "Delivery status changed (e.g. shipped, returned)"
+        },
+        "contactReport": {
+            "title": "Contact import",
+            "help": "Synchronisation state of the contacts of this connection, including historical imports started with a full synchronisation.",
+            "status": {
+                "synced": "Synchronised",
+                "pending": "Pending",
+                "failed": "Failed",
+                "skipped": "Skipped"
+            },
+            "columnRecord": "Record",
+            "columnError": "Error",
+            "columnAttempts": "Attempts",
+            "givenUp": "given up",
+            "noFailures": "No failed contacts.",
+            "refresh": "Refresh",
+            "retry": "Retry failed contacts",
+            "retried": "{count} records were queued again.",
+            "retryFailed": "The failed contacts could not be queued again."
         }
     },
     "sw-privileges": {

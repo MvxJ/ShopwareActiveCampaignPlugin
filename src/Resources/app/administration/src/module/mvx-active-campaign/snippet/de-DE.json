@@ -96,7 +96,6 @@
                 "doubleOptInMode": "Double-Opt-in",
                 "doubleOptIn": {
                     "shopware": "Shopware sendet die Bestätigungs-E-Mail",
-                    "activecampaign": "ActiveCampaign sendet die Bestätigungs-E-Mail",
                     "none": "Kein Double-Opt-in"
                 },
                 "logoUrl": "URL des Shop-Logos",
@@ -110,7 +109,21 @@
                     "customer": "Kunde",
                     "newsletter": "Newsletter",
                     "order": "Bestellung"
-                }
+                },
+                "contactsCard": "Kontakte und Newsletter",
+                "doubleOptInHelp": "Shopware behält den Nachweis der Einwilligung: Newsletter-Empfänger werden erst nach der Bestätigung (oder bei direkter Anmeldung) in Listen eingetragen. Double-Opt-in durch ActiveCampaign ist geplant.",
+                "doubleOptInWarning": "Double-Opt-in ist in den Newsletter-Einstellungen von Shopware noch aktiv, Shopware versendet also weiterhin Bestätigungs-E-Mails.",
+                "syncGuests": "Gastkunden synchronisieren",
+                "syncGuestsHelp": "Gäste werden zu Kontakten ohne Listeneintrag. Eine eventuelle Newsletter-Anmeldung wird separat synchronisiert.",
+                "contactNote": "Notiz mit Link zum Kunden anlegen",
+                "contactNoteHelp": "Legt an jedem Kundenkontakt einmal eine Notiz mit einem Link zum Kunden in der Shopware-Administration an.",
+                "contactDeleteMode": "Wenn ein Kunde oder Empfänger gelöscht wird",
+                "contactDeleteModeHelp": "Der Kontakt wird nur gelöscht, wenn ihm kein anderer Shopware-Datensatz (z. B. eine Newsletter-Anmeldung) mehr gehört.",
+                "contactDelete": {
+                    "delete": "Kontakt in ActiveCampaign löschen",
+                    "keep": "Kontakt behalten"
+                },
+                "listConsentHelp": "Listenzuordnungen setzen standardmäßig eine Newsletter-Einwilligung voraus. Eine Kundenlisten-Zuordnung ohne diese Voraussetzung trägt jedes Kundenkonto ein; der Händler ist für diese Entscheidung rechtlich verantwortlich."
             },
             "delete": {
                 "title": "Verbindung löschen",
@@ -156,6 +169,25 @@
             "order_state_changed": "Bestellstatus geändert",
             "order_payment_state_changed": "Zahlungsstatus geändert (z. B. bezahlt, erstattet)",
             "order_delivery_state_changed": "Lieferstatus geändert (z. B. versandt, retourniert)"
+        },
+        "contactReport": {
+            "title": "Kontaktimport",
+            "help": "Synchronisationsstand der Kontakte dieser Verbindung, einschließlich historischer Importe über eine vollständige Synchronisation.",
+            "status": {
+                "synced": "Synchronisiert",
+                "pending": "Ausstehend",
+                "failed": "Fehlgeschlagen",
+                "skipped": "Übersprungen"
+            },
+            "columnRecord": "Datensatz",
+            "columnError": "Fehler",
+            "columnAttempts": "Versuche",
+            "givenUp": "aufgegeben",
+            "noFailures": "Keine fehlgeschlagenen Kontakte.",
+            "refresh": "Aktualisieren",
+            "retry": "Fehlgeschlagene Kontakte erneut senden",
+            "retried": "{count} Datensätze wurden erneut eingereiht.",
+            "retryFailed": "Die fehlgeschlagenen Kontakte konnten nicht erneut eingereiht werden."
         }
     },
     "sw-privileges": {
