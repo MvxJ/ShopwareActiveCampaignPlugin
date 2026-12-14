@@ -4,7 +4,14 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Tests\Integration;
 
+use Monolog\Logger;
 use Mvx\ActiveCampaign\Admin\Controller\StatusController;
+use Mvx\ActiveCampaign\Api\ActiveCampaignClientFactory;
+use Mvx\ActiveCampaign\Api\ConnectionCredentials;
+use Mvx\ActiveCampaign\Api\ConnectionTest\ConnectionTester;
+use Mvx\ActiveCampaign\Api\Logging\ApiLogger;
+use Mvx\ActiveCampaign\Api\RateLimit\AccountRateLimiter;
+use Mvx\ActiveCampaign\Command\ApiTestCommand;
 use Mvx\ActiveCampaign\Command\StatusCommand;
 use Mvx\ActiveCampaign\Config\ModuleConfig;
 use Mvx\ActiveCampaign\Lifecycle\Uninstall\DropTablesCleaner;
@@ -65,6 +72,49 @@ final class ContainerWiringTest extends TestCase
         }
 
         static::assertInstanceOf(StatusCommand::class, $command);
+    }
+
+    public function testApiServicesArePublicForTheConnectionLayer(): void
+    {
+        $container = static::getKernel()->getContainer();
+
+        $factory = $container->get(ActiveCampaignClientFactory::class);
+        static::assertInstanceOf(ActiveCampaignClientFactory::class, $factory);
+        static::assertInstanceOf(ConnectionTester::class, $container->get(ConnectionTester::class));
+        static::assertSame(
+            'example.api-us1.com',
+            $factory->transport(ConnectionCredentials::fromStrings('https://example.api-us1.com', 'token'))->accountKey(),
+        );
+    }
+
+    public function testApiLoggerUsesTheActiveCampaignChannel(): void
+    {
+        $apiLogger = static::getContainer()->get(ApiLogger::class);
+        static::assertInstanceOf(ApiLogger::class, $apiLogger);
+
+        $logger = (new \ReflectionProperty(ApiLogger::class, 'logger'))->getValue($apiLogger);
+        static::assertInstanceOf(Logger::class, $logger);
+        static::assertSame('activecampaign', $logger->getName());
+    }
+
+    public function testRateLimiterUsesTheSharedPoolAndParameters(): void
+    {
+        $container = static::getContainer();
+
+        static::assertInstanceOf(AccountRateLimiter::class, $container->get(AccountRateLimiter::class));
+        static::assertTrue($container->has('cache.mvx_active_campaign.rate_limiter'));
+        static::assertSame(250, $container->getParameter('mvx_active_campaign.rate_limit.intervals_ms')['default'] ?? null);
+        static::assertSame(5.0, $container->getParameter('mvx_active_campaign.rate_limit.max_wait_seconds'));
+    }
+
+    public function testApiTestCommandIsRegistered(): void
+    {
+        $command = (new Application(static::getKernel()))->find('mvx-active-campaign:api:test');
+        if ($command instanceof LazyCommand) {
+            $command = $command->getCommand();
+        }
+
+        static::assertInstanceOf(ApiTestCommand::class, $command);
     }
 
     public function testLifecycleClassesAreNotServices(): void

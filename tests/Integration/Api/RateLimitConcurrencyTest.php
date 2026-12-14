@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mvx\ActiveCampaign\Tests\Integration\Api;
+
+use Mvx\ActiveCampaign\Api\RateLimit\AccountRateLimiter;
+use Mvx\ActiveCampaign\Tests\Unit\Api\RateLimit\AccountRateLimiterTest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Process\Process;
+
+/**
+ * Five worker processes share one filesystem cache and flock store, as workers on one host do
+ * with the default cache.app. Together they must stay below 5 requests in any rolling second.
+ * Takes about 10 seconds. Does not need the shop kernel.
+ */
+#[CoversClass(AccountRateLimiter::class)]
+final class RateLimitConcurrencyTest extends TestCase
+{
+    private const WORKERS = 5;
+
+    private const REQUESTS_PER_WORKER = 8;
+
+    private string $dir;
+
+    protected function setUp(): void
+    {
+        $this->dir = sys_get_temp_dir() . '/mvx-ac-rate-limit-' . bin2hex(random_bytes(4));
+        (new Filesystem())->mkdir([$this->dir . '/cache', $this->dir . '/lock']);
+    }
+
+    protected function tearDown(): void
+    {
+        (new Filesystem())->remove($this->dir);
+    }
+
+    public function testParallelWorkersShareTheAccountLimit(): void
+    {
+        $timesFile = $this->dir . '/times.txt';
+        $processes = [];
+        for ($i = 0; $i < self::WORKERS; ++$i) {
+            $process = new Process([
+                \PHP_BINARY,
+                __DIR__ . '/bin/worker.php',
+                $this->dir . '/cache',
+                $this->dir . '/lock',
+                $timesFile,
+                (string) self::REQUESTS_PER_WORKER,
+            ]);
+            $process->setTimeout(120);
+            $process->start();
+            $processes[] = $process;
+        }
+
+        foreach ($processes as $process) {
+            $process->wait();
+            static::assertTrue($process->isSuccessful(), $process->getErrorOutput() . $process->getOutput());
+        }
+
+        $times = array_map('floatval', file($timesFile, \FILE_IGNORE_NEW_LINES | \FILE_SKIP_EMPTY_LINES) ?: []);
+        sort($times);
+        $total = self::WORKERS * self::REQUESTS_PER_WORKER;
+
+        static::assertCount($total, $times);
+        static::assertLessThanOrEqual(5, AccountRateLimiterTest::maxPerRollingSecond($times));
+        // 4 req/s steady: n requests need at least (n - 1) * 250 ms
+        static::assertGreaterThanOrEqual(($total - 1) * 0.25 - 0.05, end($times) - $times[0]);
+    }
+}
