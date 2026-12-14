@@ -107,6 +107,10 @@ final class ConnectionEntity extends Entity
 
     protected ?string $webhookBounceAction = null;
 
+    protected ?bool $contactFormSync = null;
+
+    protected ?string $contactFormTag = null;
+
     protected ?string $tagPrefix = null;
 
     /**
@@ -409,6 +413,22 @@ final class ConnectionEntity extends Entity
     public function getWebhookBounceAction(): WebhookBounceAction
     {
         return WebhookBounceAction::tryFrom((string) $this->webhookBounceAction) ?? WebhookBounceAction::Record;
+    }
+
+    /**
+     * Whether the Shopware contact form is sent to ActiveCampaign (off by default).
+     */
+    public function isContactFormSync(): bool
+    {
+        return $this->contactFormSync === true;
+    }
+
+    /**
+     * Tag of contacts from the Shopware contact form; null: the default tag.
+     */
+    public function getContactFormTag(): ?string
+    {
+        return $this->contactFormTag === null || trim($this->contactFormTag) === '' ? null : trim($this->contactFormTag);
     }
 
     /**

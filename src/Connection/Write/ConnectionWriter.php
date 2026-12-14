@@ -97,6 +97,8 @@ final readonly class ConnectionWriter
             'customTrackingEvents' => $input->customTrackingEvents === [] ? null : $input->customTrackingEvents,
             'webhookSubscribeSources' => $input->webhookSubscribeSources,
             'webhookBounceAction' => $input->webhookBounceAction->value,
+            'contactFormSync' => $input->contactFormSync,
+            'contactFormTag' => $input->contactFormTag,
             'salesChannels' => array_map(static fn (string $salesChannelId): array => ['id' => $salesChannelId], $input->salesChannelIds),
         ];
 

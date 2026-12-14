@@ -97,6 +97,7 @@ final class ConnectionDefinition extends EntityDefinition
             'catalogOnlyAvailable' => false,
             'tagPrefix' => self::DEFAULT_TAG_PREFIX,
             'webhookBounceAction' => WebhookBounceAction::Record->value,
+            'contactFormSync' => false,
         ];
     }
 
@@ -145,6 +146,8 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(self::system(new JsonField('webhook_setup', 'webhookSetup'))),
             self::api(new JsonField('webhook_subscribe_sources', 'webhookSubscribeSources')),
             self::api(new StringField('webhook_bounce_action', 'webhookBounceAction', 16)),
+            self::api(new BoolField('contact_form_sync', 'contactFormSync')),
+            self::api(new StringField('contact_form_tag', 'contactFormTag')),
             self::api((new ManyToManyAssociationField(
                 'salesChannels',
                 SalesChannelDefinition::class,

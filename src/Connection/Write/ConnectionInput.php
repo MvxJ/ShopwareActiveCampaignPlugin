@@ -6,6 +6,7 @@ namespace Mvx\ActiveCampaign\Connection\Write;
 
 use Mvx\ActiveCampaign\Config\BusinessEvent;
 use Mvx\ActiveCampaign\Config\Module;
+use Mvx\ActiveCampaign\Config\TagName;
 use Mvx\ActiveCampaign\Connection\Entity\AbandonedCartConsent;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
@@ -67,6 +68,8 @@ final readonly class ConnectionInput
         public array $customTrackingEvents = [],
         public array $webhookSubscribeSources = ['public'],
         public WebhookBounceAction $webhookBounceAction = WebhookBounceAction::Record,
+        public bool $contactFormSync = false,
+        public ?string $contactFormTag = null,
     ) {
     }
 
@@ -158,6 +161,11 @@ final readonly class ConnectionInput
         $bounceAction = WebhookBounceAction::tryFrom(self::optionalString($data, 'webhookBounceAction') ?? WebhookBounceAction::Record->value)
             ?? throw ConnectionException::invalidInput('webhookBounceAction', 'unknown action');
 
+        $contactFormTag = self::optionalString($data, 'contactFormTag');
+        if ($contactFormTag !== null && TagName::error($contactFormTag) !== null) {
+            throw ConnectionException::invalidInput('contactFormTag', (string) TagName::error($contactFormTag));
+        }
+
         $logoUrl = self::optionalString($data, 'logoUrl');
         if ($logoUrl !== null && (filter_var($logoUrl, \FILTER_VALIDATE_URL) === false || !str_starts_with($logoUrl, 'https://'))) {
             throw ConnectionException::invalidInput('logoUrl', 'must be an https URL');
@@ -193,6 +201,8 @@ final readonly class ConnectionInput
             $customEvents,
             $subscribeSources,
             $bounceAction,
+            self::bool($data, 'contactFormSync', false),
+            $contactFormTag,
         );
     }
 
