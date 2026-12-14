@@ -1,0 +1,201 @@
+{% block mvx_active_campaign_dashboard %}
+<sw-page class="mvx-active-campaign-dashboard">
+    <template #smart-bar-header>
+        <h2>{{ $tc('mvx-active-campaign.general.title') }}</h2>
+    </template>
+
+    <template #smart-bar-actions>
+        <sw-button
+            :is-loading="isLoading"
+            @click="load()"
+        >
+            {{ $tc('mvx-active-campaign.dashboard.refresh') }}
+        </sw-button>
+        <sw-button
+            variant="primary"
+            :disabled="!canCreate"
+            :router-link="{ name: 'mvx.active.campaign.connectionCreate' }"
+        >
+            {{ $tc('mvx-active-campaign.dashboard.addConnection') }}
+        </sw-button>
+    </template>
+
+    <template #content>
+        <sw-card-view>
+            {% block mvx_active_campaign_dashboard_navigation %}
+            <sw-card
+                :title="$tc('mvx-active-campaign.dashboard.queueCard')"
+                position-identifier="mvx-active-campaign-dashboard-queues"
+            >
+                <dl class="mvx-active-campaign-dashboard__queues">
+                    <div
+                        v-for="(depth, name) in queues"
+                        :key="name"
+                        class="mvx-active-campaign-dashboard__queue"
+                    >
+                        <dt>{{ queueLabel(name) }}</dt>
+                        <dd>{{ depth === null ? $tc('mvx-active-campaign.dashboard.unknown') : depth }}</dd>
+                    </div>
+                </dl>
+                <div class="mvx-active-campaign-dashboard__actions">
+                    <router-link :to="{ name: 'mvx.active.campaign.connectionList' }">{{ $tc('mvx-active-campaign.dashboard.links.connections') }}</router-link>
+                    <router-link :to="{ name: 'mvx.active.campaign.syncRecords' }">{{ $tc('mvx-active-campaign.dashboard.links.syncRecords') }}</router-link>
+                    <router-link :to="{ name: 'mvx.active.campaign.log' }">{{ $tc('mvx-active-campaign.dashboard.links.log') }}</router-link>
+                    {# reports (task 20) add their link here #}
+                    {% block mvx_active_campaign_dashboard_navigation_links %}{% endblock %}
+                    <router-link :to="{ name: 'mvx.active.campaign.overview' }">{{ $tc('mvx-active-campaign.dashboard.links.maintenance') }}</router-link>
+                </div>
+            </sw-card>
+            {% endblock %}
+
+            <sw-alert
+                v-if="loadFailed"
+                variant="error"
+            >
+                {{ $tc('mvx-active-campaign.dashboard.loadError') }}
+            </sw-alert>
+
+            {% block mvx_active_campaign_dashboard_empty %}
+            <sw-card
+                v-if="!isLoading && !loadFailed && connections.length === 0"
+                :title="$tc('mvx-active-campaign.dashboard.emptyTitle')"
+                position-identifier="mvx-active-campaign-dashboard-empty"
+            >
+                <p>{{ $tc('mvx-active-campaign.dashboard.emptyText') }}</p>
+                <router-link
+                    v-if="canCreate"
+                    :to="{ name: 'mvx.active.campaign.connectionCreate' }"
+                >
+                    {{ $tc('mvx-active-campaign.dashboard.addConnection') }}
+                </router-link>
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_dashboard_connections %}
+            <sw-card
+                v-for="connection in connections"
+                :key="connection.id"
+                class="mvx-active-campaign-dashboard__connection"
+                :title="connection.name"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-dashboard-connection"
+            >
+                <div class="mvx-active-campaign-dashboard__header">
+                    <mvx-ac-status-badge
+                        kind="connection"
+                        :status="connection.status"
+                        :active="connection.active"
+                    />
+                    <span v-if="connection.accountName">{{ connection.accountName }}</span>
+                    <span>{{ connection.salesChannels.map((channel) => channel.name).join(', ') || $tc('mvx-active-campaign.dashboard.noChannels') }}</span>
+                </div>
+
+                <sw-alert
+                    v-if="connection.lastTestError && connection.status !== 'ok'"
+                    variant="warning"
+                >
+                    {{ connection.lastTestError }}
+                </sw-alert>
+
+                <div class="mvx-active-campaign-dashboard__totals">
+                    <div
+                        v-for="status in ['synced', 'pending', 'failed', 'givenUp', 'skipped']"
+                        :key="status"
+                        class="mvx-active-campaign-dashboard__total"
+                    >
+                        <strong>{{ totals(connection)[status] }}</strong>
+                        {{ $tc(`mvx-active-campaign.status.${status}`) }}
+                    </div>
+                </div>
+
+                <table
+                    v-if="typeRows(connection).length"
+                    class="mvx-active-campaign-dashboard__table"
+                >
+                    <thead>
+                        <tr>
+                            <th>{{ $tc('mvx-active-campaign.dashboard.type') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.status.synced') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.status.pending') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.status.failed') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.status.skipped') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.dashboard.lastSync') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="row in typeRows(connection)"
+                            :key="row.type"
+                        >
+                            <td>{{ $tc(`mvx-active-campaign.remoteTypes.${row.type}`) }}</td>
+                            <td>{{ row.counts.synced }}</td>
+                            <td>{{ row.counts.pending }}</td>
+                            <td>{{ row.counts.failed }}</td>
+                            <td>{{ row.counts.skipped }}</td>
+                            <td>{{ formatDate(row.lastSyncedAt) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="mvx-active-campaign-dashboard__facts">
+                    <span>{{ $tc('mvx-active-campaign.dashboard.cooldown', 0, { seconds: connection.rateLimit.cooldownSeconds }) }}</span>
+                    <span>{{ $tc('mvx-active-campaign.dashboard.rateLimited', 0, { count: connection.rateLimit.rateLimited24h }) }}</span>
+                    <span>{{ $tc('mvx-active-campaign.dashboard.webhooks') }}: {{ connection.webhooks.setup ? $tc('mvx-active-campaign.dashboard.registered') : $tc('mvx-active-campaign.dashboard.notRegistered') }}</span>
+                    <span>{{ $tc('mvx-active-campaign.dashboard.tracking') }}: {{ connection.tracking ? $tc('mvx-active-campaign.dashboard.registered') : $tc('mvx-active-campaign.dashboard.notRegistered') }}</span>
+                    <span v-if="connection.latestRun">
+                        {{ $tc('mvx-active-campaign.dashboard.latestRun') }}:
+                        {{ $tc(`mvx-active-campaign.sync.runStatus.${connection.latestRun.status}`) }}
+                        ({{ connection.latestRun.processed }}/{{ connection.latestRun.total }})
+                    </span>
+                </div>
+
+                <sw-alert
+                    v-if="hasPrompts(connection)"
+                    variant="info"
+                >
+                    {{ $tc('mvx-active-campaign.dashboard.prompts') }}
+                    <router-link :to="connectionRoute(connection, 'sync')">{{ $tc('mvx-active-campaign.dashboard.openSync') }}</router-link>
+                </sw-alert>
+
+                <template v-if="connection.lastErrors.length">
+                    <h4>{{ $tc('mvx-active-campaign.dashboard.lastErrors') }}</h4>
+                    <ul class="mvx-active-campaign-dashboard__errors">
+                        <li
+                            v-for="error in connection.lastErrors"
+                            :key="error.id"
+                        >
+                            <mvx-ac-status-badge
+                                status="failed"
+                                :given-up="error.givenUp"
+                            />
+                            {{ $tc(`mvx-active-campaign.remoteTypes.${error.remoteType}`) }} · {{ error.code }} · {{ error.message }}
+                        </li>
+                    </ul>
+                </template>
+
+                <div class="mvx-active-campaign-dashboard__actions">
+                    <sw-button
+                        size="small"
+                        :disabled="!canEdit || totals(connection).failed === 0 || busy !== null"
+                        :is-loading="busy === `${connection.id}-retry`"
+                        @click="retryFailed(connection)"
+                    >
+                        {{ $tc('mvx-active-campaign.dashboard.retryFailed') }}
+                    </sw-button>
+                    <sw-button
+                        size="small"
+                        :disabled="!canEdit || busy !== null"
+                        :is-loading="busy === `${connection.id}-resync`"
+                        @click="resync(connection)"
+                    >
+                        {{ $tc('mvx-active-campaign.dashboard.resync') }}
+                    </sw-button>
+                    <router-link :to="failedRoute(connection)">{{ $tc('mvx-active-campaign.dashboard.openFailed') }}</router-link>
+                    <router-link :to="connectionRoute(connection)">{{ $tc('mvx-active-campaign.dashboard.openConnection') }}</router-link>
+                </div>
+            </sw-card>
+            {% endblock %}
+        </sw-card-view>
+    </template>
+</sw-page>
+{% endblock %}

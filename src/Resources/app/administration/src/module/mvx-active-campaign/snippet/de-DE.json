@@ -254,6 +254,14 @@
                         "failed": "fehlgeschlagen",
                         "expired": "abgelaufen"
                     }
+                },
+                "tabs": {
+                    "general": "Allgemein",
+                    "contacts": "Kontakte und Listen",
+                    "ecommerce": "E-Commerce und CRM",
+                    "tracking": "Tracking und Webhooks",
+                    "forms": "Formulare und Ereignisse",
+                    "sync": "Synchronisation"
                 }
             },
             "delete": {
@@ -558,6 +566,200 @@
             "scope": {
                 "b2b": "B2B-Bestellungen (Firma gesetzt)",
                 "all": "Alle Bestellungen"
+            }
+        },
+        "status": {
+            "synced": "Synchronisiert",
+            "pending": "Ausstehend",
+            "failed": "Fehlgeschlagen",
+            "givenUp": "Aufgegeben",
+            "skipped": "Übersprungen",
+            "inactive": "Inaktiv",
+            "none": "Nicht synchronisiert"
+        },
+        "remoteTypes": {
+            "contact": "Kontakte",
+            "ecom_customer": "E-Commerce-Kunden",
+            "ecom_order": "E-Commerce-Bestellungen",
+            "product": "Produkte",
+            "account": "CRM-Accounts",
+            "deal": "Deals"
+        },
+        "dashboard": {
+            "refresh": "Aktualisieren",
+            "addConnection": "Verbindung hinzufügen",
+            "queueCard": "Warteschlangen",
+            "unknown": "k. A.",
+            "loadError": "Die Daten konnten nicht geladen werden.",
+            "emptyTitle": "Noch keine Verbindung",
+            "emptyText": "Legen Sie eine Verbindung mit API-URL und API-Schlüssel Ihres ActiveCampaign-Kontos an (Einstellungen > Entwickler), weisen Sie Verkaufskanäle zu und aktivieren Sie die gewünschten Module. Die erste Synchronisation startet automatisch.",
+            "noChannels": "Kein Verkaufskanal",
+            "type": "Typ",
+            "lastSync": "Letzte Synchronisation",
+            "never": "nie",
+            "cooldown": "Rate-Limit-Pause: {seconds} s",
+            "rateLimited": "Rate-Limit-Treffer (24 h): {count}",
+            "webhooks": "Webhooks",
+            "tracking": "Tracking",
+            "registered": "eingerichtet",
+            "notRegistered": "nicht eingerichtet",
+            "latestRun": "Letzte Neusynchronisation",
+            "prompts": "Mappings, Tag-Regeln oder Katalogeinstellungen wurden geändert. Starten Sie eine Neusynchronisation, um die Änderungen zu senden.",
+            "openSync": "Synchronisation öffnen",
+            "lastErrors": "Letzte Fehler",
+            "retryFailed": "Fehlgeschlagene wiederholen",
+            "resync": "Neu synchronisieren",
+            "openFailed": "Fehlgeschlagene Datensätze anzeigen",
+            "openConnection": "Verbindung öffnen",
+            "retried": "Kein Datensatz erneut eingereiht. | {count} Datensatz erneut eingereiht. | {count} Datensätze erneut eingereiht.",
+            "actionFailed": "Die Aktion ist fehlgeschlagen.",
+            "queues": {
+                "activecampaign": "Live-Warteschlange",
+                "activecampaign_bulk": "Massen-Warteschlange",
+                "failed": "Fehlgeschlagene Nachrichten"
+            },
+            "links": {
+                "connections": "Verbindungen",
+                "syncRecords": "Synchronisierte Datensätze",
+                "log": "Protokoll",
+                "maintenance": "Wartung"
+            }
+        },
+        "sync": {
+            "title": "Synchronisation",
+            "help": "Sendet die Datensätze dieser Verbindung erneut, deren Daten sich geändert haben. Mit „Alles erneut senden“ werden alle Datensätze gesendet, auch unveränderte.",
+            "allTypesHint": "Kein Typ gewählt: alle Typen der aktiven Module.",
+            "salesChannel": "Verkaufskanal",
+            "allChannels": "Alle Verkaufskanäle",
+            "force": "Alles erneut senden",
+            "forceHelp": "Vergisst, was zuvor gesendet wurde. Verbraucht in großen Shops viele API-Anfragen.",
+            "start": "Neusynchronisation starten",
+            "started": "Neusynchronisation gestartet.",
+            "nothingToSync": "Nichts zu synchronisieren: Kein Modul dieser Typen ist aktiv.",
+            "runs": "Letzte Läufe",
+            "createdAt": "Gestartet",
+            "trigger": "Auslöser",
+            "progress": "Fortschritt",
+            "status": "Status",
+            "forced": "alles",
+            "triggers": {
+                "manual": "Manuell",
+                "auto": "Automatisch",
+                "setup": "Einrichtung"
+            },
+            "runStatus": {
+                "queued": "Eingereiht",
+                "running": "Läuft",
+                "done": "Fertig",
+                "failed": "Fehlgeschlagen"
+            }
+        },
+        "records": {
+            "title": "Synchronisierte Datensätze",
+            "filter": "Filter",
+            "record": "Datensatz",
+            "attempts": "Versuche",
+            "error": "Fehlercode",
+            "connection": "Verbindung",
+            "updatedAt": "Geändert",
+            "from": "Von",
+            "to": "Bis",
+            "givenUpOnly": "Nur aufgegebene",
+            "resetFilter": "Filter zurücksetzen",
+            "empty": "Keine synchronisierten Datensätze",
+            "details": "Details",
+            "retry": "Wiederholen",
+            "resend": "Erneut senden",
+            "retryDone": "Kein Datensatz eingereiht. | {count} Datensatz eingereiht. | {count} Datensätze eingereiht.",
+            "resetDone": "Kein Datensatz eingereiht. | {count} Datensatz eingereiht. | {count} Datensätze eingereiht.",
+            "nextAttempt": "Nächster Versuch",
+            "syncedAt": "Zuletzt synchronisiert",
+            "currentPayload": "Aktuelle Daten",
+            "currentPayloadHint": "Jetzt aus den aktuellen Daten erstellt; kann von den gesendeten Daten abweichen. Gesendete Daten werden nicht gespeichert.",
+            "noPayload": "Keine Daten: {reason}",
+            "remoteRefs": "ActiveCampaign-Referenzen",
+            "entities": {
+                "customer": "Kunde",
+                "newsletter_recipient": "Newsletter-Empfänger",
+                "order": "Bestellung",
+                "product": "Produkt"
+            }
+        },
+        "log": {
+            "title": "Ereignisprotokoll",
+            "createdAt": "Zeit",
+            "level": "Stufe",
+            "category": "Kategorie",
+            "code": "Code",
+            "message": "Meldung",
+            "search": "Meldung oder Code suchen",
+            "empty": "Keine Protokolleinträge",
+            "levels": {
+                "info": "Info",
+                "notice": "Hinweis",
+                "warning": "Warnung",
+                "error": "Fehler",
+                "critical": "Kritisch"
+            },
+            "categories": {
+                "api": "API",
+                "sync": "Synchronisation",
+                "webhook": "Webhook",
+                "bulk": "Massenimport",
+                "admin": "Administration",
+                "auth": "Authentifizierung"
+            }
+        },
+        "lists": {
+            "title": "Listenzuordnung",
+            "help": "Die erste passende aktive Zeile bestimmt die Liste eines Kontakts; ohne Treffer gilt die Standardliste. Leere Felder passen immer.",
+            "cardHelp": "ActiveCampaign-Listen pro Zielgruppe, Verkaufskanal, Sprache und Kundengruppe zuordnen.",
+            "open": "Listenzuordnung bearbeiten",
+            "back": "Zurück zur Verbindung",
+            "defaultList": "Standardliste",
+            "noDefault": "keine",
+            "listsFailed": "Noch keine Listen im Metadaten-Cache (stündlich aktualisiert); geben Sie Listen-IDs ein.",
+            "audience": "Zielgruppe",
+            "language": "Sprache",
+            "customerGroup": "Kundengruppe",
+            "list": "Liste",
+            "requiresConsent": "Einwilligung",
+            "active": "Aktiv",
+            "any": "Alle",
+            "empty": "Keine Zeilen: Jeder Kontakt kommt in die Standardliste.",
+            "add": "Zeile hinzufügen",
+            "saved": "Listenzuordnung gespeichert.",
+            "saveFailed": "Die Listenzuordnung konnte nicht gespeichert werden.",
+            "audiences": {
+                "newsletter": "Newsletter-Empfänger",
+                "customer": "Kunden",
+                "any": "Alle"
+            }
+        },
+        "record": {
+            "tab": "ActiveCampaign",
+            "title": "ActiveCampaign",
+            "column": "ActiveCampaign",
+            "noConnection": "Der Verkaufskanal dieses Datensatzes hat keine nutzbare ActiveCampaign-Verbindung.",
+            "openInAc": "In ActiveCampaign öffnen",
+            "liveError": "Live-Daten nicht verfügbar ({code}); gespeicherter Synchronisationsstatus wird angezeigt.",
+            "syncNow": "Jetzt synchronisieren",
+            "syncQueued": "Nichts zu senden. | Für ActiveCampaign eingereiht. | Für ActiveCampaign eingereiht ({count}).",
+            "syncFailed": "Synchronisation konnte nicht gestartet werden.",
+            "contact": "Kontakt",
+            "tags": "Tags",
+            "lists": "Listen",
+            "automations": "Automatisierungen",
+            "scores": "Lead-Score",
+            "activities": "Letzte Aktivitäten",
+            "states": "Synchronisationsstatus",
+            "remoteId": "ActiveCampaign-ID",
+            "noStates": "Noch nicht synchronisiert.",
+            "listStatus": {
+                "active": "abonniert",
+                "unsubscribed": "abgemeldet",
+                "bounced": "unzustellbar",
+                "unconfirmed": "unbestätigt"
             }
         }
     },

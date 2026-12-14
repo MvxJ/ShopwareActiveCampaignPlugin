@@ -254,6 +254,14 @@
                         "failed": "nieudane",
                         "expired": "wygasłe"
                     }
+                },
+                "tabs": {
+                    "general": "Ogólne",
+                    "contacts": "Kontakty i listy",
+                    "ecommerce": "E-commerce i CRM",
+                    "tracking": "Śledzenie i webhooki",
+                    "forms": "Formularze i zdarzenia",
+                    "sync": "Synchronizacja"
                 }
             },
             "delete": {
@@ -558,6 +566,200 @@
             "scope": {
                 "b2b": "Zamówienia B2B (podana firma)",
                 "all": "Wszystkie zamówienia"
+            }
+        },
+        "status": {
+            "synced": "Zsynchronizowane",
+            "pending": "Oczekujące",
+            "failed": "Błędy",
+            "givenUp": "Porzucone",
+            "skipped": "Pominięte",
+            "inactive": "Nieaktywne",
+            "none": "Nie synchronizowano"
+        },
+        "remoteTypes": {
+            "contact": "Kontakty",
+            "ecom_customer": "Klienci e-commerce",
+            "ecom_order": "Zamówienia e-commerce",
+            "product": "Produkty",
+            "account": "Konta CRM",
+            "deal": "Szanse sprzedaży"
+        },
+        "dashboard": {
+            "refresh": "Odśwież",
+            "addConnection": "Dodaj połączenie",
+            "queueCard": "Kolejki",
+            "unknown": "b.d.",
+            "loadError": "Nie udało się wczytać danych.",
+            "emptyTitle": "Brak połączenia",
+            "emptyText": "Dodaj połączenie z adresem URL API i kluczem konta ActiveCampaign (Ustawienia > Deweloper), przypisz kanały sprzedaży i włącz potrzebne moduły. Pierwsza synchronizacja uruchomi się automatycznie.",
+            "noChannels": "Brak kanału sprzedaży",
+            "type": "Typ",
+            "lastSync": "Ostatnia synchronizacja",
+            "never": "nigdy",
+            "cooldown": "Pauza limitu zapytań: {seconds} s",
+            "rateLimited": "Przekroczenia limitu (24 h): {count}",
+            "webhooks": "Webhooki",
+            "tracking": "Śledzenie",
+            "registered": "skonfigurowane",
+            "notRegistered": "nieskonfigurowane",
+            "latestRun": "Ostatnia ponowna synchronizacja",
+            "prompts": "Zmieniono mapowania, reguły tagów lub ustawienia katalogu. Uruchom ponowną synchronizację, aby wysłać zmiany.",
+            "openSync": "Otwórz synchronizację",
+            "lastErrors": "Ostatnie błędy",
+            "retryFailed": "Ponów błędne",
+            "resync": "Synchronizuj ponownie",
+            "openFailed": "Pokaż błędne rekordy",
+            "openConnection": "Otwórz połączenie",
+            "retried": "Nie dodano ponownie żadnego rekordu. | Ponownie dodano {count} rekord. | Ponownie dodano rekordów: {count}.",
+            "actionFailed": "Akcja nie powiodła się.",
+            "queues": {
+                "activecampaign": "Kolejka bieżąca",
+                "activecampaign_bulk": "Kolejka masowa",
+                "failed": "Nieudane wiadomości"
+            },
+            "links": {
+                "connections": "Połączenia",
+                "syncRecords": "Rekordy synchronizacji",
+                "log": "Dziennik",
+                "maintenance": "Konserwacja"
+            }
+        },
+        "sync": {
+            "title": "Synchronizacja",
+            "help": "Wysyła ponownie rekordy tego połączenia, których dane się zmieniły. Opcja „Wyślij wszystko ponownie” wysyła wszystkie rekordy, także niezmienione.",
+            "allTypesHint": "Brak wybranego typu: wszystkie typy włączonych modułów.",
+            "salesChannel": "Kanał sprzedaży",
+            "allChannels": "Wszystkie kanały sprzedaży",
+            "force": "Wyślij wszystko ponownie",
+            "forceHelp": "Zapomina, co zostało wysłane wcześniej. W dużych sklepach zużywa wiele zapytań API.",
+            "start": "Uruchom ponowną synchronizację",
+            "started": "Uruchomiono ponowną synchronizację.",
+            "nothingToSync": "Brak danych do synchronizacji: żaden moduł tych typów nie jest włączony.",
+            "runs": "Ostatnie uruchomienia",
+            "createdAt": "Rozpoczęto",
+            "trigger": "Wyzwalacz",
+            "progress": "Postęp",
+            "status": "Status",
+            "forced": "wszystko",
+            "triggers": {
+                "manual": "Ręcznie",
+                "auto": "Automatycznie",
+                "setup": "Konfiguracja"
+            },
+            "runStatus": {
+                "queued": "W kolejce",
+                "running": "W toku",
+                "done": "Zakończono",
+                "failed": "Błąd"
+            }
+        },
+        "records": {
+            "title": "Rekordy synchronizacji",
+            "filter": "Filtr",
+            "record": "Rekord",
+            "attempts": "Próby",
+            "error": "Kod błędu",
+            "connection": "Połączenie",
+            "updatedAt": "Zmieniono",
+            "from": "Od",
+            "to": "Do",
+            "givenUpOnly": "Tylko porzucone",
+            "resetFilter": "Wyczyść filtr",
+            "empty": "Brak rekordów synchronizacji",
+            "details": "Szczegóły",
+            "retry": "Ponów",
+            "resend": "Wyślij ponownie",
+            "retryDone": "Nie dodano rekordu do kolejki. | Dodano {count} rekord do kolejki. | Dodano do kolejki rekordów: {count}.",
+            "resetDone": "Nie dodano rekordu do kolejki. | Dodano {count} rekord do kolejki. | Dodano do kolejki rekordów: {count}.",
+            "nextAttempt": "Następna próba",
+            "syncedAt": "Ostatnia synchronizacja",
+            "currentPayload": "Bieżące dane",
+            "currentPayloadHint": "Zbudowane teraz z bieżących danych; mogą się różnić od wysłanych. Wysłane dane nie są przechowywane.",
+            "noPayload": "Brak danych: {reason}",
+            "remoteRefs": "Odwołania ActiveCampaign",
+            "entities": {
+                "customer": "Klient",
+                "newsletter_recipient": "Odbiorca newslettera",
+                "order": "Zamówienie",
+                "product": "Produkt"
+            }
+        },
+        "log": {
+            "title": "Dziennik zdarzeń",
+            "createdAt": "Czas",
+            "level": "Poziom",
+            "category": "Kategoria",
+            "code": "Kod",
+            "message": "Komunikat",
+            "search": "Szukaj komunikatu lub kodu",
+            "empty": "Brak wpisów w dzienniku",
+            "levels": {
+                "info": "Informacja",
+                "notice": "Uwaga",
+                "warning": "Ostrzeżenie",
+                "error": "Błąd",
+                "critical": "Krytyczny"
+            },
+            "categories": {
+                "api": "API",
+                "sync": "Synchronizacja",
+                "webhook": "Webhook",
+                "bulk": "Import masowy",
+                "admin": "Administracja",
+                "auth": "Uwierzytelnianie"
+            }
+        },
+        "lists": {
+            "title": "Mapowanie list",
+            "help": "Pierwszy pasujący aktywny wiersz decyduje o liście kontaktu; bez dopasowania używana jest lista domyślna. Puste pola pasują zawsze.",
+            "cardHelp": "Przypisz listy ActiveCampaign według odbiorców, kanału sprzedaży, języka i grupy klientów.",
+            "open": "Edytuj mapowanie list",
+            "back": "Wróć do połączenia",
+            "defaultList": "Lista domyślna",
+            "noDefault": "brak",
+            "listsFailed": "Brak list w pamięci metadanych (odświeżanej co godzinę); wpisz identyfikatory list.",
+            "audience": "Odbiorcy",
+            "language": "Język",
+            "customerGroup": "Grupa klientów",
+            "list": "Lista",
+            "requiresConsent": "Zgoda",
+            "active": "Aktywne",
+            "any": "Dowolny",
+            "empty": "Brak wierszy: każdy kontakt trafia na listę domyślną.",
+            "add": "Dodaj wiersz",
+            "saved": "Zapisano mapowanie list.",
+            "saveFailed": "Nie udało się zapisać mapowania list.",
+            "audiences": {
+                "newsletter": "Odbiorcy newslettera",
+                "customer": "Klienci",
+                "any": "Wszyscy"
+            }
+        },
+        "record": {
+            "tab": "ActiveCampaign",
+            "title": "ActiveCampaign",
+            "column": "ActiveCampaign",
+            "noConnection": "Kanał sprzedaży tego rekordu nie ma działającego połączenia ActiveCampaign.",
+            "openInAc": "Otwórz w ActiveCampaign",
+            "liveError": "Dane na żywo niedostępne ({code}); wyświetlany jest zapisany stan synchronizacji.",
+            "syncNow": "Synchronizuj teraz",
+            "syncQueued": "Brak danych do wysłania. | Dodano do kolejki ActiveCampaign. | Dodano do kolejki ActiveCampaign ({count}).",
+            "syncFailed": "Nie udało się uruchomić synchronizacji.",
+            "contact": "Kontakt",
+            "tags": "Tagi",
+            "lists": "Listy",
+            "automations": "Automatyzacje",
+            "scores": "Lead score",
+            "activities": "Ostatnia aktywność",
+            "states": "Stan synchronizacji",
+            "remoteId": "Identyfikator ActiveCampaign",
+            "noStates": "Jeszcze nie synchronizowano.",
+            "listStatus": {
+                "active": "zapisany",
+                "unsubscribed": "wypisany",
+                "bounced": "odbity",
+                "unconfirmed": "niepotwierdzony"
             }
         }
     },

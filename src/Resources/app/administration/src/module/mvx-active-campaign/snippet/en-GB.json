@@ -254,6 +254,14 @@
                         "failed": "failed",
                         "expired": "expired"
                     }
+                },
+                "tabs": {
+                    "general": "General",
+                    "contacts": "Contacts and lists",
+                    "ecommerce": "E-commerce and CRM",
+                    "tracking": "Tracking and webhooks",
+                    "forms": "Forms and events",
+                    "sync": "Sync"
                 }
             },
             "delete": {
@@ -558,6 +566,200 @@
             "scope": {
                 "b2b": "B2B orders (company set)",
                 "all": "All orders"
+            }
+        },
+        "status": {
+            "synced": "Synced",
+            "pending": "Pending",
+            "failed": "Failed",
+            "givenUp": "Given up",
+            "skipped": "Skipped",
+            "inactive": "Inactive",
+            "none": "Not synced"
+        },
+        "remoteTypes": {
+            "contact": "Contacts",
+            "ecom_customer": "E-commerce customers",
+            "ecom_order": "E-commerce orders",
+            "product": "Products",
+            "account": "CRM accounts",
+            "deal": "Deals"
+        },
+        "dashboard": {
+            "refresh": "Refresh",
+            "addConnection": "Add connection",
+            "queueCard": "Queues",
+            "unknown": "n/a",
+            "loadError": "The data could not be loaded.",
+            "emptyTitle": "No connection yet",
+            "emptyText": "Add a connection with the API URL and key of your ActiveCampaign account (Settings > Developer), assign sales channels and switch on the modules you need. The first sync starts automatically.",
+            "noChannels": "No sales channel",
+            "type": "Type",
+            "lastSync": "Last sync",
+            "never": "never",
+            "cooldown": "Rate limit pause: {seconds} s",
+            "rateLimited": "Rate limit hits (24 h): {count}",
+            "webhooks": "Webhooks",
+            "tracking": "Tracking",
+            "registered": "set up",
+            "notRegistered": "not set up",
+            "latestRun": "Latest resync",
+            "prompts": "Mappings, tag rules or catalog settings changed. Start a resync to send the changes.",
+            "openSync": "Open sync",
+            "lastErrors": "Last errors",
+            "retryFailed": "Retry failed",
+            "resync": "Resync",
+            "openFailed": "Show failed records",
+            "openConnection": "Open connection",
+            "retried": "No record queued again. | {count} record queued again. | {count} records queued again.",
+            "actionFailed": "The action failed.",
+            "queues": {
+                "activecampaign": "Live queue",
+                "activecampaign_bulk": "Bulk queue",
+                "failed": "Failed messages"
+            },
+            "links": {
+                "connections": "Connections",
+                "syncRecords": "Sync records",
+                "log": "Log",
+                "maintenance": "Maintenance"
+            }
+        },
+        "sync": {
+            "title": "Synchronisation",
+            "help": "Sends the records of this connection again whose data changed. With \"Send everything again\" all records are sent, even unchanged ones.",
+            "allTypesHint": "No type selected: every type of the switched-on modules.",
+            "salesChannel": "Sales channel",
+            "allChannels": "All sales channels",
+            "force": "Send everything again",
+            "forceHelp": "Forgets what was sent before. Uses many API requests on large shops.",
+            "start": "Start resync",
+            "started": "Resync started.",
+            "nothingToSync": "Nothing to sync: no module of these types is switched on.",
+            "runs": "Latest runs",
+            "createdAt": "Started",
+            "trigger": "Trigger",
+            "progress": "Progress",
+            "status": "Status",
+            "forced": "everything",
+            "triggers": {
+                "manual": "Manual",
+                "auto": "Automatic",
+                "setup": "Setup"
+            },
+            "runStatus": {
+                "queued": "Queued",
+                "running": "Running",
+                "done": "Done",
+                "failed": "Failed"
+            }
+        },
+        "records": {
+            "title": "Sync records",
+            "filter": "Filter",
+            "record": "Record",
+            "attempts": "Attempts",
+            "error": "Error code",
+            "connection": "Connection",
+            "updatedAt": "Changed",
+            "from": "From",
+            "to": "To",
+            "givenUpOnly": "Given up only",
+            "resetFilter": "Reset filter",
+            "empty": "No sync records",
+            "details": "Details",
+            "retry": "Retry",
+            "resend": "Send again",
+            "retryDone": "No record queued. | {count} record queued. | {count} records queued.",
+            "resetDone": "No record queued. | {count} record queued. | {count} records queued.",
+            "nextAttempt": "Next attempt",
+            "syncedAt": "Last synced",
+            "currentPayload": "Current payload",
+            "currentPayloadHint": "Built from the current data now; it may differ from the payload that was sent. Sent payloads are not stored.",
+            "noPayload": "No payload: {reason}",
+            "remoteRefs": "ActiveCampaign references",
+            "entities": {
+                "customer": "Customer",
+                "newsletter_recipient": "Newsletter recipient",
+                "order": "Order",
+                "product": "Product"
+            }
+        },
+        "log": {
+            "title": "Event log",
+            "createdAt": "Time",
+            "level": "Level",
+            "category": "Category",
+            "code": "Code",
+            "message": "Message",
+            "search": "Search message or code",
+            "empty": "No log entries",
+            "levels": {
+                "info": "Info",
+                "notice": "Notice",
+                "warning": "Warning",
+                "error": "Error",
+                "critical": "Critical"
+            },
+            "categories": {
+                "api": "API",
+                "sync": "Sync",
+                "webhook": "Webhook",
+                "bulk": "Bulk import",
+                "admin": "Administration",
+                "auth": "Authentication"
+            }
+        },
+        "lists": {
+            "title": "List mapping",
+            "help": "The first matching active row decides the list a contact joins; without a match the default list is used. Empty fields match everything.",
+            "cardHelp": "Assign ActiveCampaign lists per audience, sales channel, language and customer group.",
+            "open": "Edit list mapping",
+            "back": "Back to connection",
+            "defaultList": "Default list",
+            "noDefault": "none",
+            "listsFailed": "No lists in the metadata cache yet (refreshed hourly); enter list ids.",
+            "audience": "Audience",
+            "language": "Language",
+            "customerGroup": "Customer group",
+            "list": "List",
+            "requiresConsent": "Consent",
+            "active": "Active",
+            "any": "Any",
+            "empty": "No rows: every contact joins the default list.",
+            "add": "Add row",
+            "saved": "List mapping saved.",
+            "saveFailed": "The list mapping could not be saved.",
+            "audiences": {
+                "newsletter": "Newsletter recipients",
+                "customer": "Customers",
+                "any": "Everyone"
+            }
+        },
+        "record": {
+            "tab": "ActiveCampaign",
+            "title": "ActiveCampaign",
+            "column": "ActiveCampaign",
+            "noConnection": "The sales channel of this record has no usable ActiveCampaign connection.",
+            "openInAc": "Open in ActiveCampaign",
+            "liveError": "Live data unavailable ({code}); showing the stored sync state.",
+            "syncNow": "Sync now",
+            "syncQueued": "Nothing to send. | Queued for ActiveCampaign. | Queued for ActiveCampaign ({count}).",
+            "syncFailed": "Sync could not be started.",
+            "contact": "Contact",
+            "tags": "Tags",
+            "lists": "Lists",
+            "automations": "Automations",
+            "scores": "Lead score",
+            "activities": "Recent activity",
+            "states": "Sync state",
+            "remoteId": "ActiveCampaign id",
+            "noStates": "Not synced yet.",
+            "listStatus": {
+                "active": "subscribed",
+                "unsubscribed": "unsubscribed",
+                "bounced": "bounced",
+                "unconfirmed": "unconfirmed"
             }
         }
     },

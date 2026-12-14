@@ -1,0 +1,57 @@
+// Shared styles of the module pages (filters, JSON blocks, sync card).
+.mvx-active-campaign-filter {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0 16px;
+    align-items: end;
+}
+
+.mvx-active-campaign-sync-record-modal__json {
+    max-height: 360px;
+    overflow: auto;
+    padding: 12px;
+    background: var(--color-gray-50, #f9fafb);
+    border: 1px solid var(--color-gray-300, #d1d9e0);
+    border-radius: 4px;
+    font-size: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.mvx-active-campaign-sync-record-modal__hint,
+.mvx-active-campaign-sync-card__hint,
+.mvx-active-campaign-sync-records__entity {
+    color: var(--color-gray-500, #758ca3);
+    font-size: 12px;
+}
+
+.mvx-active-campaign-sync-card__types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+}
+
+.mvx-active-campaign-sync-card__runs-title {
+    margin-top: 24px;
+}
+
+.mvx-active-campaign-connection-detail__tabs {
+    margin-bottom: 24px;
+}
+
+.mvx-ac-record-tab {
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 8px 24px;
+    }
+
+    &__chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+}

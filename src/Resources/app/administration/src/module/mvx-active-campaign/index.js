@@ -1,4 +1,13 @@
+import './mvx-active-campaign.scss';
+import './component/mvx-ac-status-badge';
+import './page/mvx-active-campaign-dashboard';
 import './page/mvx-active-campaign-overview';
+import './page/mvx-active-campaign-sync-records';
+import './component/mvx-active-campaign-sync-record-modal';
+import './page/mvx-active-campaign-log';
+import './page/mvx-active-campaign-lists';
+import './component/mvx-active-campaign-sync-card';
+import './component/mvx-ac-record-tab';
 import './page/mvx-active-campaign-connection-list';
 import './page/mvx-active-campaign-connection-detail';
 import './component/mvx-active-campaign-connection-delete-modal';
@@ -23,12 +32,49 @@ Shopware.Module.register('mvx-active-campaign', {
     color: '#356ff6',
     icon: 'regular-envelope',
 
+    // Marketing > ActiveCampaign. The reports of task 20 add their route here (privilege activecampaign.viewer)
+    // and a link in the dashboard block mvx_active_campaign_dashboard_navigation_links.
     routes: {
+        dashboard: {
+            component: 'mvx-active-campaign-dashboard',
+            path: 'dashboard',
+            meta: {
+                privilege: 'activecampaign.viewer',
+            },
+        },
         overview: {
             component: 'mvx-active-campaign-overview',
-            path: 'overview',
+            path: 'maintenance',
+            alias: 'overview',
             meta: {
-                parentPath: 'sw.settings.index.plugins',
+                parentPath: 'mvx.active.campaign.dashboard',
+                privilege: 'activecampaign.viewer',
+            },
+        },
+        syncRecords: {
+            component: 'mvx-active-campaign-sync-records',
+            path: 'sync-records',
+            meta: {
+                parentPath: 'mvx.active.campaign.dashboard',
+                privilege: 'activecampaign.viewer',
+            },
+        },
+        log: {
+            component: 'mvx-active-campaign-log',
+            path: 'log',
+            meta: {
+                parentPath: 'mvx.active.campaign.dashboard',
+                privilege: 'activecampaign.viewer',
+            },
+        },
+        lists: {
+            component: 'mvx-active-campaign-lists',
+            path: 'connection/detail/:id/lists',
+            props: {
+                default: (route) => ({ connectionId: route.params.id }),
+            },
+            meta: {
+                parentPath: 'mvx.active.campaign.connectionList',
                 privilege: 'activecampaign.viewer',
             },
         },
@@ -36,7 +82,7 @@ Shopware.Module.register('mvx-active-campaign', {
             component: 'mvx-active-campaign-connection-list',
             path: 'connection',
             meta: {
-                parentPath: 'mvx.active.campaign.overview',
+                parentPath: 'mvx.active.campaign.dashboard',
                 privilege: 'activecampaign.viewer',
             },
         },
@@ -83,10 +129,21 @@ Shopware.Module.register('mvx-active-campaign', {
         },
     },
 
+    navigation: [
+        {
+            id: 'mvx-active-campaign',
+            label: 'mvx-active-campaign.general.title',
+            parent: 'sw-marketing',
+            path: 'mvx.active.campaign.dashboard',
+            privilege: 'activecampaign.viewer',
+            position: 100,
+        },
+    ],
+
     settingsItem: [
         {
             group: 'plugins',
-            to: 'mvx.active.campaign.overview',
+            to: 'mvx.active.campaign.dashboard',
             icon: 'regular-envelope',
             privilege: 'activecampaign.viewer',
         },

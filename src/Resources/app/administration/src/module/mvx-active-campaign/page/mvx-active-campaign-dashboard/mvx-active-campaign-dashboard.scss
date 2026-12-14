@@ -1,0 +1,80 @@
+.mvx-active-campaign-dashboard {
+    &__queues {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 24px;
+        margin: 0;
+    }
+
+    &__queue dt {
+        color: var(--color-gray-500, #758ca3);
+        font-size: 12px;
+    }
+
+    &__queue dd {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+    }
+
+    &__header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    &__totals {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    &__total {
+        padding: 8px;
+        border: 1px solid var(--color-gray-300, #d1d9e0);
+        border-radius: 4px;
+        text-align: center;
+
+        strong {
+            display: block;
+            font-size: 18px;
+        }
+    }
+
+    &__table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 16px;
+        font-size: 13px;
+
+        th,
+        td {
+            padding: 4px 8px;
+            border-bottom: 1px solid var(--color-gray-200, #eef0f3);
+            text-align: left;
+        }
+    }
+
+    &__facts {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 8px 16px;
+        margin-bottom: 16px;
+        font-size: 13px;
+    }
+
+    &__errors {
+        margin: 0 0 16px;
+        padding-left: 16px;
+        font-size: 13px;
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+}
