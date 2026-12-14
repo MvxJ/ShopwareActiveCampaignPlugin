@@ -52,6 +52,18 @@ final readonly class ContactClient
         return Contact::fromArray($this->rest->put('contacts/' . $id, $payload->toArray())->json()->requiredObject('contact')->raw());
     }
 
+    /**
+     * Merges $source into $destination (POST /contact/merge): lists, tags, automations, deals,
+     * notes and activity move to the destination, which keeps its id; the source is deleted. Not
+     * reversible.
+     *
+     * @todo sandbox error answers (assumed: 404 for an unknown contact)
+     */
+    public function merge(int $source, int $destination): void
+    {
+        $this->rest->post('contact/merge', ['source' => $source, 'destination' => $destination]);
+    }
+
     public function delete(int $id): void
     {
         $this->rest->delete('contacts/' . $id);
