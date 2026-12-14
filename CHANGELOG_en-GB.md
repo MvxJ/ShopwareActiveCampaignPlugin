@@ -1,3 +1,7 @@
+# 0.12.0
+
+* Product catalog: active, visible products of the connected sales channels (variants as separate products) are sent to ActiveCampaign's Ecommerce product catalog with name, description, SKU, EAN, brand, categories, tags, images, SEO URL, price and currency of a configurable catalog sales channel, sale flag and stock status; price, stock and visibility changes update only the changed products, products that are deactivated, no longer visible, outside the category filter or deleted are hidden, products are sent in batches of 50 per request (a failing product is isolated, rate limits are requeued), and the connection page has a catalog card with the channel, a category filter, "only available products", the sync counts and a resync button
+
 # 0.11.0
 
 * E-commerce (DeepData): customers and orders are sent to ActiveCampaign's e-commerce API per connection, with amounts in the order's currency (tax, shipping, discounts with their promotions), products with SKU, category, image, URL, price and quantity, shipping method, order number and order link; payments, shipments, cancellations and refunds update the order (cancelled and refunded orders keep their products with amounts 0, or are deleted), historical orders are imported from the administration within a configurable window without starting automations, and deleted orders and customers are deleted in ActiveCampaign

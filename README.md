@@ -187,7 +187,7 @@ API, imports and state transitions (order, payment and delivery states are part 
 |--------------------------|--------------------------------------------------------|-----------------|
 | `activecampaign.contact` | customers, newsletter recipients without customer account | customer, address, tags, newsletter recipient, customer group (all its customers), orders (order statistics) |
 | `activecampaign.order`   | orders (live version)                                  | order, line items, transactions, deliveries, addresses, order customer |
-| `activecampaign.product` | products visible in a connected sales channel          | product, translations, prices, media, categories, visibilities, SEO URLs; a parent change includes its variants |
+| `activecampaign.product` | products visible in a connected sales channel (and products sent before, to hide them) | product, translations, prices, media, categories, visibilities (also removed ones), SEO URLs, stock changes of orders; a parent change includes its variants |
 
 - **Only real changes are sent**: the indexer builds the payload of the changed records, compares its
   hash with the sync state and queues only changed ones. Saving a record without changes, changing a
@@ -226,8 +226,6 @@ API, imports and state transitions (order, payment and delivery states are part 
 - **Customer statistics** for payloads (`aggregate.*` sources: `orderCount`, `lifetimeValue`,
   `averageOrderValue`, `lastOrderDate`, `favouriteCategoryId`, `favouriteCategoryName`) count the
   orders of the connection's sales channels in the default currency, without cancelled orders.
-- Until the payload builders of the following releases are installed, the indexers find nothing to
-  build and do nothing.
 
 ## Business events (subscribers)
 
@@ -465,6 +463,46 @@ DeepData connection is missing (assign a sales channel with a domain and save). 
   state after the conversion, `orderUrl` as the link of the cart blocks, the 422 of a taken
   e-commerce customer address, the unit of zero-decimal currencies (JPY), whether deleting an
   e-commerce customer deletes its orders and carts.
+
+## Product catalog
+
+Module `productCatalog` (needs an ActiveCampaign plan with e-commerce and the connection's DeepData
+connection). Products go to ActiveCampaign's Ecommerce product catalog (GraphQL
+`bulkUpsertProducts`), which feeds the product blocks and recommendations of e-mails. Options are in
+the *Product catalog* card of the connection.
+
+- **What is sent**: one ActiveCampaign product per buyable product: simple products and variants
+  (`storePrimaryId` = product id, the same id as the products of e-commerce orders; parents with
+  variants are not sent, the variants carry the parent as base product). Name (variants with their
+  option names), description (plain text, at most 2,000 characters), SKU, EAN, brand, categories of
+  the sales channel's navigation (main category first, at most 20), tags, cover image (a thumbnail
+  at least 600 px wide when there is one) and up to 10 images of the base product, canonical SEO URL
+  (else `/detail/{id}`), price, currency, sale flag (a list price above the price) and stock status
+  (in stock; backorder when it may be sold without stock; out of stock for a closeout without stock).
+- **Catalog sales channel**: one ActiveCampaign product per connection, so language, currency, price
+  (unit price for one piece of the channel's default customer group, gross or net as the group
+  displays it) and URL (the domain of the channel's language and currency) come from one channel:
+  the configured catalog channel when the product is visible there, else the first assigned sales
+  channel it is visible in. Prices in other currencies, customer group and rule prices (advanced
+  prices with a rule) are not sent.
+- **Filters**: categories (with their subcategories; empty: all), *Only available products* (off by
+  default: out-of-stock products are sent with their stock status).
+- **Changes**: product writes (administration, API, imports) go through the indexer; stock changes of
+  orders through Shopware's stock event. Only the changed products are sent, in requests of up to 50
+  products (`mvx_active_campaign.catalog.upsert_batch_size`, at most 100, split before 400 KB). After
+  a change of the catalog options the card offers *Synchronise catalog* (the product reindex). A
+  changed list price that starts on a date, a rule price or a renamed category or media file is not
+  detected: run the product reindex.
+- **Hidden products**: a deactivated product, one no longer visible in a sales channel of the
+  connection, outside the category filter, unavailable while only available products are sent, or
+  deleted (with its variants) is sent with `isDeleted: true` and `isVisible: false`. A product that
+  was never sent costs no request; a reactivated product comes back.
+- **Errors**: a product the API rejects is isolated by splitting the request and given up with the
+  message; rate limits requeue the products after `Retry-After`. A full sync of 50,000 products takes
+  about 1,000 requests (4 per second per account).
+- Not verified on a live account (`@todo sandbox`): the response of `bulkUpsertProducts` (product ids,
+  partial errors), the maximum products per request, whether `isDeleted` hides a product from product
+  blocks, the price as a decimal amount, image lists of the base product and the description length.
 
 ## ActiveCampaign API client
 

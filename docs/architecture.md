@@ -17,7 +17,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Api`         | HTTP client for the ActiveCampaign API v3, request/response objects, errors |
 | `Sync`        | Synchronisation use cases and message handlers (queue)                       |
 | `Contact`     | Contact payloads, writers, bulk import and delete reaction (module contacts) |
-| `Ecom`        | DeepData customers, orders and abandoned carts (modules deepData, abandonedCart) |
+| `Ecom`        | DeepData customers, orders, abandoned carts and the product catalog (modules deepData, abandonedCart, productCatalog) |
 | `Mapping`     | Mapping of Shopware entities to ActiveCampaign payloads                     |
 | `Indexer`     | Entity indexers that detect changes and dispatch sync messages              |
 | `Subscriber`  | Event subscribers that dispatch sync messages                                |
@@ -413,6 +413,10 @@ Ecom\Customer\EcomCustomerBuilder (customer, ecom_customer) ─ EcomCustomerWrit
 Ecom\Order\EcomOrderBuilder (order, ecom_order) ─ OrderAmounts, OrderStateMapper (pure), Product\ProductLineEnricher, Url\StorefrontUrlResolver
 Ecom\Order\EcomOrderWriter ─ Customer\EcomCustomerResolver (customer lock) ─ Cart\CartStore (converted cart) ─► Api ecomOrders
 Ecom\Delete\EcomDeleteReaction (SyncedRecordsDeletedEvent) ─► DeleteEcomRecordMessage ─► DeleteEcomRecordHandler
+Ecom\Product\ProductPayloadBuilder (product, product) ─ CatalogSettingsProvider, ProductRecordLoader (sales_channel.product), ProductPayloadMapper (pure), ProductUrlResolver
+Ecom\Product\ProductBatchWriter (BatchWriterInterface) ─► ProductMutation ─► Api ecom/graphql bulkUpsertProducts
+Ecom\Product\ProductDeleteReaction (SyncedRecordsDeletedEvent) ─► DeleteProductsMessage ─► DeleteProductsHandler (hidden upsert)
+ProductStockAlteredEvent / product_visibility delete ─► Subscriber\Product\ProductChangeSubscriber ─► Indexer\ProductChangesMessage ─► ProductChangesHandler ─► RecordChangeProcessor
 CartSavedEvent / CartVerifyPersistEvent / CartConvertedEvent ─► Cart\CartCaptureSubscriber ─► activecampaign_cart (one statement)
 Cart\CartScanTask (5 min) ─► CartScanner ─► SyncCartMessage ─► SyncCartHandler ─► Api ecomOrders (externalcheckoutid)
 Storefront\Cart\CartRecoveryController ─ Cart\CartRecoverySigner ─► CartService (no login)
@@ -425,10 +429,9 @@ Storefront\Cart\CartRecoveryController ─ Cart\CartRecoverySigner ─► CartSe
   the order, its transactions and deliveries; `source` and the import window are relative to the
   fixed `deep_data_since` of the connection. Queries per batch: orders, lines, payments, deliveries,
   refunds, history and domains one each, plus three per sales channel and language (enricher).
-- **Contract with the product catalog (12)**: the external id of an e-commerce order product is the
-  product id of the variant (`order_line_item.product_id`, for carts the line's referenced id). The
-  catalog must use the same id as `storePrimaryId`; `ProductLineEnricher` (category, image, URL) is
-  shared with it.
+- **Contract with the product catalog**: the external id of an e-commerce order product is the
+  product id of the variant (`order_line_item.product_id`, for carts the line's referenced id); the
+  catalog uses the same id as `storePrimaryId`. Both build product URLs with `ProductUrlResolver`.
 - **Amounts**: value × 100, rounded, in the order's currency (no conversion), for every currency
   (`@todo sandbox` zero-decimal currencies).
 - **E-commerce customer on demand**: `EcomCustomerResolver::ensure()` builds the customer through
@@ -460,6 +463,40 @@ Storefront\Cart\CartRecoveryController ─ Cart\CartRecoverySigner ─► CartSe
   own controllers) redirects to the cart's domain, switches the currency with `ContextSwitchRoute`,
   adds the missing products with `LineItemFactoryRegistry` and `CartService` and never touches the
   customer of the context.
+- **Catalog payload** (`ProductPayloadBuilder`): settings by connection id (`CatalogSettingsProvider`:
+  DeepData id, assigned channels ordered by sales channel creation, catalog channel, categories, only
+  available), two pre-queries (`ProductRecordLoader::records()`: parent, children, inherited active,
+  available, visibilities of the product or its parent, inherited category tree), then per effective
+  channel (`CatalogSettings::channelFor()`) one `sales_channel.product` search with an anonymous
+  `SalesChannelContext` created per call (a context knows only the taxes of its creation time; it has
+  no rules, so rule prices are not applied), domains and SEO paths. The draft's sales channel is that
+  channel, so `SyncGate` checks module and ownership for it. Parents with variants: `variant_parent`;
+  inactive, invisible, filtered or unavailable (option) products and products the channel search
+  does not return: the hidden payload `{storePrimaryId, legacyConnectionId, isDeleted: true,
+  isVisible: false, _hide}` (keys starting with `_` are internal and never sent). Queries per
+  batch are constant (checked by `ProductCatalogLoadTest`).
+- **Batch writer** (`Sync\Engine\BatchWriterInterface`, optional per type instead of a
+  `RemoteWriterInterface`): `SyncRecordsHandler` runs gate, change detection and lock for every
+  record as before, then one `writeMany()` with the locked records; each record gets a `WriteResult`
+  or its error (recorded as usual, a `RateLimitedException` requeues only those records with the
+  Retry-After delay). `ProductBatchWriter` chunks by count and body size, bisects a chunk on a
+  GraphQL error until the failing product is isolated, gives the rest of the call to the error of a
+  rate limit or server error, skips hidden payloads of products that were never sent (remote ref
+  `sent`) and takes the ActiveCampaign id from the response (matched by `storePrimaryId`).
+- **Hiding**: `ChannelConnectionMap` maps products also to the connections that already have a sync
+  state for them, and the full reindex includes them, so a product that lost all visibilities is
+  still built for that connection and hidden. Deletes: `SyncedRecordDeleteSubscriber` adds the
+  variants of deleted parents (the database cascade deletes them without delete commands), and
+  `ProductDeleteReaction` sends one `DeleteProductsMessage` per connection and 50 products (hidden
+  upsert by key; `deleteProduct` is not used).
+- **Stock and visibility deletes** are not visible in the indexer's write event (stock is plain SQL in
+  `StockStorage`, which dispatches `ProductStockAlteredEvent` after updating `stock` and `available`
+  in 6.6 and 6.7; a visibility delete has no product id). `ProductChangeSubscriber` queues the
+  products with a `ProductChangesMessage` (activecampaign transport; the handler runs
+  `RecordChangeProcessor` on the live lane), so the checkout builds no catalog payloads.
+- **Catalog options** (`catalog_sales_channel_id` FK set null, `catalog_category_ids`,
+  `catalog_only_available`): `ConnectionWriter` sets `catalog_settings_changed_at` when they change;
+  the reindex route with `connectionId` and type product clears it.
 
 ## Dates
 
