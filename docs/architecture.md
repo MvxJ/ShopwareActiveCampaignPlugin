@@ -32,7 +32,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.8.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Contact`, `Indexer`, `Lifecycle`,
+Present in 0.9.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Contact`, `Indexer`, `Lifecycle`,
 `Mapping`, `Migration`, `Subscriber`, `Sync`.
 
 ### Dependency direction
@@ -45,8 +45,9 @@ Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config
 ```
 
 - `Subscriber` may use `Indexer\RecordChangeProcessor` (the one way to queue a record change).
-- `Api` depends on nothing else in the plugin; `Mapping` depends only on Shopware entities and the
-  connection entity (mappings belong to a connection).
+- `Api` depends on nothing else in the plugin; `Mapping` depends on Shopware entities, the
+  connection entity (mappings belong to a connection), the field types and clients of `Api` and the
+  customer aggregates of `Sync` (field mapping).
 - Nothing depends on `Admin`, `Storefront` or `StoreApi`; they are entry points only.
 - Every layer may read `Config`.
 
@@ -327,6 +328,47 @@ Delete\ContactDeleteReaction (SyncedRecordsDeletedEvent) ─► DeleteContactMes
 - Connection columns `sync_guests`, `contact_note`, `contact_delete_mode` and list mapping column
   `requires_consent` (migration 1797465600). `DoubleOptInMode::ActiveCampaign` is reserved: the
   action route rejects it and the contact sync treats a stored value like `shopware`.
+
+## Field mapping
+
+```
+Contact\Field\MappedFieldValueContributor (ContactFieldContributorInterface)
+   Mapping\Field\FieldMappingProvider (active contact mappings out/both, target field:<id>)
+   Mapping\Field\Source\ContactSourceLoader (only the sections the mappings read)
+   Mapping\Field\FieldValueResolver ─ Transform\TransformationType (ordered) ─ Transform\TargetValueFormatter
+Admin\Controller\FieldMappingController ─ Source\SourceCatalog (+ CustomFieldCatalog)
+   ─ Remote\{RemoteFieldStore, FieldMetadataRefresher, RemoteFieldCreator, FieldOptionSynchronizer}
+   ─ Contact\Field\ContactPayloadPreview ─ Defaults\DefaultFieldMappingCreator ─ Indexer\Reindexer
+```
+
+- **One write path**: values travel in the contact payload (`contact.fieldValues`), so they reach
+  `contact/sync` and `bulk_import` (`BulkContact::fields`) and are part of the hash; a mapping or
+  value change changes the hash by itself. `fieldValues` endpoints are not used.
+- **Hash stability**: the contributor reads only by record ids and the connection id. The
+  ActiveCampaign type is stored on the mapping (`target_field_type`), never read from the field
+  cache, so the hourly refresh cannot change payloads. Translated values come from the record's
+  language. Money is `Source\Cents` and formatted with integer math.
+- **Queries** per batch: custom field types 1, customers or recipients 1, tags 1, addresses 1
+  (UNION of billing and shipping), aggregates 3 (channels + `CustomerAggregateLoader`), context 4 — each
+  only when a mapping reads the section.
+- **Transformations** are a closed set (`TransformationType` enum with `validate()` and `apply()`);
+  `MappingWriteValidator` rejects unknown types and options, source paths that do not belong to the
+  source type, contact targets other than standard keys or `field:<id>`, and unknown field types.
+- **Field cache** `activecampaign_remote_field` (plain SQL, PK connection + field id, FK cascade):
+  replaced per connection by `FieldMetadataRefresher` (a `MetadataRefresherInterface`, hourly, and
+  on demand). `RemoteFieldCreator` reuses fields by normalised personalization tag (`Remote\Perstag`),
+  cache first, then a fresh read.
+- **Preview** builds through `PayloadFactory` with `Context::createCLIContext()` and reads the payload
+  with `ContactRequestFactory`, like the writer; the body is `ContactPayload::toArray()`.
+- **Defaults**: `Defaults\DefaultFieldMappingSubscriber` queues `CreateDefaultFieldMappingsMessage`
+  (operation message) for every inserted connection; the handler creates the `SW_*` fields and the
+  mappings (`is_default`), skipping mapped targets and existing defaults.
+- **Resync prompt**: `FieldMappingChangeListener` reads the connections of mapping writes and deletes
+  in `PreWriteValidationEvent` and sets `activecampaign_connection.field_mapping_changed_at` (write
+  protected) after the write. The resync route starts `Reindexer::reindex(['contact'], [ecom-customer
+  skipped])` and clears it; it covers every connection, but unchanged hashes send nothing.
+- Account and deal targets reuse `FieldValueResolver` when the CRM module adds their contributors;
+  the `in` direction is reserved for webhooks.
 
 ## Dates
 

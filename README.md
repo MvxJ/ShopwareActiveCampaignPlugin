@@ -273,7 +273,7 @@ contacts; the e-mail address (lowercased) is the key, the contact id is kept in 
   sales channel, not a guest) is the customer's contact; the recipient itself is never sent.
   Customers go to the connection of the sales channel they registered in.
 - **Fields**: e-mail, first and last name, phone of the default billing address. Custom field values
-  come from `Contact\Field\ContactFieldContributorInterface` services (field mapping).
+  come from `Contact\Field\ContactFieldContributorInterface` services, see *Field mapping*.
 - **Consent** comes from Shopware's `newsletter_recipient.status`: `direct` and `optIn` are consent,
   `optOut` is withdrawn, `notSet` (double opt-in mail sent, not confirmed) and no subscription are
   no consent. A newsletter recipient without consent is not sent at all.
@@ -310,6 +310,58 @@ contacts; the e-mail address (lowercased) is the key, the contact id is kept in 
   `POST .../sync-report/{connectionId}/retry`.
 - Not verified on a live account (`@todo sandbox`): the error of `PUT contacts/{id}` with a taken
   address, the merge errors and the answer of `import/info`.
+
+## Field mapping
+
+Connection page → *Field mapping* (`#/mvx/active/campaign/connection/detail/<id>/fields`). Each
+mapping writes one Shopware value into one ActiveCampaign custom contact field (`field:<id>`); the
+standard fields (e-mail, names, phone) stay with the contact sync. Only the contact target is
+available; accounts and deals follow with the CRM module.
+
+- **Sources** (`GET /api/_action/mvx-active-campaign/field-mapping/{connectionId}/sources`):
+  `customer.*` (customer number, salutation key, title, company, birthday, account type, VAT ids,
+  created / first login, active, guest, tags, group name and id), `billingAddress.*` and
+  `shippingAddress.*` of the default addresses (street, zip code, city, country ISO and name, state,
+  company, department, phone, additional lines), custom fields of customers and addresses
+  (`customer.customFields.<name>`, `billingAddress.customFields.<name>`), order statistics
+  (`aggregate.orderCount`, `lifetimeValue`, `averageOrderValue`, `lastOrderDate`,
+  `favouriteCategoryName`), `context.*` (sales channel id and name, language locale and name,
+  currency, storefront, cart and account URL) and constants. Newsletter recipients without an account
+  have e-mail, names, salutation, title, zip code, city, street and `context.*`. Translated values use
+  the record's language (then the sales channel's, then the system language).
+- **Transformations** (in order): `dateFormat {format}` (UTC), `lowercase`, `uppercase`, `trim`,
+  `truncate {length}`, `valueMap {map, default?}`, `boolean {true, false}`, `fallback {value}`,
+  `join {separator}`. Then the value is written in the format of the field type: text 255 characters
+  (text area 65,535), number and currency as decimal (money `12.34`, integer math), date `Y-m-d`,
+  date and time ATOM in UTC, dropdown and radio the option value, multi select and checkbox
+  `||a||b||`. A Shopware bool fills a checkbox field with the single option `Yes`; unchecked clears it.
+- **Empty values are not sent** (they never clear data in ActiveCampaign); `fallback` with `""` is the
+  explicit way to clear a field.
+- **Creating fields**: *Create ActiveCampaign field* proposes title, type and options from the chosen
+  source and saves the mapping in the same step (`POST .../field-mapping/{connectionId}/fields`
+  `{title, type, perstag?, options?, listIds?}`; no lists = all lists). A field with the same
+  personalization tag is reused, so repeating a create never makes a duplicate. *Add missing options*
+  (`POST .../fields/{fieldId}/options/sync {sourcePath}`) adds the options of a Shopware select that the
+  ActiveCampaign field lacks; options are never removed or renamed.
+- **Field cache** (`activecampaign_remote_field`): fields with options and list relations, refreshed
+  hourly by the metadata task, with *Refresh ActiveCampaign fields* and after a create. The type of a
+  mapped field is stored on the mapping (`targetFieldType`), so a refresh never changes payloads.
+- **Preview** (`POST .../field-mapping/{connectionId}/preview {customerId | newsletterRecipientId}`):
+  the request body of `contact/sync` built exactly like the sync (saved mappings), list statuses,
+  whether it would be sent (hash differs from the last sent one) and warnings (field or option not in
+  the cache).
+- **Default mappings** (created for every new connection in the queue and with *Create default
+  mappings*): sales channel, language, customer group, customer number, birthday, order count,
+  lifetime and average order value (number), last order date, storefront and cart URL, in fields with
+  the tags `SW_*` (reused when they exist). Targets that are already mapped are skipped.
+- **Resync prompt**: every mapping change stores `fieldMappingChangedAt` on the connection; the
+  mapping page and the connection page then offer *Synchronise contacts*
+  (`POST .../field-mapping/{connectionId}/resync`, a full contact reindex on the bulk lane in which
+  only contacts whose payload changed are sent) or *Later* (`{dismiss: true}`). Without a resync each
+  contact gets the new values with its next change.
+- Not verified on a live account (`@todo sandbox`): the sideloaded `fieldOptions` / `fieldRels` of
+  `GET /fields`, and the value formats of multi select, date and time and currency fields in
+  `contact/sync` and `bulk_import`.
 
 ## ActiveCampaign API client
 

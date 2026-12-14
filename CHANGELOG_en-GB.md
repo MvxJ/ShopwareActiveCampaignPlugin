@@ -1,3 +1,7 @@
+# 0.9.0
+
+* Custom fields and field mapping: Shopware values (customer, default addresses, customer group, sales channel, language, storefront and cart URLs, custom fields of customers and addresses, order statistics) are mapped to ActiveCampaign contact fields per connection with transformations (date format, lower and upper case, trim, truncate, value map, yes/no text, fallback, join) and the format of the field type, ActiveCampaign fields with options and list relations are created from the administration without duplicates, missing select options are added, a preview shows exactly the payload that is sent, default mappings are created for new connections, and a mapping change offers to synchronise the contacts again
+
 # 0.8.0
 
 * Contacts and lists: customers and newsletter recipients are synchronised as ActiveCampaign contacts (one contact per e-mail address) with their list statuses from the list mappings per sales channel, language and customer group, newsletter consent from Shopware's double opt-in (no list before the confirmation, unsubscribed on opt-out), list mappings that may add customers without consent only when explicitly allowed, e-mail changes that update the contact or merge it into the owner of the new address, optional guest contacts without lists, a note with the customer link, deletion of the contact when its last Shopware record is deleted, historical import through the bulk import and a contact import card with failed rows and retry in the administration
