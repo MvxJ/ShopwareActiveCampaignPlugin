@@ -12,8 +12,14 @@ use Shopware\Core\TestBootstrapper;
 $shopRoot = dirname(__DIR__, 4);
 $standalone = ($_SERVER['MVX_TEST_STANDALONE'] ?? getenv('MVX_TEST_STANDALONE')) === '1';
 
-if (!$standalone && is_file($shopRoot . '/vendor/shopware/core/TestBootstrapper.php')) {
-    require_once $shopRoot . '/vendor/shopware/core/TestBootstrapper.php';
+// Project installation (vendor/shopware/core) or a shopware/shopware checkout (src/Core), as used in CI
+$testBootstrapper = array_values(array_filter(
+    [$shopRoot . '/vendor/shopware/core/TestBootstrapper.php', $shopRoot . '/src/Core/TestBootstrapper.php'],
+    'is_file',
+))[0] ?? null;
+
+if (!$standalone && $testBootstrapper !== null) {
+    require_once $testBootstrapper;
 
     $loader = (new TestBootstrapper())
         ->setProjectDir($shopRoot)
