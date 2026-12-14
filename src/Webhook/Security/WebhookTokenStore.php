@@ -43,7 +43,8 @@ final readonly class WebhookTokenStore
 
     public function rotate(string $connectionId): string
     {
-        $token = rtrim(strtr(base64_encode(random_bytes(self::TOKEN_BYTES)), '+/', '-_'), '=');
+        // CSPRNG; random_bytes() is declared without a return type by random_compat on older Shopware versions
+        $token = rtrim(strtr(base64_encode(openssl_random_pseudo_bytes(self::TOKEN_BYTES)), '+/', '-_'), '=');
         $this->secrets->store($connectionId, SecretField::WebhookToken, $token);
 
         return $token;
