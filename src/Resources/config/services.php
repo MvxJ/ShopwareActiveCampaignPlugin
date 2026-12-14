@@ -15,6 +15,9 @@ use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\MailingList\Entity\ListMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\Tag\Entity\TagRuleDefinition;
 use Mvx\ActiveCampaign\Sync\State\Entity\SyncStateDefinition;
+use Mvx\ActiveCampaign\Sync\Task\MetadataRefreshTask;
+use Mvx\ActiveCampaign\Sync\Task\SyncPruneTask;
+use Mvx\ActiveCampaign\Sync\Task\SyncRetryTask;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
@@ -29,6 +32,10 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
  *
  * Lifecycle classes are excluded: they run while the plugin is inactive and are built by hand,
  * see Lifecycle\Uninstall\UninstallCleanerFactory.
+ *
+ * Queue transports and routing live in packages/mvx_active_campaign_messenger.php (bundle
+ * configuration). Payload builders, writers, bulk writers and metadata refreshers are tagged through
+ * #[AutoconfigureTag] on their interfaces.
  *
  * The Api layer is excluded from the automatic loading because most of its classes are
  * per-connection objects or DTOs; its few services are registered below.
@@ -51,6 +58,13 @@ return static function (ContainerConfigurator $configurator): void {
     // Optional dedicated key for connection secrets (base64, 32 bytes); without it the key is
     // derived from APP_SECRET.
     $parameters->set('env(MVX_ACTIVE_CAMPAIGN_SECRET_KEY)', '');
+    // Sync engine: delay of live messages so that a burst of changes is sent once, backoff of failed
+    // records (the last failure gives up), coalesce window of queued changes and the age after which
+    // a pending change counts as lost and is queued again.
+    $parameters->set('mvx_active_campaign.sync.debounce_seconds', 5);
+    $parameters->set('mvx_active_campaign.sync.retry_delays_seconds', [60, 300, 1800, 7200, 43200]);
+    $parameters->set('mvx_active_campaign.sync.coalesce_window_seconds', 900);
+    $parameters->set('mvx_active_campaign.sync.stale_pending_seconds', 3600);
 
     $services = $configurator->services()
         ->defaults()
@@ -113,6 +127,10 @@ return static function (ContainerConfigurator $configurator): void {
     foreach ([SyncStateDefinition::class, FieldMappingDefinition::class, ListMappingDefinition::class, TagRuleDefinition::class] as $definition) {
         $services->set($definition)
             ->tag('shopware.entity.definition', ['entity' => $definition::ENTITY_NAME]);
+    }
+
+    foreach ([SyncRetryTask::class, SyncPruneTask::class, MetadataRefreshTask::class] as $task) {
+        $services->set($task)->tag('shopware.scheduled.task');
     }
 
     $services->set(SecretKey::class)

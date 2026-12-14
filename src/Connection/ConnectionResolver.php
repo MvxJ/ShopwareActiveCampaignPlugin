@@ -75,7 +75,10 @@ final class ConnectionResolver implements EventSubscriberInterface, ResetInterfa
         $this->bySalesChannel = [];
     }
 
-    private static function isUsable(ConnectionEntity $connection): bool
+    /**
+     * Active, with an API key and credentials that can be used.
+     */
+    public static function isUsable(ConnectionEntity $connection): bool
     {
         return $connection->isActive() && $connection->hasApiKey() && $connection->getStatus()->isUsable();
     }
