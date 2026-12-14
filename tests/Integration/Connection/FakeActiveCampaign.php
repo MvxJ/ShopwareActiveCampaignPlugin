@@ -36,6 +36,9 @@ final class FakeActiveCampaign
 
     private int $nextId = 1000;
 
+    /** @var array<int, array{title: string, type: string, perstag: string, options: array<string, string>, lists: list<int>}> custom fields of every account */
+    public array $fields = [];
+
     public static function install(ContainerInterface $container): self
     {
         $client = $container->get('mvx_active_campaign.http_client');
@@ -101,6 +104,7 @@ final class FakeActiveCampaign
             $method === 'GET' && $path === 'customObjects/schemas' => self::json(['schemas' => [], 'meta' => ['total' => 0]]),
             $method === 'POST' && $path === 'connections' => $this->createdConnection($body),
             $method === 'DELETE' && str_starts_with($path, 'connections/') => self::json([]),
+            str_starts_with($path, 'field') => $this->fieldEndpoint($method, $path, self::decode($body)),
             default => $this->contactEndpoint($method, $path, $query, self::decode($body)),
         };
     }
@@ -133,6 +137,63 @@ final class FakeActiveCampaign
             ]),
             default => self::json(['message' => 'No Result found'], 404),
         };
+    }
+
+    /**
+     * Custom fields with sideloaded options and list relations (one page), options and relations.
+     *
+     * @param array<mixed> $body
+     */
+    private function fieldEndpoint(string $method, string $path, array $body): MockResponse
+    {
+        if ($method === 'GET' && $path === 'fields') {
+            $fields = $options = $relations = [];
+            foreach ($this->fields as $id => $field) {
+                $fields[] = ['id' => (string) $id, 'title' => $field['title'], 'type' => $field['type'], 'perstag' => $field['perstag']];
+                foreach ($field['options'] as $value => $label) {
+                    $options[] = ['id' => (string) $this->nextId++, 'field' => (string) $id, 'value' => (string) $value, 'label' => $label];
+                }
+                foreach ($field['lists'] as $list) {
+                    $relations[] = ['id' => (string) $this->nextId++, 'field' => (string) $id, 'relid' => (string) $list];
+                }
+            }
+
+            return self::json(['fields' => $fields, 'fieldOptions' => $options, 'fieldRels' => $relations, 'meta' => ['total' => (string) \count($fields)]]);
+        }
+        if ($method === 'POST' && $path === 'fields') {
+            $field = \is_array($body['field'] ?? null) ? $body['field'] : [];
+            $id = $this->nextId++;
+            $this->fields[$id] = [
+                'title' => \is_string($field['title'] ?? null) ? $field['title'] : '',
+                'type' => \is_string($field['type'] ?? null) ? $field['type'] : 'text',
+                'perstag' => \is_string($field['perstag'] ?? null) ? $field['perstag'] : '',
+                'options' => [],
+                'lists' => [],
+            ];
+
+            return self::json(['field' => ['id' => (string) $id] + $this->fields[$id]], 201);
+        }
+        if ($method === 'POST' && $path === 'fieldOption/bulk') {
+            foreach (\is_array($body['fieldOptions'] ?? null) ? $body['fieldOptions'] : [] as $option) {
+                $id = \is_array($option) && is_numeric($option['field'] ?? null) ? (int) $option['field'] : 0;
+                if (isset($this->fields[$id]) && \is_array($option) && \is_scalar($option['value'] ?? null)) {
+                    $this->fields[$id]['options'][(string) $option['value']] = \is_scalar($option['label'] ?? null) ? (string) $option['label'] : '';
+                }
+            }
+
+            return self::json(['meta' => ['success' => true]]);
+        }
+        if ($method === 'POST' && $path === 'fieldRels') {
+            $relation = \is_array($body['fieldRel'] ?? null) ? $body['fieldRel'] : [];
+            $id = is_numeric($relation['field'] ?? null) ? (int) $relation['field'] : 0;
+            if (isset($this->fields[$id]) && is_numeric($relation['relid'] ?? null)) {
+                $this->fields[$id]['lists'][] = (int) $relation['relid'];
+            }
+
+            return self::json(['fieldRel' => ['id' => (string) $this->nextId++] + $relation], 201);
+        }
+
+        return self::json(['message' => 'No Result found'], 404);
     }
 
     /**
