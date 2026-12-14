@@ -1,0 +1,198 @@
+{% block mvx_ac_flow_action_modal %}
+<sw-modal
+    class="mvx-ac-flow-action-modal"
+    :title="title"
+    variant="default"
+    :is-loading="isLoading"
+    @modal-close="onClose"
+>
+    <div v-if="connectionBound">
+        <sw-alert
+            v-if="!isLoading && connections.length === 0"
+            variant="warning"
+        >
+            {{ $tc('mvx-active-campaign.flow.modal.noConnection') }}
+        </sw-alert>
+
+        <sw-single-select
+            class="mvx-ac-flow-action-modal__connection"
+            :value="config.connectionId"
+            :options="connectionOptions"
+            :label="$tc('mvx-active-campaign.flow.modal.connection')"
+            :help-text="$tc('mvx-active-campaign.flow.modal.connectionHelp')"
+            :error="errorFor('connectionId')"
+            required
+            @update:value="onConnectionChange"
+        />
+
+        <sw-alert
+            v-if="connectionMissing"
+            variant="warning"
+        >
+            {{ $tc('mvx-active-campaign.flow.modal.connectionMissing') }}
+        </sw-alert>
+
+        <sw-alert
+            v-if="loadError"
+            variant="error"
+        >
+            {{ $tc('mvx-active-campaign.flow.modal.loadError') }}
+        </sw-alert>
+
+        <sw-alert
+            v-if="cacheEmpty"
+            variant="info"
+        >
+            {{ $tc('mvx-active-campaign.flow.modal.cacheEmpty') }}
+        </sw-alert>
+    </div>
+
+    <div v-if="isTag">
+        <sw-multi-tag-select
+            class="mvx-ac-flow-action-modal__tags"
+            :value="config.tags"
+            :label="$tc('mvx-active-campaign.flow.modal.tags')"
+            :placeholder="$tc('mvx-active-campaign.flow.modal.tagsPlaceholder')"
+            :error="errorFor('tags')"
+            @update:value="config.tags = $event"
+        />
+        <p class="mvx-ac-flow-action-modal__hint">{{ $tc('mvx-active-campaign.flow.modal.tagsHelp') }}</p>
+    </div>
+
+    <sw-single-select
+        v-if="isList"
+        class="mvx-ac-flow-action-modal__list"
+        :value="config.listId"
+        :options="listOptions"
+        :label="$tc('mvx-active-campaign.flow.modal.list')"
+        :error="errorFor('listId')"
+        :disabled="!config.connectionId"
+        required
+        @update:value="onListChange"
+    />
+
+    <sw-single-select
+        v-if="isAutomation"
+        class="mvx-ac-flow-action-modal__automation"
+        :value="config.automationId"
+        :options="automationOptions"
+        :label="$tc('mvx-active-campaign.flow.modal.automation')"
+        :help-text="$tc('mvx-active-campaign.flow.modal.automationHelp')"
+        :error="errorFor('automationId')"
+        :disabled="!config.connectionId"
+        required
+        @update:value="onAutomationChange"
+    />
+
+    <div v-if="type === 'track_event'">
+        <sw-text-field
+            v-model:value="config.eventName"
+            class="mvx-ac-flow-action-modal__event-name"
+            :label="$tc('mvx-active-campaign.flow.modal.eventName')"
+            :error="errorFor('eventName')"
+            required
+        />
+        <p class="mvx-ac-flow-action-modal__hint">{{ $tc('mvx-active-campaign.flow.modal.eventNameHelp') }}</p>
+        <sw-text-field
+            v-model:value="config.eventData"
+            class="mvx-ac-flow-action-modal__event-data"
+            :label="$tc('mvx-active-campaign.flow.modal.eventData')"
+        />
+        <p class="mvx-ac-flow-action-modal__hint">{{ $tc('mvx-active-campaign.flow.modal.eventDataHelp') }}</p>
+    </div>
+
+    <div v-if="type === 'update_field'">
+        <sw-single-select
+            class="mvx-ac-flow-action-modal__field"
+            :value="config.field"
+            :options="fieldOptions"
+            :label="$tc('mvx-active-campaign.flow.modal.field')"
+            :error="errorFor('field')"
+            :disabled="!config.connectionId"
+            required
+            @update:value="onFieldChange"
+        />
+        <sw-alert
+            v-if="selectedField && selectedField.mapped"
+            variant="warning"
+        >
+            {{ $tc('mvx-active-campaign.flow.modal.fieldMapped') }}
+        </sw-alert>
+        <div
+            v-if="valueOptions.length > 0"
+            key="value-select"
+        >
+            <sw-single-select
+                class="mvx-ac-flow-action-modal__value"
+                :value="config.value"
+                :options="valueOptions"
+                :label="$tc('mvx-active-campaign.flow.modal.value')"
+                @update:value="config.value = $event || ''"
+            />
+        </div>
+        <div
+            v-else
+            key="value-text"
+        >
+            <sw-text-field
+                v-model:value="config.value"
+                class="mvx-ac-flow-action-modal__value"
+                :label="$tc('mvx-active-campaign.flow.modal.value')"
+                :error="errorFor('value')"
+            />
+            <p class="mvx-ac-flow-action-modal__hint">{{ $tc('mvx-active-campaign.flow.modal.valueHelp') }}</p>
+        </div>
+    </div>
+
+    <div v-if="consentOption">
+        <sw-switch-field
+            v-model:value="config.otherLegalBasis"
+            class="mvx-ac-flow-action-modal__legal-basis"
+            :label="$tc('mvx-active-campaign.flow.modal.otherLegalBasis')"
+            bordered
+        />
+        <p class="mvx-ac-flow-action-modal__hint">{{ $tc('mvx-active-campaign.flow.modal.otherLegalBasisHelp') }}</p>
+        <sw-alert
+            v-if="config.otherLegalBasis"
+            variant="warning"
+        >
+            {{ $tc('mvx-active-campaign.flow.modal.otherLegalBasisWarning') }}
+        </sw-alert>
+    </div>
+
+    <p
+        v-if="isTag || isList"
+        class="mvx-ac-flow-action-modal__hint"
+    >
+        {{ $tc('mvx-active-campaign.flow.modal.ownershipHint') }}
+    </p>
+
+    <template #modal-footer>
+        <sw-button
+            v-if="connectionBound && config.connectionId"
+            class="mvx-ac-flow-action-modal__refresh"
+            size="small"
+            :disabled="isLoading"
+            @click="loadOptions(true)"
+        >
+            {{ $tc('mvx-active-campaign.flow.modal.refresh') }}
+        </sw-button>
+
+        <sw-button
+            size="small"
+            @click="onClose"
+        >
+            {{ $tc('global.default.cancel') }}
+        </sw-button>
+
+        <sw-button
+            class="mvx-ac-flow-action-modal__save"
+            variant="primary"
+            size="small"
+            @click="onSave"
+        >
+            {{ sequence.id ? $tc('sw-flow.modals.buttonSaveAction') : $tc('sw-flow.modals.buttonAddAction') }}
+        </sw-button>
+    </template>
+</sw-modal>
+{% endblock %}

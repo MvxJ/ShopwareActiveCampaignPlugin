@@ -1,0 +1,87 @@
+{
+    "sw-flow": {
+        "actions": {
+            "group": {
+                "mvxActiveCampaign": "ActiveCampaign"
+            }
+        },
+        "triggers": {
+            "mvxActiveCampaign": "ActiveCampaign",
+            "contact": "Kontakt",
+            "unsubscribed": "Abgemeldet",
+            "subscribed": "Angemeldet",
+            "tagAdded": "Tag hinzugefügt",
+            "tagRemoved": "Tag entfernt",
+            "deal": "Deal",
+            "updated": "Geändert",
+            "form": "Formular",
+            "doubleOptIn": "Double-Opt-in"
+        }
+    },
+    "mvx-active-campaign": {
+        "flow": {
+            "actions": {
+                "add_tag": "ActiveCampaign: Tags hinzufügen",
+                "remove_tag": "ActiveCampaign: Tags entfernen",
+                "subscribe_list": "ActiveCampaign: in Liste eintragen",
+                "unsubscribe_list": "ActiveCampaign: aus Liste austragen",
+                "add_automation": "ActiveCampaign: zu Automatisierung hinzufügen",
+                "remove_automation": "ActiveCampaign: aus Automatisierung entfernen",
+                "track_event": "ActiveCampaign: Event senden",
+                "update_field": "ActiveCampaign: Kontaktfeld setzen"
+            },
+            "description": {
+                "tags": "Tags",
+                "list": "Liste",
+                "automation": "Automatisierung",
+                "event": "Event",
+                "eventData": "Event-Daten",
+                "field": "Feld",
+                "value": "Wert",
+                "consent": "Einwilligung",
+                "newsletterConsent": "nur mit Newsletter-Einwilligung",
+                "otherLegalBasis": "andere Rechtsgrundlage erklärt"
+            },
+            "modal": {
+                "connection": "ActiveCampaign-Verbindung",
+                "connectionHelp": "Listen, Automatisierungen und Felder gehören zu einem ActiveCampaign-Konto. Die Aktion läuft nur für Verkaufskanäle dieser Verbindung; bei mehreren Verbindungen eine Aktion je Verbindung anlegen.",
+                "noConnection": "Keine aktive Verbindung hat das Modul Flow Builder eingeschaltet.",
+                "connectionMissing": "Die gespeicherte Verbindung ist inaktiv, gelöscht oder hat das Modul Flow Builder ausgeschaltet.",
+                "loadError": "Die Daten der Verbindung konnten nicht geladen werden.",
+                "cacheEmpty": "Noch nichts zwischengespeichert. Klicken Sie auf „Aus ActiveCampaign aktualisieren“.",
+                "refresh": "Aus ActiveCampaign aktualisieren",
+                "tags": "Tags",
+                "tagsPlaceholder": "Tag-Namen eingeben…",
+                "tagsHelp": "Tags werden in jeder Verbindung über den Namen gefunden und angelegt, wenn sie noch nicht existieren.",
+                "list": "Liste",
+                "automation": "Automatisierung",
+                "automationHelp": "Inaktive Automatisierungen sind markiert; ActiveCampaign lehnt das Hinzufügen von Kontakten ab.",
+                "inactive": "inaktiv",
+                "eventName": "Event-Name",
+                "eventNameHelp": "1 bis 32 Zeichen: a-z, 0-9 und _. Das Event-Tracking muss für die Verbindung eingerichtet sein.",
+                "eventData": "Event-Daten",
+                "eventDataHelp": "Optionaler fester Text, der als Wert des Events gesendet wird.",
+                "field": "Kontaktfeld",
+                "fieldMapped": "Eine Feldzuordnung schreibt dieses Feld: Die nächste Kontaktsynchronisation überschreibt den Wert.",
+                "value": "Wert",
+                "valueHelp": "Fester Text. Mehrfachfelder: {'||'}a{'||'}b{'||'}, Datumsangaben: JJJJ-MM-TT.",
+                "standardField": {
+                    "firstName": "Vorname",
+                    "lastName": "Nachname",
+                    "phone": "Telefon"
+                },
+                "otherLegalBasis": "Der Shop hat eine andere Rechtsgrundlage",
+                "otherLegalBasisHelp": "Standardmäßig läuft diese Aktion nur, wenn der Kunde im Verkaufskanal eine Newsletter-Einwilligung hat (Status opt-in oder direkt), da ein Flow ohne die Cookie-Auswahl des Besuchers läuft.",
+                "otherLegalBasisWarning": "Die Aktion läuft jetzt ohne Newsletter-Einwilligung. Sie sind dafür verantwortlich, eine Rechtsgrundlage für diese Verarbeitung zu haben.",
+                "ownershipHint": "Von Flows gesetzte Tags und Listen werden nicht von den Tag-Regeln oder Listenzuordnungen des Plugins verwaltet: Regeln entfernen nie einen Tag, den zuerst ein Flow hinzugefügt hat, und die nächste Kontaktsynchronisation macht eine Listenänderung eines Flows nicht rückgängig.",
+                "error": {
+                    "required": "Dieses Feld ist erforderlich.",
+                    "tooMany": "Höchstens 20 Tags.",
+                    "invalidTag": "Tag-Namen dürfen nicht leer sein, nicht mit Leerzeichen beginnen oder enden, keine Kommas enthalten und höchstens 200 Zeichen haben.",
+                    "invalidEventName": "1 bis 32 Zeichen verwenden: a-z, 0-9 und _.",
+                    "tooLong": "Höchstens 1000 Zeichen."
+                }
+            }
+        }
+    }
+}

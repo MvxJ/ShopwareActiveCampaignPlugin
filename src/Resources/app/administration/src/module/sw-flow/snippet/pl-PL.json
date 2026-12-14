@@ -1,0 +1,87 @@
+{
+    "sw-flow": {
+        "actions": {
+            "group": {
+                "mvxActiveCampaign": "ActiveCampaign"
+            }
+        },
+        "triggers": {
+            "mvxActiveCampaign": "ActiveCampaign",
+            "contact": "Kontakt",
+            "unsubscribed": "Wypisał się",
+            "subscribed": "Zapisał się",
+            "tagAdded": "Dodano tag",
+            "tagRemoved": "Usunięto tag",
+            "deal": "Deal",
+            "updated": "Zmieniono",
+            "form": "Formularz",
+            "doubleOptIn": "Podwójne potwierdzenie"
+        }
+    },
+    "mvx-active-campaign": {
+        "flow": {
+            "actions": {
+                "add_tag": "ActiveCampaign: dodaj tagi",
+                "remove_tag": "ActiveCampaign: usuń tagi",
+                "subscribe_list": "ActiveCampaign: zapisz na listę",
+                "unsubscribe_list": "ActiveCampaign: wypisz z listy",
+                "add_automation": "ActiveCampaign: dodaj do automatyzacji",
+                "remove_automation": "ActiveCampaign: usuń z automatyzacji",
+                "track_event": "ActiveCampaign: wyślij zdarzenie",
+                "update_field": "ActiveCampaign: ustaw pole kontaktu"
+            },
+            "description": {
+                "tags": "Tagi",
+                "list": "Lista",
+                "automation": "Automatyzacja",
+                "event": "Zdarzenie",
+                "eventData": "Dane zdarzenia",
+                "field": "Pole",
+                "value": "Wartość",
+                "consent": "Zgoda",
+                "newsletterConsent": "tylko ze zgodą na newsletter",
+                "otherLegalBasis": "zadeklarowano inną podstawę prawną"
+            },
+            "modal": {
+                "connection": "Połączenie ActiveCampaign",
+                "connectionHelp": "Listy, automatyzacje i pola należą do jednego konta ActiveCampaign. Akcja działa tylko dla kanałów sprzedaży tego połączenia; przy kilku połączeniach dodaj jedną akcję na połączenie.",
+                "noConnection": "Żadne aktywne połączenie nie ma włączonego modułu Flow Builder.",
+                "connectionMissing": "Zapisane połączenie jest nieaktywne, usunięte lub ma wyłączony moduł Flow Builder.",
+                "loadError": "Nie udało się wczytać danych połączenia.",
+                "cacheEmpty": "Brak danych w pamięci podręcznej. Kliknij „Odśwież z ActiveCampaign”.",
+                "refresh": "Odśwież z ActiveCampaign",
+                "tags": "Tagi",
+                "tagsPlaceholder": "Wpisz nazwy tagów…",
+                "tagsHelp": "Tagi są dopasowywane po nazwie w każdym połączeniu i tworzone, jeśli jeszcze nie istnieją.",
+                "list": "Lista",
+                "automation": "Automatyzacja",
+                "automationHelp": "Nieaktywne automatyzacje są oznaczone; ActiveCampaign odmawia dodania do nich kontaktów.",
+                "inactive": "nieaktywna",
+                "eventName": "Nazwa zdarzenia",
+                "eventNameHelp": "Od 1 do 32 znaków: a-z, 0-9 i _. Śledzenie zdarzeń musi być skonfigurowane dla połączenia.",
+                "eventData": "Dane zdarzenia",
+                "eventDataHelp": "Opcjonalny stały tekst wysyłany jako wartość zdarzenia.",
+                "field": "Pole kontaktu",
+                "fieldMapped": "To pole jest zapisywane przez mapowanie pól: następna synchronizacja kontaktu nadpisze wartość.",
+                "value": "Wartość",
+                "valueHelp": "Stały tekst. Pola wielokrotnego wyboru: {'||'}a{'||'}b{'||'}, daty: RRRR-MM-DD.",
+                "standardField": {
+                    "firstName": "Imię",
+                    "lastName": "Nazwisko",
+                    "phone": "Telefon"
+                },
+                "otherLegalBasis": "Sklep ma inną podstawę prawną",
+                "otherLegalBasisHelp": "Domyślnie ta akcja działa tylko, gdy klient ma w kanale sprzedaży zgodę na newsletter (status opt-in lub direct), ponieważ flow działa bez wyboru cookies odwiedzającego.",
+                "otherLegalBasisWarning": "Akcja działa teraz bez zgody na newsletter. Odpowiadasz za posiadanie podstawy prawnej tego przetwarzania.",
+                "ownershipHint": "Tagi i listy ustawione przez flow nie są zarządzane przez reguły tagów ani mapowania list wtyczki: reguły nigdy nie usuwają tagu, który pierwszy dodał flow, a następna synchronizacja kontaktu nie cofa zmiany listy wykonanej przez flow.",
+                "error": {
+                    "required": "To pole jest wymagane.",
+                    "tooMany": "Maksymalnie 20 tagów.",
+                    "invalidTag": "Nazwy tagów nie mogą być puste, zaczynać się ani kończyć spacją, zawierać przecinków ani przekraczać 200 znaków.",
+                    "invalidEventName": "Użyj od 1 do 32 znaków: a-z, 0-9 i _.",
+                    "tooLong": "Maksymalnie 1000 znaków."
+                }
+            }
+        }
+    }
+}

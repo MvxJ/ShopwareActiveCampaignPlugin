@@ -6,5 +6,7 @@ import './service/mvx-active-campaign-sync-report.service';
 import './service/mvx-active-campaign-field-mapping.service';
 import './service/mvx-active-campaign-tag.service';
 import './service/mvx-active-campaign-form.service';
+import './service/mvx-active-campaign-flow.service';
 import './module/mvx-active-campaign';
 import './module/sw-cms';
+import './module/sw-flow';

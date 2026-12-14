@@ -1,0 +1,87 @@
+{
+    "sw-flow": {
+        "actions": {
+            "group": {
+                "mvxActiveCampaign": "ActiveCampaign"
+            }
+        },
+        "triggers": {
+            "mvxActiveCampaign": "ActiveCampaign",
+            "contact": "Contact",
+            "unsubscribed": "Unsubscribed",
+            "subscribed": "Subscribed",
+            "tagAdded": "Tag added",
+            "tagRemoved": "Tag removed",
+            "deal": "Deal",
+            "updated": "Updated",
+            "form": "Form",
+            "doubleOptIn": "Double opt-in"
+        }
+    },
+    "mvx-active-campaign": {
+        "flow": {
+            "actions": {
+                "add_tag": "ActiveCampaign: add tags",
+                "remove_tag": "ActiveCampaign: remove tags",
+                "subscribe_list": "ActiveCampaign: subscribe to list",
+                "unsubscribe_list": "ActiveCampaign: unsubscribe from list",
+                "add_automation": "ActiveCampaign: add to automation",
+                "remove_automation": "ActiveCampaign: remove from automation",
+                "track_event": "ActiveCampaign: track event",
+                "update_field": "ActiveCampaign: set contact field"
+            },
+            "description": {
+                "tags": "Tags",
+                "list": "List",
+                "automation": "Automation",
+                "event": "Event",
+                "eventData": "Event data",
+                "field": "Field",
+                "value": "Value",
+                "consent": "Consent",
+                "newsletterConsent": "only with newsletter consent",
+                "otherLegalBasis": "other legal basis declared"
+            },
+            "modal": {
+                "connection": "ActiveCampaign connection",
+                "connectionHelp": "Lists, automations and fields belong to one ActiveCampaign account. The action only runs for sales channels of this connection; add one action per connection if you use several.",
+                "noConnection": "No active connection has the Flow Builder module switched on.",
+                "connectionMissing": "The saved connection is inactive, deleted or has the Flow Builder module switched off.",
+                "loadError": "The data of the connection could not be loaded.",
+                "cacheEmpty": "Nothing cached yet. Click \"Refresh from ActiveCampaign\".",
+                "refresh": "Refresh from ActiveCampaign",
+                "tags": "Tags",
+                "tagsPlaceholder": "Enter tag names…",
+                "tagsHelp": "Tags are matched by name in every connection and created when they do not exist yet.",
+                "list": "List",
+                "automation": "Automation",
+                "automationHelp": "Inactive automations are marked; ActiveCampaign refuses to add contacts to them.",
+                "inactive": "inactive",
+                "eventName": "Event name",
+                "eventNameHelp": "1 to 32 characters: a-z, 0-9 and _. Event tracking must be set up for the connection.",
+                "eventData": "Event data",
+                "eventDataHelp": "Optional static text sent as the event value.",
+                "field": "Contact field",
+                "fieldMapped": "A field mapping writes this field: the next contact sync overwrites the value.",
+                "value": "Value",
+                "valueHelp": "Static text. Multi-value fields: {'||'}a{'||'}b{'||'}, dates: YYYY-MM-DD.",
+                "standardField": {
+                    "firstName": "First name",
+                    "lastName": "Last name",
+                    "phone": "Phone"
+                },
+                "otherLegalBasis": "The shop has another legal basis",
+                "otherLegalBasisHelp": "By default this action only runs when the customer has a newsletter consent (status opt-in or direct) in the sales channel, because a flow runs without the visitor's cookie choice.",
+                "otherLegalBasisWarning": "The action now runs without a newsletter consent. You are responsible for having a legal basis for this processing.",
+                "ownershipHint": "Tags and lists set by flows are not managed by the plugin's tag rules or list mappings: rules never remove a tag that a flow added first, and the next contact sync does not undo a flow's list change.",
+                "error": {
+                    "required": "This field is required.",
+                    "tooMany": "At most 20 tags.",
+                    "invalidTag": "Tag names must not be empty, start or end with spaces, contain commas or exceed 200 characters.",
+                    "invalidEventName": "Use 1 to 32 characters: a-z, 0-9 and _.",
+                    "tooLong": "At most 1000 characters."
+                }
+            }
+        }
+    }
+}
