@@ -108,17 +108,6 @@
             <helpText lang="de-DE">Link der Double-Opt-in-E-Mail von CMS-Formularen mit den Platzhaltern {id} und {token} (z. B. https://pwa.example.com/form-confirm?id={id}&amp;token={token}). Leer: die Bestätigungsseite der Storefront.</helpText>
             <helpText lang="pl-PL">Link w e-mailu double opt-in formularzy CMS z symbolami {id} i {token} (np. https://pwa.example.com/form-confirm?id={id}&amp;token={token}). Puste: strona potwierdzenia w storefroncie.</helpText>
         </input-field>
-        <input-field type="int">
-            <name>formRetentionDays</name>
-            <label>Keep form values (days)</label>
-            <label lang="de-DE">Formularwerte aufbewahren (Tage)</label>
-            <label lang="pl-PL">Przechowywanie wartości formularzy (dni)</label>
-            <helpText>After this many days the e-mail address and the field values of sent, failed and expired form submissions are blanked. The consent proof (time, e-mail hash, IP hash, consent text, element, connection) is kept until the contact is deleted in the shop.</helpText>
-            <helpText lang="de-DE">Nach so vielen Tagen werden E-Mail-Adresse und Feldwerte gesendeter, fehlgeschlagener und abgelaufener Formulareinsendungen geleert. Der Einwilligungsnachweis (Zeit, E-Mail-Hash, IP-Hash, Einwilligungstext, Element, Verbindung) bleibt erhalten, bis der Kontakt im Shop gelöscht wird.</helpText>
-            <helpText lang="pl-PL">Po tylu dniach adres e-mail i wartości pól wysłanych, nieudanych i wygasłych zgłoszeń formularzy są czyszczone. Dowód zgody (czas, hash e-maila, hash IP, treść zgody, element, połączenie) jest przechowywany do usunięcia kontaktu w sklepie.</helpText>
-            <min>1</min>
-            <defaultValue>30</defaultValue>
-        </input-field>
         <input-field type="bool">
             <name>flowBuilder</name>
             <label>Flow Builder actions</label>
@@ -189,6 +178,11 @@
             <helpText lang="pl-PL">Loguje także dane wysyłane do ActiveCampaign. Mogą zawierać dane osobowe; włączaj tylko tymczasowo.</helpText>
             <defaultValue>false</defaultValue>
         </input-field>
+    </card>
+    <card>
+        <title>Privacy and retention</title>
+        <title lang="de-DE">Datenschutz und Aufbewahrung</title>
+        <title lang="pl-PL">Prywatność i retencja</title>
         <input-field type="int">
             <name>logRetentionDays</name>
             <label>Keep event log entries (days)</label>
@@ -199,6 +193,61 @@
             <helpText lang="pl-PL">Ostrzeżenia, błędy i zapisane akcje widoczne w Marketing > ActiveCampaign > Dziennik są usuwane po tylu dniach.</helpText>
             <min>1</min>
             <defaultValue>30</defaultValue>
+        </input-field>
+        <input-field type="int">
+            <name>formRetentionDays</name>
+            <label>Keep form values (days)</label>
+            <label lang="de-DE">Formularwerte aufbewahren (Tage)</label>
+            <label lang="pl-PL">Przechowywanie wartości formularzy (dni)</label>
+            <helpText>After this many days the e-mail address and the field values of sent, failed and expired form submissions are blanked. The consent proof (time, e-mail hash, IP hash, consent text, element, connection) is kept; on erasure only a reduced proof with a keyed e-mail hash stays.</helpText>
+            <helpText lang="de-DE">Nach so vielen Tagen werden E-Mail-Adresse und Feldwerte gesendeter, fehlgeschlagener und abgelaufener Formulareinsendungen geleert. Der Einwilligungsnachweis (Zeit, E-Mail-Hash, IP-Hash, Einwilligungstext, Element, Verbindung) bleibt erhalten; bei einer Löschung bleibt nur ein reduzierter Nachweis mit einem verschlüsselten E-Mail-Hash.</helpText>
+            <helpText lang="pl-PL">Po tylu dniach adres e-mail i wartości pól wysłanych, nieudanych i wygasłych zgłoszeń formularzy są czyszczone. Dowód zgody (czas, hash e-maila, hash IP, treść zgody, element, połączenie) jest zachowywany; po usunięciu danych zostaje tylko skrócony dowód z kluczowanym hashem e-maila.</helpText>
+            <min>1</min>
+            <defaultValue>30</defaultValue>
+        </input-field>
+        <input-field type="int">
+            <name>webhookRetentionDays</name>
+            <label>Keep failed webhook events (days)</label>
+            <label lang="de-DE">Fehlgeschlagene Webhook-Ereignisse aufbewahren (Tage)</label>
+            <label lang="pl-PL">Przechowywanie nieudanych zdarzeń webhooków (dni)</label>
+            <helpText>Failed webhook events (they contain the payload sent by ActiveCampaign) are deleted after this many days. Processed and ignored events are deleted after 7 days.</helpText>
+            <helpText lang="de-DE">Fehlgeschlagene Webhook-Ereignisse (sie enthalten die von ActiveCampaign gesendeten Daten) werden nach so vielen Tagen gelöscht. Verarbeitete und ignorierte Ereignisse nach 7 Tagen.</helpText>
+            <helpText lang="pl-PL">Nieudane zdarzenia webhooków (zawierają dane wysłane przez ActiveCampaign) są usuwane po tylu dniach. Przetworzone i zignorowane zdarzenia po 7 dniach.</helpText>
+            <min>1</min>
+            <defaultValue>30</defaultValue>
+        </input-field>
+        <input-field type="int">
+            <name>cartHistoryDays</name>
+            <label>Keep cart history (days)</label>
+            <label lang="de-DE">Warenkorbverlauf aufbewahren (Tage)</label>
+            <label lang="pl-PL">Przechowywanie historii koszyków (dni)</label>
+            <helpText>Converted and expired cart snapshots are deleted after this many days; abandoned carts at the earliest when their recovery link expires.</helpText>
+            <helpText lang="de-DE">Umgewandelte und abgelaufene Warenkorb-Snapshots werden nach so vielen Tagen gelöscht; abgebrochene Warenkörbe frühestens nach Ablauf ihres Wiederherstellungslinks.</helpText>
+            <helpText lang="pl-PL">Zrealizowane i wygasłe migawki koszyków są usuwane po tylu dniach; porzucone koszyki najwcześniej po wygaśnięciu linku do odzyskania.</helpText>
+            <min>1</min>
+            <defaultValue>30</defaultValue>
+        </input-field>
+        <input-field type="int">
+            <name>syncErrorRetentionDays</name>
+            <label>Keep sync error messages (days)</label>
+            <label lang="de-DE">Synchronisationsfehler aufbewahren (Tage)</label>
+            <label lang="pl-PL">Przechowywanie komunikatów błędów synchronizacji (dni)</label>
+            <helpText>Error messages of failed and skipped sync records are blanked after this many days; the error code stays.</helpText>
+            <helpText lang="de-DE">Fehlermeldungen fehlgeschlagener und übersprungener Synchronisationseinträge werden nach so vielen Tagen geleert; der Fehlercode bleibt.</helpText>
+            <helpText lang="pl-PL">Komunikaty błędów nieudanych i pominiętych rekordów synchronizacji są czyszczone po tylu dniach; kod błędu zostaje.</helpText>
+            <min>1</min>
+            <defaultValue>90</defaultValue>
+        </input-field>
+        <input-field type="int">
+            <name>remoteContactRetentionDays</name>
+            <label>Keep unlinked ActiveCampaign contacts (days)</label>
+            <label lang="de-DE">Nicht verknüpfte ActiveCampaign-Kontakte aufbewahren (Tage)</label>
+            <label lang="pl-PL">Przechowywanie niepowiązanych kontaktów ActiveCampaign (dni)</label>
+            <helpText>Local copies of ActiveCampaign contacts that belong to no customer or newsletter recipient are deleted when no webhook event arrived for this many days.</helpText>
+            <helpText lang="de-DE">Lokale Kopien von ActiveCampaign-Kontakten ohne Kunden oder Newsletter-Empfänger werden gelöscht, wenn so viele Tage kein Webhook-Ereignis kam.</helpText>
+            <helpText lang="pl-PL">Lokalne kopie kontaktów ActiveCampaign bez klienta lub odbiorcy newslettera są usuwane, gdy przez tyle dni nie przyszło żadne zdarzenie webhooka.</helpText>
+            <min>1</min>
+            <defaultValue>180</defaultValue>
         </input-field>
     </card>
     <card>

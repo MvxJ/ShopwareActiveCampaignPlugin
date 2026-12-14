@@ -7,6 +7,7 @@ namespace Mvx\ActiveCampaign\Tests\Unit\Config;
 use Mvx\ActiveCampaign\Config\ConfigKey;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Config\ModuleConfig;
+use Mvx\ActiveCampaign\Privacy\Retention\RetentionSettings;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
@@ -85,11 +86,15 @@ final class ModuleConfigTest extends TestCase
             );
         }
 
-        foreach ([ConfigKey::DEBUG_LOGGING, ConfigKey::LOG_PAYLOADS, ConfigKey::WEBHOOK_BASE_URL, ConfigKey::FORM_CONFIRM_URL, ConfigKey::FORM_RETENTION_DAYS, ConfigKey::LOG_RETENTION_DAYS, ConfigKey::REPORT_ATTRIBUTION_PREFIX] as $key) {
+        foreach ([ConfigKey::DEBUG_LOGGING, ConfigKey::LOG_PAYLOADS, ConfigKey::WEBHOOK_BASE_URL, ConfigKey::FORM_CONFIRM_URL, ConfigKey::FORM_RETENTION_DAYS, ConfigKey::LOG_RETENTION_DAYS, ConfigKey::REPORT_ATTRIBUTION_PREFIX, ...array_keys(RetentionSettings::DEFAULTS)] as $key) {
             static::assertArrayHasKey(substr($key, \strlen(ConfigKey::PREFIX)), $fields);
         }
 
-        static::assertCount(\count(Module::cases()) + 7, $fields, 'config.xml declares fields without a matching key.');
+        foreach (RetentionSettings::DEFAULTS as $key => $default) {
+            static::assertSame((string) $default, $fields[substr($key, \strlen(ConfigKey::PREFIX))], $key);
+        }
+
+        static::assertCount(\count(Module::cases()) + 11, $fields, 'config.xml declares fields without a matching key.');
     }
 
     /**

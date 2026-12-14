@@ -107,9 +107,9 @@ final readonly class WebhookEventStore
     }
 
     /**
-     * Deletes finished events: processed and ignored after 7 days, failed after 30 (personal data).
+     * Deletes finished events: processed and ignored after 7 days, failed after $failedDays (personal data).
      */
-    public function prune(\DateTimeImmutable $now): int
+    public function prune(\DateTimeImmutable $now, int $failedDays = self::KEEP_FAILED_DAYS): int
     {
         return (int) $this->connection->executeStatement(
             'DELETE FROM `' . self::TABLE . '`
@@ -120,7 +120,7 @@ final readonly class WebhookEventStore
                 'ignored' => WebhookEventStatus::Ignored->value,
                 'failed' => WebhookEventStatus::Failed->value,
                 'done' => self::date($now->modify('-' . self::KEEP_DONE_DAYS . ' days')),
-                'failedBefore' => self::date($now->modify('-' . self::KEEP_FAILED_DAYS . ' days')),
+                'failedBefore' => self::date($now->modify('-' . max(1, $failedDays) . ' days')),
             ],
         );
     }

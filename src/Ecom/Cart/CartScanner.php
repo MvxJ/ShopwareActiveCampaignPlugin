@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Ecom\Cart;
 
+use Mvx\ActiveCampaign\Config\ConfigKey;
+use Mvx\ActiveCampaign\Privacy\Retention\RetentionSettings;
 use Mvx\ActiveCampaign\Sync\Queue\SyncDispatcher;
 
 /**
@@ -17,6 +19,7 @@ final readonly class CartScanner
     public function __construct(
         private CartStore $store,
         private SyncDispatcher $dispatcher,
+        private RetentionSettings $retention,
     ) {
     }
 
@@ -25,7 +28,7 @@ final readonly class CartScanner
      */
     public function scan(\DateTimeImmutable $now): int
     {
-        $this->store->housekeeping($now);
+        $this->store->housekeeping($now, $this->retention->days(ConfigKey::CART_HISTORY_DAYS));
 
         $queued = 0;
         $after = null;

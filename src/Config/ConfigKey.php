@@ -20,6 +20,14 @@ final class ConfigKey
 
     public const LOG_RETENTION_DAYS = self::PREFIX . 'logRetentionDays';
 
+    public const WEBHOOK_RETENTION_DAYS = self::PREFIX . 'webhookRetentionDays';
+
+    public const CART_HISTORY_DAYS = self::PREFIX . 'cartHistoryDays';
+
+    public const SYNC_ERROR_RETENTION_DAYS = self::PREFIX . 'syncErrorRetentionDays';
+
+    public const REMOTE_CONTACT_RETENTION_DAYS = self::PREFIX . 'remoteContactRetentionDays';
+
     public const REPORT_ATTRIBUTION_PREFIX = self::PREFIX . 'reportAttributionPrefix';
 
     private function __construct()

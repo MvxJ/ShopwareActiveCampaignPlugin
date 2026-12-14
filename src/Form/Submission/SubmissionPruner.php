@@ -5,27 +5,38 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Form\Submission;
 
 use Mvx\ActiveCampaign\Config\ConfigKey;
-use Shopware\Core\System\SystemConfig\SystemConfigService;
+use Mvx\ActiveCampaign\Privacy\Retention\RetentionPrunerInterface;
+use Mvx\ActiveCampaign\Privacy\Retention\RetentionSettings;
 
 /**
  * Run by the sync prune task: unconfirmed submissions expire after the confirmation window, and the
  * personal values of finished submissions are blanked after the retention period (plugin setting,
  * default 30 days).
  */
-final readonly class SubmissionPruner
+final readonly class SubmissionPruner implements RetentionPrunerInterface
 {
     public const DEFAULT_RETENTION_DAYS = 30;
 
     public function __construct(
         private SubmissionStore $store,
-        private SystemConfigService $config,
+        private RetentionSettings $settings,
     ) {
     }
 
-    public function run(\DateTimeImmutable $now): void
+    public function name(): string
     {
-        $this->store->expirePending($now->modify('-' . ConfirmToken::VALID_DAYS . ' days'), $now);
-        $days = $this->config->getInt(ConfigKey::FORM_RETENTION_DAYS);
-        $this->store->blank($now->modify('-' . ($days > 0 ? $days : self::DEFAULT_RETENTION_DAYS) . ' days'), $now);
+        return 'form_submissions';
+    }
+
+    public function prune(\DateTimeImmutable $now): int
+    {
+        return $this->run($now);
+    }
+
+    public function run(\DateTimeImmutable $now): int
+    {
+        $expired = $this->store->expirePending($now->modify('-' . ConfirmToken::VALID_DAYS . ' days'), $now);
+
+        return $expired + $this->store->blank($this->settings->cutoff(ConfigKey::FORM_RETENTION_DAYS, $now), $now);
     }
 }

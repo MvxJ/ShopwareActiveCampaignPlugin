@@ -4,40 +4,49 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Sync\Task;
 
-use Mvx\ActiveCampaign\Form\Submission\SubmissionPruner;
-use Mvx\ActiveCampaign\Log\LogPruner;
-use Mvx\ActiveCampaign\Sync\State\SyncStateStore;
-use Mvx\ActiveCampaign\Webhook\Inbox\WebhookEventStore;
+use Mvx\ActiveCampaign\Privacy\Retention\RetentionPrunerInterface;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\MessageQueue\ScheduledTask\ScheduledTaskCollection;
 use Shopware\Core\Framework\MessageQueue\ScheduledTask\ScheduledTaskHandler;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
+/**
+ * Daily retention cleanup: runs every RetentionPrunerInterface (event log, webhook inbox, form
+ * submissions, sync errors, skipped sync rows, remote contacts). A failing pruner does not stop the
+ * others.
+ */
 #[AsMessageHandler(handles: SyncPruneTask::class)]
 final class SyncPruneTaskHandler extends ScheduledTaskHandler
 {
-    public const KEEP_SKIPPED_DAYS = 30;
-
     /**
      * @param EntityRepository<ScheduledTaskCollection> $scheduledTaskRepository
+     * @param iterable<RetentionPrunerInterface>        $pruners
      */
     public function __construct(
         EntityRepository $scheduledTaskRepository,
         LoggerInterface $exceptionLogger,
-        private readonly SyncStateStore $store,
-        private readonly WebhookEventStore $webhookEvents,
-        private readonly SubmissionPruner $formSubmissions,
-        private readonly LogPruner $logs,
+        #[AutowireIterator(RetentionPrunerInterface::TAG)]
+        private readonly iterable $pruners,
+        #[Autowire(service: 'monolog.logger.activecampaign')]
+        private readonly LoggerInterface $logger,
     ) {
         parent::__construct($scheduledTaskRepository, $exceptionLogger);
     }
 
     public function run(): void
     {
-        $this->store->pruneSkipped(new \DateTimeImmutable('-' . self::KEEP_SKIPPED_DAYS . ' days'));
-        $this->webhookEvents->prune(new \DateTimeImmutable());
-        $this->formSubmissions->run(new \DateTimeImmutable());
-        $this->logs->run(new \DateTimeImmutable());
+        $now = new \DateTimeImmutable();
+        $counts = [];
+        foreach ($this->pruners as $pruner) {
+            try {
+                $counts[$pruner->name()] = $pruner->prune($now);
+            } catch (\Throwable $error) {
+                $this->logger->error('Retention cleanup {pruner} failed: {message}', ['pruner' => $pruner->name(), 'message' => $error->getMessage(), 'exception' => $error]);
+            }
+        }
+        $this->logger->info('Retention cleanup finished', ['counts' => $counts]);
     }
 }

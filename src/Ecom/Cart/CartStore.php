@@ -211,15 +211,15 @@ final readonly class CartStore
     /**
      * Housekeeping of the scan: expires open carts older than the maximum age, reopens queued carts
      * whose message was lost and carts whose order was never written (failed checkout), and removes
-     * history rows after 30 days.
+     * history rows after $keepDays (privacy setting cartHistoryDays).
      */
-    public function housekeeping(\DateTimeImmutable $now): void
+    public function housekeeping(\DateTimeImmutable $now, int $keepDays = self::KEEP_DAYS): void
     {
         $params = [
             'now' => self::date($now),
             'hourAgo' => self::date($now->modify('-1 hour')),
             'dayAgo' => self::date($now->modify('-1 day')),
-            'keep' => self::date($now->modify('-' . self::KEEP_DAYS . ' days')),
+            'keep' => self::date($now->modify('-' . max(1, $keepDays) . ' days')),
             'open' => CartStatus::Open->value,
             'queued' => CartStatus::Queued->value,
             'abandoned' => CartStatus::Abandoned->value,
@@ -250,7 +250,7 @@ final readonly class CartStore
         $this->connection->executeStatement(
             'DELETE c FROM `' . self::TABLE . '` c JOIN `activecampaign_connection` ac ON ac.`id` = c.`connection_id`
              WHERE (c.`status` IN (:converted, :expired) AND c.`last_change_at` < :keep)
-                OR (c.`status` = :abandoned AND c.`last_change_at` < DATE_SUB(:now, INTERVAL GREATEST(ac.`abandoned_cart_link_days`, ' . self::KEEP_DAYS . ') DAY))',
+                OR (c.`status` = :abandoned AND c.`last_change_at` < DATE_SUB(:now, INTERVAL GREATEST(ac.`abandoned_cart_link_days`, ' . max(1, $keepDays) . ') DAY))',
             $params,
         );
     }
