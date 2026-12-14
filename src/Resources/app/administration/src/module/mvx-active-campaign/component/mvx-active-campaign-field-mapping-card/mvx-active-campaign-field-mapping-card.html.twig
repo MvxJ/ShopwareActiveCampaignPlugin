@@ -1,0 +1,21 @@
+{% block mvx_active_campaign_field_mapping_card %}
+<sw-card
+    class="mvx-active-campaign-field-mapping-card"
+    :title="$tc('mvx-active-campaign.fieldMapping.cardTitle')"
+    :is-loading="isLoading"
+    position-identifier="mvx-active-campaign-field-mapping-card"
+>
+    <sw-alert
+        v-if="changedAt"
+        variant="warning"
+    >
+        {{ $tc('mvx-active-campaign.fieldMapping.resyncText') }}
+    </sw-alert>
+
+    <p>{{ $tc('mvx-active-campaign.fieldMapping.cardText', total, { count: total }) }}</p>
+
+    <router-link :to="{ name: 'mvx.active.campaign.fieldMapping', params: { id: connectionId } }">
+        {{ $tc('mvx-active-campaign.fieldMapping.open') }}
+    </router-link>
+</sw-card>
+{% endblock %}

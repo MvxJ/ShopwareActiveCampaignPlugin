@@ -1,0 +1,78 @@
+{% block mvx_active_campaign_field_create_modal %}
+<sw-modal
+    class="mvx-active-campaign-field-create-modal"
+    :title="$tc('mvx-active-campaign.fieldMapping.createField')"
+    :is-loading="isSaving"
+    @modal-close="$emit('close')"
+>
+    <p class="mvx-active-campaign-field-create-modal__help">
+        {{ $tc('mvx-active-campaign.fieldMapping.createHelp') }}
+    </p>
+
+    <sw-single-select
+        class="mvx-active-campaign-field-create-modal__source"
+        :value="sourcePath"
+        :options="sourceOptions"
+        :label="$tc('mvx-active-campaign.fieldMapping.columnSource')"
+        @update:value="onSource"
+    />
+
+    <sw-text-field
+        v-model:value="title"
+        class="mvx-active-campaign-field-create-modal__title"
+        name="mvx-field-create-title"
+        :label="$tc('mvx-active-campaign.fieldMapping.fieldTitle')"
+        required
+    />
+
+    <sw-single-select
+        class="mvx-active-campaign-field-create-modal__type"
+        :value="type"
+        :options="typeOptions"
+        :label="$tc('mvx-active-campaign.fieldMapping.fieldType')"
+        @update:value="type = $event"
+    />
+
+    <sw-text-field
+        v-model:value="perstag"
+        name="mvx-field-create-perstag"
+        :label="$tc('mvx-active-campaign.fieldMapping.perstag')"
+        :help-text="$tc('mvx-active-campaign.fieldMapping.perstagHelp')"
+    />
+
+    <sw-textarea-field
+        v-if="hasOptions"
+        :value="options"
+        :label="$tc('mvx-active-campaign.fieldMapping.fieldOptions')"
+        :help-text="$tc('mvx-active-campaign.fieldMapping.fieldOptionsHelp')"
+        @update:value="options = $event"
+        @update:model-value="options = $event"
+    />
+
+    <sw-text-field
+        v-model:value="listIds"
+        name="mvx-field-create-lists"
+        :label="$tc('mvx-active-campaign.fieldMapping.listIds')"
+        :help-text="$tc('mvx-active-campaign.fieldMapping.listIdsHelp')"
+    />
+
+    <template #modal-footer>
+        <sw-button
+            size="small"
+            @click="$emit('close')"
+        >
+            {{ $tc('global.default.cancel') }}
+        </sw-button>
+        <sw-button
+            class="mvx-active-campaign-field-create-modal__save"
+            size="small"
+            variant="primary"
+            :disabled="!canSave"
+            :is-loading="isSaving"
+            @click="onCreate"
+        >
+            {{ $tc('mvx-active-campaign.fieldMapping.createField') }}
+        </sw-button>
+    </template>
+</sw-modal>
+{% endblock %}

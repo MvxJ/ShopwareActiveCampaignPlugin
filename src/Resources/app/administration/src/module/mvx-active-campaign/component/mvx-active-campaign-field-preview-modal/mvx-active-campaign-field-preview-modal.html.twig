@@ -1,0 +1,55 @@
+{% block mvx_active_campaign_field_preview_modal %}
+<sw-modal
+    class="mvx-active-campaign-field-preview-modal"
+    :title="$tc('mvx-active-campaign.fieldMapping.preview')"
+    :is-loading="isLoading"
+    @modal-close="$emit('close')"
+>
+    <p class="mvx-active-campaign-field-preview-modal__help">
+        {{ $tc('mvx-active-campaign.fieldMapping.previewHelp') }}
+    </p>
+
+    <sw-entity-single-select
+        class="mvx-active-campaign-field-preview-modal__customer"
+        entity="customer"
+        label-property="email"
+        :value="customerId"
+        :criteria="customerCriteria"
+        :label="$tc('mvx-active-campaign.fieldMapping.previewCustomer')"
+        @update:value="onCustomer"
+    />
+
+    <template v-if="result">
+        <sw-alert
+            v-if="result.skipReason"
+            variant="info"
+        >
+            {{ $tc('mvx-active-campaign.fieldMapping.previewSkipped', 0, { reason: result.skipReason }) }}
+        </sw-alert>
+        <template v-else>
+            <p>
+                <sw-label :variant="result.wouldBeSent ? 'warning' : 'success'">
+                    {{ $tc(result.wouldBeSent ? 'mvx-active-campaign.fieldMapping.wouldBeSent' : 'mvx-active-campaign.fieldMapping.upToDate') }}
+                </sw-label>
+            </p>
+            <sw-alert
+                v-for="(warning, index) in result.warnings"
+                :key="index"
+                variant="warning"
+            >
+                {{ warningText(warning) }}
+            </sw-alert>
+            <pre class="mvx-active-campaign-field-preview-modal__json">{{ requestJson }}</pre>
+        </template>
+    </template>
+
+    <template #modal-footer>
+        <sw-button
+            size="small"
+            @click="$emit('close')"
+        >
+            {{ $tc('global.default.close') }}
+        </sw-button>
+    </template>
+</sw-modal>
+{% endblock %}

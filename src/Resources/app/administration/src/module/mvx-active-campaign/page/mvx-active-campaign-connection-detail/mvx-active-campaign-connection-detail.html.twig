@@ -251,6 +251,14 @@
             />
             {% endblock %}
 
+            {% block mvx_active_campaign_connection_detail_field_mapping %}
+            <mvx-active-campaign-field-mapping-card
+                v-if="!isCreate"
+                :connection-id="connectionId"
+                :changed-at="connection ? connection.fieldMappingChangedAt : null"
+            />
+            {% endblock %}
+
             {% block mvx_active_campaign_connection_detail_modules %}
             <sw-card
                 :title="$tc('mvx-active-campaign.connection.detail.modulesCard')"

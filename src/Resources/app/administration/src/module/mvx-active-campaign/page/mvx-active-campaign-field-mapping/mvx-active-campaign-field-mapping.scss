@@ -1,0 +1,49 @@
+.mvx-active-campaign-field-mapping__help,
+.mvx-active-campaign-field-mapping__empty,
+.mvx-active-campaign-field-mapping__fetched {
+    color: #52667a;
+    font-size: 14px;
+}
+
+.mvx-active-campaign-field-mapping__help {
+    margin-bottom: 16px;
+}
+
+.mvx-active-campaign-field-mapping__table {
+    width: 100%;
+    margin-bottom: 16px;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    th,
+    td {
+        padding: 8px;
+        border-bottom: 1px solid #d1d9e0;
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    .sw-field {
+        margin-bottom: 0;
+    }
+}
+
+.mvx-active-campaign-field-mapping__row-actions {
+    white-space: nowrap;
+}
+
+.mvx-active-campaign-field-mapping__missing {
+    display: block;
+    color: #de294c;
+}
+
+.mvx-active-campaign-field-mapping__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.mvx-active-campaign-field-mapping__resync {
+    margin-bottom: 24px;
+}

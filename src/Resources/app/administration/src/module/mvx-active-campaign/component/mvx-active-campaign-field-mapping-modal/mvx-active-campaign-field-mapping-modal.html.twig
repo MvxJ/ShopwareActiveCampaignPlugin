@@ -1,0 +1,109 @@
+{% block mvx_active_campaign_field_mapping_modal %}
+<sw-modal
+    class="mvx-active-campaign-field-mapping-modal"
+    :title="$tc('mvx-active-campaign.fieldMapping.editTitle')"
+    :is-loading="isSaving"
+    @modal-close="$emit('close')"
+>
+    <sw-single-select
+        class="mvx-active-campaign-field-mapping-modal__source"
+        :value="sourcePath"
+        :options="sourceOptions"
+        :label="$tc('mvx-active-campaign.fieldMapping.columnSource')"
+        @update:value="sourcePath = $event"
+    />
+
+    <sw-text-field
+        v-if="isConstant"
+        v-model:value="constantValue"
+        name="mvx-field-mapping-constant"
+        :label="$tc('mvx-active-campaign.fieldMapping.constant')"
+    />
+
+    <sw-single-select
+        class="mvx-active-campaign-field-mapping-modal__target"
+        :value="targetField"
+        :options="fieldOptions"
+        :label="$tc('mvx-active-campaign.fieldMapping.columnTarget')"
+        :help-text="$tc('mvx-active-campaign.fieldMapping.targetHelp')"
+        @update:value="targetField = $event"
+    />
+
+    <h4>{{ $tc('mvx-active-campaign.fieldMapping.columnTransformations') }}</h4>
+    <div
+        v-for="(transformation, index) in transformations"
+        :key="index"
+        class="mvx-active-campaign-field-mapping-modal__transformation"
+    >
+        <strong>{{ index + 1 }}. {{ $tc(`mvx-active-campaign.fieldMapping.transformation.${transformation.type}`) }}</strong>
+        <template
+            v-for="key in optionKeys(transformation.type)"
+            :key="key"
+        >
+            <sw-textarea-field
+                v-if="key === 'map'"
+                :value="transformation.options[key]"
+                @update:value="transformation.options[key] = $event"
+                @update:model-value="transformation.options[key] = $event"
+                :label="$tc('mvx-active-campaign.fieldMapping.option.map')"
+                :placeholder="'gold=Gold\nsilver=Silver'"
+            />
+            <sw-text-field
+                v-else
+                v-model:value="transformation.options[key]"
+                :label="$tc(`mvx-active-campaign.fieldMapping.option.${key}`)"
+            />
+        </template>
+        <div class="mvx-active-campaign-field-mapping-modal__transformation-actions">
+            <sw-button
+                size="x-small"
+                :disabled="index === 0"
+                @click="move(index, -1)"
+            >
+                &uarr;
+            </sw-button>
+            <sw-button
+                size="x-small"
+                :disabled="index === transformations.length - 1"
+                @click="move(index, 1)"
+            >
+                &darr;
+            </sw-button>
+            <sw-button
+                size="x-small"
+                variant="danger"
+                @click="remove(index)"
+            >
+                {{ $tc('global.default.delete') }}
+            </sw-button>
+        </div>
+    </div>
+
+    <sw-single-select
+        class="mvx-active-campaign-field-mapping-modal__add-transformation"
+        :value="newTransformation"
+        :options="transformationOptions"
+        :label="$tc('mvx-active-campaign.fieldMapping.addTransformation')"
+        @update:value="addTransformation"
+    />
+
+    <template #modal-footer>
+        <sw-button
+            size="small"
+            @click="$emit('close')"
+        >
+            {{ $tc('global.default.cancel') }}
+        </sw-button>
+        <sw-button
+            class="mvx-active-campaign-field-mapping-modal__save"
+            size="small"
+            variant="primary"
+            :disabled="!canSave"
+            :is-loading="isSaving"
+            @click="onSave"
+        >
+            {{ $tc('global.default.save') }}
+        </sw-button>
+    </template>
+</sw-modal>
+{% endblock %}

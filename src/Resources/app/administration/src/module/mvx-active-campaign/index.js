@@ -3,6 +3,11 @@ import './page/mvx-active-campaign-connection-list';
 import './page/mvx-active-campaign-connection-detail';
 import './component/mvx-active-campaign-connection-delete-modal';
 import './component/mvx-active-campaign-contact-report';
+import './page/mvx-active-campaign-field-mapping';
+import './component/mvx-active-campaign-field-mapping-card';
+import './component/mvx-active-campaign-field-mapping-modal';
+import './component/mvx-active-campaign-field-create-modal';
+import './component/mvx-active-campaign-field-preview-modal';
 
 Shopware.Module.register('mvx-active-campaign', {
     type: 'plugin',
@@ -40,6 +45,17 @@ Shopware.Module.register('mvx-active-campaign', {
         connectionDetail: {
             component: 'mvx-active-campaign-connection-detail',
             path: 'connection/detail/:id',
+            props: {
+                default: (route) => ({ connectionId: route.params.id }),
+            },
+            meta: {
+                parentPath: 'mvx.active.campaign.connectionList',
+                privilege: 'mvx_active_campaign_connection.viewer',
+            },
+        },
+        fieldMapping: {
+            component: 'mvx-active-campaign-field-mapping',
+            path: 'connection/detail/:id/fields',
             props: {
                 default: (route) => ({ connectionId: route.params.id }),
             },

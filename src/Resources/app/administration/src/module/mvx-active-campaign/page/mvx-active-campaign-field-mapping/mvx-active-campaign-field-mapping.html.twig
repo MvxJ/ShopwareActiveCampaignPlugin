@@ -1,0 +1,202 @@
+{% block mvx_active_campaign_field_mapping %}
+<sw-page class="mvx-active-campaign-field-mapping">
+    <template #smart-bar-header>
+        <h2>{{ $tc('mvx-active-campaign.fieldMapping.title', 0, { name: connection ? connection.name : '' }) }}</h2>
+    </template>
+
+    <template #smart-bar-actions>
+        <sw-button
+            :disabled="isWorking"
+            @click="showPreviewModal = true"
+        >
+            {{ $tc('mvx-active-campaign.fieldMapping.preview') }}
+        </sw-button>
+        <sw-button
+            v-if="canEdit"
+            :disabled="isWorking"
+            @click="showCreateModal = true"
+        >
+            {{ $tc('mvx-active-campaign.fieldMapping.createField') }}
+        </sw-button>
+        <sw-button
+            v-if="canEdit"
+            class="mvx-active-campaign-field-mapping__add"
+            variant="primary"
+            :disabled="isWorking"
+            @click="onAdd"
+        >
+            {{ $tc('mvx-active-campaign.fieldMapping.add') }}
+        </sw-button>
+    </template>
+
+    <template #content>
+        <sw-card-view>
+            <sw-alert
+                v-if="showResyncPrompt"
+                class="mvx-active-campaign-field-mapping__resync"
+                variant="warning"
+                :title="$tc('mvx-active-campaign.fieldMapping.resyncTitle')"
+            >
+                <p>{{ $tc('mvx-active-campaign.fieldMapping.resyncText') }}</p>
+                <div class="mvx-active-campaign-field-mapping__actions">
+                    <sw-button
+                        v-if="canEdit"
+                        size="small"
+                        variant="primary"
+                        :disabled="isWorking"
+                        @click="onResync(false)"
+                    >
+                        {{ $tc('mvx-active-campaign.fieldMapping.resyncNow') }}
+                    </sw-button>
+                    <sw-button
+                        v-if="canEdit"
+                        size="small"
+                        :disabled="isWorking"
+                        @click="onResync(true)"
+                    >
+                        {{ $tc('mvx-active-campaign.fieldMapping.resyncLater') }}
+                    </sw-button>
+                </div>
+            </sw-alert>
+
+            <sw-card
+                :title="$tc('mvx-active-campaign.fieldMapping.mappingsCard')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-field-mapping-list"
+            >
+                <p class="mvx-active-campaign-field-mapping__help">
+                    {{ $tc('mvx-active-campaign.fieldMapping.help') }}
+                </p>
+
+                <table
+                    v-if="rows.length > 0"
+                    class="mvx-active-campaign-field-mapping__table"
+                >
+                    <thead>
+                        <tr>
+                            <th>{{ $tc('mvx-active-campaign.fieldMapping.columnSource') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.fieldMapping.columnTarget') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.fieldMapping.columnTransformations') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.fieldMapping.columnActive') }}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="row in rows"
+                            :key="row.mapping.id"
+                        >
+                            <td>
+                                {{ row.source }}
+                                <sw-label
+                                    v-if="row.mapping.isDefault"
+                                    size="small"
+                                >
+                                    {{ $tc('mvx-active-campaign.fieldMapping.default') }}
+                                </sw-label>
+                            </td>
+                            <td>
+                                {{ row.target }}
+                                <span
+                                    v-if="row.missingField"
+                                    class="mvx-active-campaign-field-mapping__missing"
+                                >
+                                    {{ $tc('mvx-active-campaign.fieldMapping.missingField') }}
+                                </span>
+                            </td>
+                            <td><code v-if="row.transformations">{{ row.transformations }}</code></td>
+                            <td>
+                                <sw-switch-field
+                                    :value="row.mapping.active"
+                                    :disabled="!canEdit || isWorking"
+                                    @update:value="onToggleActive(row.mapping, $event)"
+                                />
+                            </td>
+                            <td class="mvx-active-campaign-field-mapping__row-actions">
+                                <sw-button
+                                    v-if="canEdit"
+                                    size="x-small"
+                                    @click="onEdit(row.mapping)"
+                                >
+                                    {{ $tc('global.default.edit') }}
+                                </sw-button>
+                                <sw-button
+                                    v-if="canEdit && row.canSyncOptions"
+                                    size="x-small"
+                                    :disabled="isWorking"
+                                    @click="onSyncOptions(row)"
+                                >
+                                    {{ $tc('mvx-active-campaign.fieldMapping.syncOptions') }}
+                                </sw-button>
+                                <sw-button
+                                    v-if="canEdit"
+                                    size="x-small"
+                                    variant="danger"
+                                    :disabled="isWorking"
+                                    @click="onDelete(row.mapping)"
+                                >
+                                    {{ $tc('global.default.delete') }}
+                                </sw-button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <p
+                    v-else-if="!isLoading"
+                    class="mvx-active-campaign-field-mapping__empty"
+                >
+                    {{ $tc('mvx-active-campaign.fieldMapping.empty') }}
+                </p>
+
+                <div class="mvx-active-campaign-field-mapping__actions">
+                    <sw-button
+                        size="small"
+                        :disabled="isWorking"
+                        @click="onRefreshFields"
+                    >
+                        {{ $tc('mvx-active-campaign.fieldMapping.refreshFields') }}
+                    </sw-button>
+                    <sw-button
+                        v-if="canEdit"
+                        size="small"
+                        :disabled="isWorking"
+                        @click="onCreateDefaults"
+                    >
+                        {{ $tc('mvx-active-campaign.fieldMapping.createDefaults') }}
+                    </sw-button>
+                    <span class="mvx-active-campaign-field-mapping__fetched">
+                        {{ fetchedAt
+                            ? $tc('mvx-active-campaign.fieldMapping.fetchedAt', 0, { date: new Date(fetchedAt).toLocaleString() })
+                            : $tc('mvx-active-campaign.fieldMapping.neverFetched') }}
+                    </span>
+                </div>
+            </sw-card>
+        </sw-card-view>
+
+        <mvx-active-campaign-field-mapping-modal
+            v-if="editMapping"
+            :mapping="editMapping"
+            :sources="sources"
+            :fields="fields"
+            @close="editMapping = null"
+            @saved="onMappingSaved"
+        />
+
+        <mvx-active-campaign-field-create-modal
+            v-if="showCreateModal"
+            :connection-id="connectionId"
+            :sources="sources"
+            :position="mappings.length"
+            @close="showCreateModal = false"
+            @created="onFieldCreated"
+        />
+
+        <mvx-active-campaign-field-preview-modal
+            v-if="showPreviewModal"
+            :connection="connection"
+            @close="showPreviewModal = false"
+        />
+    </template>
+</sw-page>
+{% endblock %}
