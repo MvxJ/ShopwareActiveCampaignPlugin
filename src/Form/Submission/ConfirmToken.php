@@ -18,7 +18,8 @@ final class ConfirmToken
 
     public static function generate(): string
     {
-        return rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        // CSPRNG; random_bytes() is declared without a return type by random_compat on older Shopware versions
+        return rtrim(strtr(base64_encode(openssl_random_pseudo_bytes(32)), '+/', '-_'), '=');
     }
 
     public static function hash(string $token): string
