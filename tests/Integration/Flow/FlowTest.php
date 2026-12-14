@@ -319,7 +319,7 @@ final class FlowTest extends TestCase
         $browser->request('POST', '/api/_action/mvx-active-campaign/flow/' . $this->connectionId . '/refresh');
         static::assertSame(200, $browser->getResponse()->getStatusCode(), (string) $browser->getResponse()->getContent());
         $options = self::arr(json_decode((string) $browser->getResponse()->getContent(), true));
-        static::assertSame([['id' => '3', 'name' => 'Newsletter', 'status' => null]], $options['lists'] ?? null);
+        static::assertSame([['id' => '3', 'name' => 'Newsletter', 'status' => null, 'parentId' => null]], $options['lists'] ?? null);
         static::assertCount(2, self::arr($options['automations'] ?? []));
         static::assertSame('firstName', self::arr(self::arr($options['fields'] ?? [])[0] ?? [])['value'] ?? null);
 

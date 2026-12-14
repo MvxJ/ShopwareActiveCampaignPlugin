@@ -36,9 +36,9 @@ final readonly class RemoteMetadataStore
             $connection->executeStatement('DELETE FROM `' . self::TABLE . '` WHERE `connection_id` = ? AND `kind` = ?', [$id, $kind->value]);
             foreach ($items as $item) {
                 $connection->executeStatement(
-                    'INSERT INTO `' . self::TABLE . '` (`connection_id`, `kind`, `remote_id`, `name`, `status`, `refreshed_at`) VALUES (?, ?, ?, ?, ?, ?)
-                     ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `status` = VALUES(`status`)',
-                    [$id, $kind->value, $item->id, mb_substr($item->name, 0, 255), $item->status, $refreshedAt],
+                    'INSERT INTO `' . self::TABLE . '` (`connection_id`, `kind`, `remote_id`, `name`, `status`, `parent_remote_id`, `refreshed_at`) VALUES (?, ?, ?, ?, ?, ?, ?)
+                     ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `status` = VALUES(`status`), `parent_remote_id` = VALUES(`parent_remote_id`)',
+                    [$id, $kind->value, $item->id, mb_substr($item->name, 0, 255), $item->status, $item->parentId, $refreshedAt],
                 );
             }
         });
@@ -49,7 +49,7 @@ final readonly class RemoteMetadataStore
      */
     public function all(string $connectionId, RemoteMetadataKind $kind, string $search = ''): array
     {
-        $sql = 'SELECT `remote_id`, `name`, `status` FROM `' . self::TABLE . '` WHERE `connection_id` = :id AND `kind` = :kind';
+        $sql = 'SELECT `remote_id`, `name`, `status`, `parent_remote_id` FROM `' . self::TABLE . '` WHERE `connection_id` = :id AND `kind` = :kind';
         $parameters = ['id' => Uuid::fromHexToBytes($connectionId), 'kind' => $kind->value];
         if (trim($search) !== '') {
             $sql .= ' AND (`name` LIKE :search OR `remote_id` = :exact)';
@@ -62,13 +62,14 @@ final readonly class RemoteMetadataStore
             \is_scalar($row['remote_id']) ? (string) $row['remote_id'] : '',
             \is_scalar($row['name']) ? (string) $row['name'] : '',
             \is_scalar($row['status']) ? (string) $row['status'] : null,
+            \is_scalar($row['parent_remote_id']) ? (string) $row['parent_remote_id'] : null,
         ), $rows);
     }
 
     public function find(string $connectionId, RemoteMetadataKind $kind, string $remoteId): ?RemoteMetadataItem
     {
         $row = $this->connection->fetchAssociative(
-            'SELECT `remote_id`, `name`, `status` FROM `' . self::TABLE . '` WHERE `connection_id` = ? AND `kind` = ? AND `remote_id` = ?',
+            'SELECT `remote_id`, `name`, `status`, `parent_remote_id` FROM `' . self::TABLE . '` WHERE `connection_id` = ? AND `kind` = ? AND `remote_id` = ?',
             [Uuid::fromHexToBytes($connectionId), $kind->value, $remoteId],
         );
 
@@ -76,6 +77,7 @@ final readonly class RemoteMetadataStore
             \is_scalar($row['remote_id']) ? (string) $row['remote_id'] : '',
             \is_scalar($row['name']) ? (string) $row['name'] : '',
             \is_scalar($row['status']) ? (string) $row['status'] : null,
+            \is_scalar($row['parent_remote_id']) ? (string) $row['parent_remote_id'] : null,
         );
     }
 

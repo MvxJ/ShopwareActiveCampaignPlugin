@@ -10,6 +10,7 @@ use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
 use Mvx\ActiveCampaign\Connection\ConnectionResolver;
 use Mvx\ActiveCampaign\Connection\Credentials\ConnectionUnavailableException;
+use Mvx\ActiveCampaign\Crm\Metadata\CrmMetadataRefresher;
 use Mvx\ActiveCampaign\Flow\Config\FlowActionConfig;
 use Mvx\ActiveCampaign\Mapping\Field\FieldMappingProvider;
 use Mvx\ActiveCampaign\Mapping\Field\MappingDirection;
@@ -43,6 +44,7 @@ final readonly class FlowMetadataController
         private RemoteFieldStore $fields,
         private FieldMetadataRefresher $fieldRefresher,
         private FieldMappingProvider $mappings,
+        private CrmMetadataRefresher $crmRefresher,
     ) {
     }
 
@@ -53,7 +55,7 @@ final readonly class FlowMetadataController
         foreach ($this->db->fetchFirstColumn('SELECT LOWER(HEX(`id`)) FROM `activecampaign_connection` WHERE `active` = 1 ORDER BY `name`') as $id) {
             $connection = \is_string($id) ? $this->resolver->get($id, Context::createCLIContext()) : null;
             if ($connection !== null && ConnectionModuleGate::allows($connection, Module::FlowBuilder)) {
-                $result[] = ['id' => $connection->getId(), 'name' => $connection->getName()];
+                $result[] = ['id' => $connection->getId(), 'name' => $connection->getName(), 'crm' => ConnectionModuleGate::allows($connection, Module::Crm)];
             }
         }
 
@@ -82,6 +84,10 @@ final readonly class FlowMetadataController
         try {
             $this->metadataRefresher->refreshConnection($connectionId);
             $this->fieldRefresher->refreshConnection($connectionId);
+            $connection = $this->resolver->get($connectionId, Context::createCLIContext());
+            if ($connection !== null && ConnectionModuleGate::allows($connection, Module::Crm)) {
+                $this->crmRefresher->refreshConnection($connectionId);
+            }
         } catch (ConnectionUnavailableException $e) {
             return self::error($e->getMessage(), Response::HTTP_CONFLICT, 'CONNECTION_UNAVAILABLE');
         } catch (ActiveCampaignApiException $e) {
@@ -112,6 +118,11 @@ final readonly class FlowMetadataController
             'lists' => $items(RemoteMetadataKind::List),
             'automations' => $items(RemoteMetadataKind::Automation),
             'fields' => $fields,
+            // CRM actions (cached by Crm\Metadata\CrmMetadataRefresher)
+            'pipelines' => $items(RemoteMetadataKind::Pipeline),
+            'stages' => $items(RemoteMetadataKind::Stage),
+            'users' => $items(RemoteMetadataKind::User),
+            'taskTypes' => $items(RemoteMetadataKind::TaskType),
             'refreshedAt' => $this->metadata->refreshedAt($connectionId, RemoteMetadataKind::List)?->format(\DATE_ATOM),
         ];
     }

@@ -32,6 +32,9 @@ final readonly class RemoteMetadataRefresher implements MetadataRefresherInterfa
     public function refresh(ActiveCampaignClient $client, ConnectionEntity $connection): void
     {
         foreach (RemoteMetadataKind::cases() as $kind) {
+            if ($kind->isCrm()) {
+                continue;
+            }
             // scores are only needed by the Rule Builder conditions
             if ($kind !== RemoteMetadataKind::Score || ConnectionModuleGate::allows($connection, Module::RuleBuilder)) {
                 $this->refreshKind($client, $connection->getId(), $kind);
@@ -81,6 +84,7 @@ final readonly class RemoteMetadataRefresher implements MetadataRefresherInterfa
                     }
                 }
             })(),
+            default => throw new \InvalidArgumentException('CRM metadata is refreshed by the CRM metadata refresher.'),
         };
         foreach ($source as $item) {
             $items[] = $item;

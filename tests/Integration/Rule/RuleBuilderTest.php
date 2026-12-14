@@ -338,7 +338,7 @@ final class RuleBuilderTest extends TestCase
         $this->service(RemoteMetadataRefresher::class)->refreshConnection($this->connectionId, [RemoteMetadataKind::Score]);
 
         $scores = $this->service(RemoteMetadataStore::class)->all($this->connectionId, RemoteMetadataKind::Score);
-        static::assertSame([['id' => '3', 'name' => 'Engagement', 'status' => '1']], array_map(static fn ($item): array => $item->toArray(), $scores));
+        static::assertSame([['id' => '3', 'name' => 'Engagement', 'status' => '1', 'parentId' => null]], array_map(static fn ($item): array => $item->toArray(), $scores));
     }
 
     private function hasPromotion(?string $customerId, ?string $token = null): bool
