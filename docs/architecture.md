@@ -19,6 +19,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Contact`     | Contact payloads, writers, bulk import and delete reaction (module contacts) |
 | `Ecom`        | DeepData customers, orders, abandoned carts and the product catalog (modules deepData, abandonedCart, productCatalog) |
 | `Mapping`     | Mapping of Shopware entities to ActiveCampaign payloads                     |
+| `Crm`         | CRM accounts and deals, stage rules, settings, metadata, default pipeline (module crm) |
 | `Tracking`    | Tracking consent, tracked events and the ActiveCampaign tracking setup (modules siteTracking, eventTracking) |
 | `Webhook`     | Webhooks from ActiveCampaign: endpoint, inbox, handlers, loop prevention, registration (module webhooks) |
 | `Indexer`     | Entity indexers that detect changes and dispatch sync messages              |
@@ -36,7 +37,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.17.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Ecom`, `Flow`, `Form`,
+Present in 0.18.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Crm`, `Ecom`, `Flow`, `Form`,
 `Indexer`, `Lifecycle`, `Mapping`, `Migration`, `Rule`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
 
 ### Dependency direction
@@ -52,6 +53,8 @@ Flow (actions, queue, triggers) ──► Sync, Connection, Contact\Tag\Remote, 
 Form (config, submissions, queue) ──► Sync, Connection, Mapping\Field\Remote, Contact\Tag\Remote, Ecom\Url, Api
 Cms (resolvers) ──► Form, Connection, Mapping\Field\Remote
 Rule (conditions, data, refresh) ──► Sync, Connection, Contact\Tag\Remote, Webhook\Inbound (RemoteContactStore), Api
+Crm (builders, writers, metadata, setup, deal event) ──► Sync, Mapping, Contact\Source, Connection, Ecom (amounts), Webhook\Event, Api
+Flow\Execution\CrmActionExecutor ──► Crm, Indexer\RecordChangeProcessor; Connection\Write ──► Crm\Settings (value object)
 Contact\Tag\Rule ──► Rule\Condition (the evaluator ignores rules with ActiveCampaign conditions)
 Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config
 ```
@@ -189,7 +192,7 @@ retry task, operation messages ────────────────�
   day. Without a bulk writer the bulk lane sends record messages. Contacts have bulk writers (see *Contacts*).
 - `Sync\Metadata\MetadataRefresherInterface` (auto-tagged) is run hourly per active connection.
   `Sync\Metadata\Remote` caches named objects per connection and kind (`activecampaign_remote_metadata`:
-  lists, automations; later modules add kinds to `RemoteMetadataKind` and the refresher); read by
+  lists, automations, scores; CRM kinds with a parent id in `CrmMetadataRefresher`); read by
   the administration only.
 
 Configuration of the transports is bundle configuration in
@@ -788,6 +791,45 @@ sync_retry ─► Queue\SubmissionRequeuer · sync_prune ─► Submission\Submi
   `/submissions`: counts). CMS viewers get `activecampaign_connection:read`. The block category label
   is the snippet `apps.sw-cms.detail.label.blockCategory.mvx-active-campaign`, which the CMS sidebar
   of 6.6.10 and 6.7.17 reads for categories of registered blocks (checked in both admin sources).
+
+## CRM
+
+```
+Crm\Account\AccountPayloadBuilder (customer, account) ─ CrmSettingsProvider, Crm\Field\CrmFieldValues (account mappings)
+Crm\Account\AccountWriter ─ AccountResolver (activecampaign_crm_account, lock per company key) ─ CrmContactResolver ─► Api accounts, accountContacts
+Crm\Deal\DealPayloadBuilder (order, deal) ─ StageMapper (pure), CrmFieldValues (deal mappings + order.*), sync state (forced, existing)
+Crm\Deal\DealWriter ─ CrmContactResolver, AccountResolver ─► Api deals, notes, dealTasks
+Crm\Metadata\CrmMetadataRefresher (hourly with the module) ─► RemoteMetadataStore kinds pipeline, stage (parent), user, task_type, deal_field, account_field
+Crm\Setup\DefaultPipelineCreator ─ Admin\Controller\CrmController (/crm/{id}/metadata|refresh|create-pipeline)
+Flow\Execution\CrmActionExecutor (create_deal, add_note, create_task)
+ActiveCampaignWebhookReceivedEvent (deal_update) ─► Crm\Event\DealWebhookSubscriber ─► ActiveCampaignDealUpdatedEvent
+```
+
+- **Remote types** `account` (customer) and `deal` (order) are normal sync pairs: messages
+  `SyncAccountMessage`/`SyncDealMessage`, the contact indexer adds `account` to the contact option,
+  the order indexer and the order record refresh (07) add `deal`, so every state transition re-hashes
+  the deal. Builders read by ids and the connection id; settings come from `crm_settings` (JSON,
+  `CrmSettingsProvider`, validated by `CrmSettings::fromArray()` in the save action).
+- **Change detection**: the payload carries the *mapped* stage and status; the writer compares them
+  with `remoteRefs.sentStage`/`sentStatus` and sends only changes (manual moves in ActiveCampaign
+  stay until the mapping changes). Note and task are created once (`noteId`, `taskId`); steps done
+  before an error are saved with `patchRemoteRefs()`, so a retry never duplicates a deal, note or task.
+- **Accounts** are shared per company key (`vat:` or `name:`), resolved through the table first,
+  then under a blocking lock a re-read, an exact name match from `accounts?search=` or a new account.
+  The deal writer uses the same resolver, so deals of guests and of customers whose account sync has
+  not run yet still get the account. The contact comes from the contact sync state, else
+  `contact/sync` with the e-mail only.
+- **Scope**: B2B (company) or all, optional minimum net amount in the default currency; the
+  `create_deal` flow action records `remoteRefs.forced` (creating a skipped row when needed) and runs
+  `RecordChangeProcessor`; forced and existing deals ignore the scope.
+- **Plan feature** `AccountFeature::Crm` (probe `dealGroups`) is required by `Module::Crm` in
+  `ConnectionModuleGate`.
+- **Field mapping**: targets `account` and `deal` accept `field:<id>` only, outbound only; `order.*`
+  sources only for deals (`MappingWriteValidator`). A mapping change re-syncs accounts with the
+  contact resync; deals pick it up with their next order change.
+- Migration 1798416000: `crm_settings`, `activecampaign_crm_account`, `activecampaign_remote_metadata.parent_remote_id`.
+- Cut: Shopware B2B Components (quotes, employees), inbound account/deal mappings, deletes of
+  accounts and deals, automatic notes on state changes, several pipelines per connection.
 
 ## Dates
 

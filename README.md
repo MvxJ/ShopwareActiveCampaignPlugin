@@ -314,7 +314,7 @@ contacts; the e-mail address (lowercased) is the key, the contact id is kept in 
 Connection page → *Field mapping* (`#/mvx/active/campaign/connection/detail/<id>/fields`). Each
 mapping writes one Shopware value into one ActiveCampaign custom contact field (`field:<id>`); the
 standard fields (e-mail, names, phone) stay with the contact sync. Only the contact target is
-available; accounts and deals follow with the CRM module.
+available; with the CRM module mappings can also write custom fields of accounts and deals (see *CRM*).
 
 - **Sources** (`GET /api/_action/mvx-active-campaign/field-mapping/{connectionId}/sources`):
   `customer.*` (customer number, salutation key, title, company, birthday, account type, VAT ids,
@@ -688,7 +688,7 @@ has a customer with the contact's e-mail, registered customers first):
 | ActiveCampaign / Contact / Unsubscribed | unsubscribe | `listId`, `source` |
 | ActiveCampaign / Contact / Subscribed | subscribe | `listId`, `source` |
 | ActiveCampaign / Contact / Tag added, Tag removed | contact_tag_added/removed | `tagName`, `source` |
-| ActiveCampaign / Deal / Updated | deal_update (CRM module) | `dealId`, `dealTitle`, `stageId`, `previousStageId`, `pipelineId`, `status` |
+| ActiveCampaign / Deal / Updated | deal_update (CRM module) | `dealId`, `dealTitle`, `stageId`, `previousStageId`, `pipelineId`, `status`, `orderId` (deals created by the plugin) |
 
 Every trigger also has `customer`, `email` and `activeCampaignContactId`, can send mails to the
 customer and use every customer action. *Deal / Updated* fires on every deal change; narrow it
@@ -703,6 +703,62 @@ Not verified on a live account (`@todo sandbox`): the answer for a contact that 
 automation (422 assumed), the shape and status values of `contacts/{id}/contactAutomations`, and
 the deal keys of `deal_update` (`deal[stage]`, `deal[pipeline]`, `deal[status]`; a previous stage
 only when delivered).
+
+## CRM (deals, pipelines, accounts, notes, tasks)
+
+Module `crm` (off by default; switch it on in the plugin configuration and on the connection). It
+needs an ActiveCampaign plan with deals: the connection test probes `GET dealGroups` and the module
+gate stops everything when the plan has no CRM (`@todo sandbox` the status codes).
+
+- **CRM card** on the connection page: pipeline (or *Create pipeline "Shopware Orders"*, which
+  reuses a pipeline with that title, adds the stages New, Paid, Shipped and Completed and stores the
+  default stage rules), stage of new deals, the ordered stage rules, deal scope, minimum amount,
+  deal owner, follow-up task and accounts. Pipelines, stages, users, task types and the custom
+  fields of deals and accounts are cached hourly and on *Refresh*.
+- **Deal scope**: by default only B2B orders (customer company, order customer company or billing
+  address company set); option *All orders*; an optional minimum net amount in the default currency
+  (`amountNet / currencyFactor`). One deal per order (quotes of Shopware B2B Components are not
+  supported). Old orders are only sent by a manual reindex of orders (the scope applies).
+- **Deal**: title `Order #<number>`, value in cents of the order total, currency of the order (lower
+  case), the connection's pipeline, the owner (else ActiveCampaign's default, `@todo sandbox`), the
+  customer's contact (the contact sync's id, else found or created by e-mail, so guests work too)
+  and the company's account. Custom deal fields come from field mappings with the target *Deal*
+  (customer values and the order values `order.*`).
+- **Stage rules**: `[{machine: order|payment|delivery, state, stage, status: won|lost}]`; the first
+  rule whose state matches the order's current state wins; no match keeps the deal as it is. A new
+  deal gets the matched stage, else the default stage. Defaults of the created pipeline: order
+  completed → Completed + won, order cancelled → lost, delivery shipped → Shipped, payment paid →
+  Paid, order open → New.
+- **Update policy**: stage and status are only sent when the *matched* stage or status changes, so
+  a deal a sales rep moved by hand stays where it is until the order reaches another rule; the value
+  is updated when the order amount changes; title and owner are set on creation only. A deal deleted
+  in ActiveCampaign is not created again. Deals are never deleted by the plugin (not when an order,
+  a customer or the connection is deleted): they are sales history.
+- **Accounts**: the company of a B2B customer (customer company, else the default billing address
+  company; the first VAT id) becomes one ActiveCampaign account per company and connection, keyed by
+  the VAT id, else the normalized name; an account with exactly that name is reused, creation runs
+  under a lock. Every customer of the company is linked as a contact (`accountContacts`). Custom
+  account fields come from field mappings with the target *Account*. Switch *Accounts for companies*
+  off to send deals without accounts.
+- **Notes**: the customer comment of the order becomes one deal note when the deal is created (or
+  when a comment appears later); no automatic notes on state changes.
+- **Tasks**: an order at or above *Task from net amount* (default currency) gets one task
+  "Follow up order #…" due after *Due in days* (default 2) for the assignee (else the deal owner),
+  type: the chosen one, else the first task type of the account.
+- **Flow Builder actions** (triggers with an order, modules flowBuilder and crm): *create deal*
+  (also outside the deal scope, optional pipeline and stage; later state changes keep the deal in
+  sync), *add deal note* (static text; on the contact when the order has no deal, `@todo sandbox`),
+  *create deal task* (title, due days, assignee, type; retried while the deal is still being
+  created).
+- **Webhook `deal_update`**: dispatches `Mvx\ActiveCampaign\Crm\Event\ActiveCampaignDealUpdatedEvent`
+  (connection, deal, order of a deal the plugin created, stage, pipeline, status) and the flow
+  trigger *Deal / Updated* gets `orderId`; no order state is changed.
+
+Not verified on a live account (`@todo sandbox`): default stages of a new pipeline, an omitted
+`owner`, the error for an already linked contact (422 assumed), the semantics of
+`accounts?search=`, `ownerType: deal` and the due date format of tasks, the singular keys of the
+custom field meta resources, note `reltype: Subscriber` for contacts, the CRM plan probe and the
+`deal_update` keys.
 
 ## Rule Builder conditions
 
