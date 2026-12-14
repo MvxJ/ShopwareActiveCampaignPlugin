@@ -51,6 +51,15 @@ final class FakeActiveCampaign
     /** @var array<int, array<string, mixed>> e-commerce orders and carts of every account: id => ecomOrder (merged on PUT) */
     public array $ecomOrders = [];
 
+    /** @var array<string, array<string, mixed>> catalog products of every account: "legacyConnectionId:storePrimaryId" => ProductInput (merged) */
+    public array $products = [];
+
+    /** @var int number of GraphQL requests so far */
+    public int $graphQlCalls = 0;
+
+    /** @var (\Closure(int, list<array<string, mixed>>): ?MockResponse)|null answers GraphQL request n instead of the fake (e.g. 429) */
+    public ?\Closure $graphQlFault = null;
+
     public static function install(ContainerInterface $container): self
     {
         $client = $container->get('mvx_active_campaign.http_client');
@@ -116,6 +125,7 @@ final class FakeActiveCampaign
             $method === 'GET' && $path === 'customObjects/schemas' => self::json(['schemas' => [], 'meta' => ['total' => 0]]),
             $method === 'POST' && $path === 'connections' => $this->createdConnection($body),
             $method === 'DELETE' && str_starts_with($path, 'connections/') => self::json([]),
+            $method === 'POST' && $path === 'ecom/graphql' => $this->graphQl(self::decode($body)),
             str_starts_with($path, 'ecomCustomers') || str_starts_with($path, 'ecomOrders') => $this->ecomEndpoint($method, $path, $query, self::decode($body)),
             str_starts_with($path, 'field') => $this->fieldEndpoint($method, $path, self::decode($body)),
             str_starts_with($path, 'tags') || str_starts_with($path, 'contactTags') || preg_match('#^contacts/\d+/contactTags$#', $path) === 1 => $this->tagEndpoint($method, $path, $query, self::decode($body)),
@@ -369,6 +379,38 @@ final class FakeActiveCampaign
         }
 
         return self::json(['message' => 'No Result found'], 404);
+    }
+
+    /**
+     * Ecommerce GraphQL: bulkUpsertProducts upserts by (legacyConnectionId, storePrimaryId) with patch
+     * semantics and answers with the products' ids.
+     *
+     * @param array<mixed> $body
+     */
+    private function graphQl(array $body): MockResponse
+    {
+        ++$this->graphQlCalls;
+        $query = \is_string($body['query'] ?? null) ? $body['query'] : '';
+        $variables = \is_array($body['variables'] ?? null) ? $body['variables'] : [];
+        /** @var list<array<string, mixed>> $products */
+        $products = \is_array($variables['products'] ?? null) ? array_values(array_filter($variables['products'], 'is_array')) : [];
+
+        $fault = $this->graphQlFault === null ? null : ($this->graphQlFault)($this->graphQlCalls, $products);
+        if ($fault !== null) {
+            return $fault;
+        }
+        if (!str_contains($query, 'bulkUpsertProducts(products: $products)')) {
+            return self::json(['errors' => [['message' => 'Unknown operation', 'extensions' => ['code' => 'GRAPHQL_VALIDATION_FAILED']]]]);
+        }
+
+        $answer = [];
+        foreach ($products as $product) {
+            $key = self::scalar($product['legacyConnectionId'] ?? '') . ':' . self::scalar($product['storePrimaryId'] ?? '');
+            $this->products[$key] = array_replace($this->products[$key] ?? ['id' => (string) $this->nextId++], $product);
+            $answer[] = ['id' => $this->products[$key]['id'], 'storePrimaryId' => $product['storePrimaryId'] ?? null];
+        }
+
+        return self::json(['data' => ['bulkUpsertProducts' => $answer]]);
     }
 
     /**

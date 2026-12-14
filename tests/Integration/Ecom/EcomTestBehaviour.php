@@ -9,7 +9,11 @@ use Mvx\ActiveCampaign\Ecom\Cart\SyncCartHandler;
 use Mvx\ActiveCampaign\Ecom\Cart\SyncCartMessage;
 use Mvx\ActiveCampaign\Ecom\Delete\DeleteEcomRecordHandler;
 use Mvx\ActiveCampaign\Ecom\Delete\DeleteEcomRecordMessage;
+use Mvx\ActiveCampaign\Ecom\Product\DeleteProductsHandler;
+use Mvx\ActiveCampaign\Ecom\Product\DeleteProductsMessage;
 use Mvx\ActiveCampaign\Ecom\Settings\EcomSettingsProvider;
+use Mvx\ActiveCampaign\Indexer\ProductChangesHandler;
+use Mvx\ActiveCampaign\Indexer\ProductChangesMessage;
 use Mvx\ActiveCampaign\Sync\Engine\SyncRecordsHandler;
 use Mvx\ActiveCampaign\Sync\Queue\AbstractSyncRecordsMessage;
 use Mvx\ActiveCampaign\Sync\Queue\QueueName;
@@ -101,6 +105,8 @@ trait EcomTestBehaviour
                 $message instanceof AbstractSyncRecordsMessage => $this->service(SyncRecordsHandler::class)($message),
                 $message instanceof SyncCartMessage => $this->service(SyncCartHandler::class)($message),
                 $message instanceof DeleteEcomRecordMessage => $this->service(DeleteEcomRecordHandler::class)($message),
+                $message instanceof DeleteProductsMessage => $this->service(DeleteProductsHandler::class)($message),
+                $message instanceof ProductChangesMessage => $this->service(ProductChangesHandler::class)($message),
                 default => null,
             };
         }
