@@ -872,8 +872,33 @@ monolog channel activecampaign ─► Log\DatabaseLogHandler (≥ notice or cont
   (child routes through `routeMiddleware`, tab items in `sw_customer_detail_content_tab_after` and
   `sw_order_detail_content_tabs_extension`, both present in 6.6.10 and 6.7.17), list columns through
   `getCustomerColumns`/`getOrderColumns` and the `defaultCriteria`/`orderCriteria` computed properties.
-  Reports (task 20) add a route in the module with privilege `activecampaign.viewer` and a link in the
-  dashboard block `mvx_active_campaign_dashboard_navigation_links`.
+  The reports route (`mvx.active.campaign.reports`, see *Reports*) is linked from the dashboard.
+
+## Reports
+
+```
+Report\ReportSnapshotTask (6 h) ─► RefreshReportMessage per active connection (BulkLaneMessageInterface → bulk lane)
+Admin\Controller\ReportController POST refresh ─► Report\ReportOverview::requestRefresh (debounced, run state "queued") ─► RefreshReportMessage
+RefreshReportHandler ─ skip on CooldownRegistry::remaining() > 0 or bulk depth > report.max_bulk_backlog
+                     ─► ReportRefresher (RequestBudget report.max_requests) ─► ReportFetcher per ReportKind ─► ReportSnapshotStore::replace / setState
+ReportController GET ─ ReportReader (snapshot) · AttributionReader (order SQL) · ReportOverview (summary, e-commerce, widget)
+```
+
+- **Tables**: `activecampaign_report_snapshot` (connection, kind, remote id, period; name, status,
+  parent id, sent_at, metrics JSON, fetched_at) and `activecampaign_report_state` (connection, kind
+  incl. `run`; status ok/unavailable/error/skipped/queued, message, fetched_at). Plain SQL, no DAL
+  definitions; rates are computed in the administration (`report-metrics.js`).
+- **Failures**: per kind; 402/403/404 → `unavailable`, other API errors → `error` + warning (category
+  `report`), 429 → the remaining kinds are `skipped`, 401 aborts the run (run state `error`). No retry:
+  the next scheduled run refreshes again.
+- **Attribution**: `AttributionReader` filters live-version orders by sales channel, `order_date_time`,
+  state ≠ cancelled and `campaign_code`/`affiliate_code LIKE prefix%`; amounts `amount_total /
+  currency_factor`; `campaignId()` parses `<prefix>[-_]<id>`.
+- **ACL**: report GET routes need `activecampaign_connection:read`, e-commerce and widget also
+  `order:read`, refresh `activecampaign_connection:update`.
+- **Administration**: page `mvx-active-campaign-reports` (`sw-data-grid`, `sw-tabs`, one `sw-chart` line
+  chart; same props in 6.6.10 and 6.7.17), card `mvx-ac-dashboard-widget` in the
+  `sw_dashboard_index_content_info_grid` block of `sw-dashboard-index` (present in both versions).
 
 ## Dates
 

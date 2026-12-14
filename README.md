@@ -972,6 +972,57 @@ Not verified on a live account (`@todo sandbox`): the shapes of `contacts/{id}/c
 `scoreValues` and `activities` used by the customer tab, and the application URL
 `https://<account>.activehosted.com/app/contacts/<id>` (derived from the API host).
 
+## Reports
+
+*Marketing > ActiveCampaign > Reports* (route `mvx.active.campaign.reports`, linked from the dashboard)
+shows ActiveCampaign results per connection. **Opening a report never calls ActiveCampaign**: every
+number comes from a local snapshot (`activecampaign_report_snapshot`, `activecampaign_report_state`)
+or from the shop orders.
+
+| Tab | Numbers | Range |
+|-----|---------|-------|
+| Campaigns | recipients (`send_amt`), open rate (unique opens / recipients), click rate (unique clicks / recipients), unsubscribe rate, hard + soft bounces | campaigns *sent* in the range; the counts are lifetime totals of each campaign |
+| Automations | status, entered, exited, still in the automation (entered − exited) | lifetime |
+| Goals & conversions | goal completed / entered and rate, with the automation; conversion totals and the last 30 days | lifetime; conversions show "not available" on plans without them |
+| E-commerce | revenue recorded in ActiveCampaign (closest of 7/30/90/365 days), attributed revenue, orders, average order value, revenue per day (chart), revenue per campaign, top 10 products of attributed orders | the range (ActiveCampaign revenue: the closest preset) |
+
+**Refresh**: the task `mvx_active_campaign.report_snapshot` (every six hours) and the "Refresh data"
+button (editor; not again within ten minutes or while one is queued) queue `RefreshReportMessage` on
+the **bulk lane**, so it never delays live changes. One run makes at most
+`mvx_active_campaign.report.max_requests` (25) requests per connection: campaigns 2 pages (latest 200,
+sent within a year), automations 5 pages, goals 2 pages, conversions 1 page, revenue 4 calls. A run is
+skipped (the snapshot stays) while the account is in a 429 pause or the bulk queue holds more than
+`mvx_active_campaign.report.max_bulk_backlog` (1000) messages. Each kind is replaced on its own:
+HTTP 402/403/404 marks it *unavailable* (shown as a hint), other errors keep the previous rows and are
+logged (category `report`).
+
+**Revenue recorded in ActiveCampaign** comes from `GET /ai/ecom/revenueSummary` for the DeepData
+connection of the connection. ActiveCampaign does not attribute it to campaigns or automations, so it
+is labelled "not attributed".
+
+**Attribution by campaign code** (computed from the shop orders, no ActiveCampaign call): orders of the
+connection's sales channels, not cancelled, whose campaign code or affiliate code starts with the
+setting *Attribution code prefix* (`reportAttributionPrefix`, default `ac`). Shopware stores these
+codes from the landing parameters `?campaignCode=` / `?affiliateCode=`. Add
+`?campaignCode=ac-<campaign id>` (optionally with a suffix, e.g. `ac-123_footer`) to the shop links of
+your ActiveCampaign campaigns to see the revenue per campaign. Amounts are converted to the default
+currency. An empty prefix switches attribution off.
+
+**Dashboard card** (Shopware dashboard): per active connection the revenue recorded in ActiveCampaign
+in the last 30 days (hidden with a hint when the account does not offer it) and, when orders match,
+the attributed revenue and order count.
+
+**Privileges**: the `activecampaign` viewer reads the reports; the e-commerce tab, its route and the
+dashboard card also need `order:read` (part of the viewer role, but checked separately); "Refresh
+data" needs `activecampaign_connection:update` (editor).
+
+Admin API: `GET report/{connectionId}/summary`, `GET report/{connectionId}/campaign?from&to`,
+`GET report/{connectionId}/automation|goal|conversion`, `GET report/{connectionId}/ecommerce?from&to`,
+`GET report/widget`, `POST report/{connectionId}/refresh`.
+
+Not verified on a live account (`@todo sandbox`): the response shape of `/ai/ecom/revenueSummary`,
+the conversions list path and its `with_counts` fields, and the campaign status and type codes.
+
 ## ActiveCampaign API client
 
 `Mvx\ActiveCampaign\Api` is the only code that talks to ActiveCampaign. A client is created per

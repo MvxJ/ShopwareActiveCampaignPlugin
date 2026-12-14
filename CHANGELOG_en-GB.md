@@ -1,3 +1,11 @@
+# 0.20.0
+
+* ActiveCampaign reports under *Marketing > ActiveCampaign > Reports* (linked from the dashboard): campaigns sent in a date range (recipients, open, click and unsubscribe rates, bounces; lifetime totals per campaign), automations (status, entered, exited, still in the automation), goals with their automation and conversions (shown as unavailable on plans without them), and an e-commerce tab with the revenue recorded in ActiveCampaign (7/30/90/365 days, not attributed), the revenue attributed by campaign code, orders, average order value, revenue per day, revenue per campaign and the top products of attributed orders
+* Reports read only a local snapshot: a scheduled task (every six hours) and the "Refresh data" button queue a refresh on the bulk lane with at most 25 ActiveCampaign requests per connection; a run is skipped during a rate limit pause or when the bulk queue holds more than 1 000 messages
+* Attribution by campaign code: orders whose campaign or affiliate code starts with the new setting `reportAttributionPrefix` (default `ac`) count as attributed; `ac-<campaign id>` links an order to a campaign
+* Shopware dashboard card with the revenue recorded in ActiveCampaign in the last 30 days and, when orders match, the attributed revenue; shown to users with the ActiveCampaign viewer role and `order:read`
+* Reports use the existing `activecampaign` roles: viewers read the reports, the e-commerce tab and the dashboard card also need `order:read`, the refresh needs the editor role
+
 # 0.19.0
 
 * Administration module under *Marketing > ActiveCampaign* (still reachable from *Settings > Extensions*): a dashboard per connection with status, sync counts and last sync per type, retrying and given-up failures, the last errors, rate limit pause and 429s of the last 24 hours, webhook and tracking setup, pending resync prompts and the latest resync run, the depth of the live, bulk and failed queues, quick actions (retry failed, resync) and a refresh every 30 seconds; the previous overview is the "Maintenance" page
