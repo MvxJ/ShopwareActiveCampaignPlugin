@@ -704,6 +704,65 @@ automation (422 assumed), the shape and status values of `contacts/{id}/contactA
 the deal keys of `deal_update` (`deal[stage]`, `deal[pipeline]`, `deal[status]`; a previous stage
 only when delivered).
 
+## Rule Builder conditions
+
+Module `ruleBuilder` (off by default; switch it on in the plugin configuration and on the
+connection). It adds a condition group *ActiveCampaign* to Shopware's Rule Builder (6.6 and 6.7),
+usable wherever rules are (promotions, prices, shipping and payment availability, flows):
+
+| Condition | Config | Data source |
+|---|---|---|
+| ActiveCampaign tag | is one of / is none of tag names (case-insensitive, any connection), or has no tags | webhooks `contact_tag_added/removed` + hourly pull + login refresh |
+| ActiveCampaign list | connection, is one of / is none of lists, status active or unsubscribed | webhooks `subscribe`/`unsubscribe` + hourly pull (gap fill) + login refresh (gap fill) |
+| ActiveCampaign bounce | bounced yes / no, any, hard or soft bounce | webhook `bounce` |
+| ActiveCampaign score | connection, score (an account can have several), number comparison | login refresh |
+
+Example: a promotion with the condition *ActiveCampaign tag is one of `vip`* applies only to
+customers with the tag `vip` in ActiveCampaign.
+
+- **No request during the evaluation**: conditions only read data stored in
+  `activecampaign_remote_contact`. When a sales channel context with a customer is created
+  (storefront, Store API, order based flows, logins), one indexed query adds the customer's data as
+  the extension `mvxActiveCampaignContact`, and only when some rule uses an ActiveCampaign condition
+  (cached flag, cleared on rule condition writes). Rule evaluation never calls ActiveCampaign.
+- **Customers and guests**: the row is found by the customer or, for guests and duplicate
+  customers, by the e-mail address within the connection. Anonymous visitors never match. A
+  customer without stored data matches only negative conditions (is none of, not bounced, ...).
+  Lists and scores belong to the connection chosen in the condition; on another connection the
+  condition does not match.
+- **Freshness**: webhooks reach the data in seconds as long as a worker consumes the live queue
+  (`messenger:consume activecampaign activecampaign_bulk`; the administration worker only runs while
+  the administration is open). The next cart request uses the new data, no new login is needed.
+  The scheduled task `mvx_active_campaign.rule_data_refresh` (every 60 minutes, change the interval
+  in the scheduled tasks) pulls the members of the tags and lists that conditions reference
+  (`GET /contacts?tagid=` / `?listid=&status=1`, only contacts with a customer in the connection's
+  channels, at most 100 pages of 100 per tag or list and run): tags the plugin writes itself (tag
+  rules, flows) never come back as webhooks, and nothing else seeds the state from before the
+  webhooks. A tag is removed from non-members unless a webhook arrived after the pull started;
+  list statuses from webhooks are never overwritten (the pull only fills gaps). Shops without
+  ActiveCampaign conditions make no requests.
+- **Login refresh**: after a login or registration (guests too) a message on the bulk lane reads
+  the contact's tags, list statuses and score values (3 requests, at most every 6 hours per
+  contact). It is the only source of scores. Login and checkout never wait for it.
+- **Tag rules**: rules with ActiveCampaign conditions cannot be used for ActiveCampaign tag rules
+  ("has tag X → add tag X" would flap): the rule selection marks them, the evaluator ignores them
+  (tags are kept) and saving such a tag rule or adding such a condition to a rule used by a tag rule
+  is rejected (Admin API too).
+- **Flows**: a flow on *Tag added* with the condition *has tag X* and the action *add tag X* does not
+  loop (the plugin's own changes are not delivered back).
+- **Custom field values**: there is no ActiveCampaign field condition; map the field inbound
+  (direction *in* or *both*, see Field mapping) and use Shopware's customer custom field condition.
+- Selects in the conditions come from the metadata cache (lists, contact scores; refreshed hourly
+  and with the refresh in the condition component via `POST /api/_action/mvx-active-campaign/rule/{connectionId}/refresh`).
+
+Not included: segment and automation conditions (the `segmentid`/`seriesid` filters of
+`GET /contacts` could not be verified without a sandbox; follow-up), newsletter-only recipients and
+anonymous visitors.
+
+Not verified on a live account (`@todo sandbox`): the filters `tagid`, `listid` and `status` of
+`GET /contacts`, the response shapes of `contacts/{id}/contactLists` and `contacts/{id}/scoreValues`,
+and the `reltype` values of `GET /scores`.
+
 ## CMS forms
 
 Module `cmsForms` (off by default; switch it on in the plugin configuration and on the connection).

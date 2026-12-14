@@ -36,8 +36,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.16.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Ecom`, `Flow`, `Form`,
-`Indexer`, `Lifecycle`, `Mapping`, `Migration`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
+Present in 0.17.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Ecom`, `Flow`, `Form`,
+`Indexer`, `Lifecycle`, `Mapping`, `Migration`, `Rule`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
 
 ### Dependency direction
 
@@ -51,6 +51,8 @@ Webhook (endpoint, inbox, handlers, setup) ──► Sync, Connection, Mapping, 
 Flow (actions, queue, triggers) ──► Sync, Connection, Contact\Tag\Remote, Tracking\Event, Webhook (event, finder), Api
 Form (config, submissions, queue) ──► Sync, Connection, Mapping\Field\Remote, Contact\Tag\Remote, Ecom\Url, Api
 Cms (resolvers) ──► Form, Connection, Mapping\Field\Remote
+Rule (conditions, data, refresh) ──► Sync, Connection, Contact\Tag\Remote, Webhook\Inbound (RemoteContactStore), Api
+Contact\Tag\Rule ──► Rule\Condition (the evaluator ignores rules with ActiveCampaign conditions)
 Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config
 ```
 
@@ -681,6 +683,52 @@ Admin\Controller\FlowMetadataController (connections, cached options, refresh) �
   `addDescriptionCallbacks`, present in 6.6 and 6.7). Text fields in the modal carry no help-text
   tooltip: on 6.7 the `mt-*` tooltip of a field inside the flow modal breaks the sequence rendering
   when the modal closes; hints are plain text instead. Trigger labels: `sw-flow.triggers.*`.
+
+## Rule Builder
+
+```
+Rule\Condition\{CustomerTag,CustomerList,CustomerBounced,CustomerLeadScore}Rule (extends ActiveCampaignContactRule, tag shopware.rule.definition, no dependencies)
+   └─ read customer extension mvxActiveCampaignContact = Rule\Data\ActiveCampaignContactData
+Rule\Data\ContactDataContextFactory (decorates SalesChannelContextFactory) ─ RuleUsageFlag (cache.object) ─ ConnectionModuleGate ruleBuilder
+   ─► RemoteContactDataLoader (one query: customer_id, else e-mail; index connection_id + email)
+Webhook handlers (14) ─► RemoteContactStore::change (tags, list statuses, bounce)
+Rule\Refresh\RuleDataRefreshTask (60 min) ─► RuleDataPullMessage (bulk lane) ─► RuleDataPullHandler ─► RuleDataPuller
+   ─ ConditionReferenceCollector (tag names, list ids in rule_condition.value) ─ GET /contacts?tagid|listid ─► RemoteContactStore::merge
+Rule\Refresh\ContactDataRefreshTrigger (login, registration, guest) ─► RefreshContactDataMessage (bulk lane, 20 s delay)
+   ─► RefreshContactDataHandler ─► ContactDataRefresher (contactTags, contactLists, scoreValues; 6 h debounce)
+Rule\Validation\AcConditionUsageValidator (PreWriteValidationEvent) · Admin\Controller\RuleMetadataController (connections, lists, scores)
+Sync\Metadata\Remote kind score (GET /scores, contact scores, only for connections with ruleBuilder)
+```
+
+- **Pure conditions**: `match()` reads only the extension (`CheckoutRuleScope::getSalesChannelContext()->getCustomer()`,
+  the same on 6.6 and 6.7; flow scopes on 6.7 extend it). No customer or no extension (module off,
+  no rule with an ActiveCampaign condition) → false; an empty extension (no row) lets negative
+  conditions match. Connection-bound conditions compare `connectionId` with the extension's.
+- **Context decorator**: the service id `Shopware\Core\System\SalesChannel\Context\SalesChannelContextFactory`
+  is the same on 6.6 and 6.7; the decorator sits inside the core `CachedSalesChannelContextFactory`,
+  which never caches contexts with a customer. Contexts are rebuilt per request and `CartRuleLoader`
+  matches again on every cart load, so a webhook changes promotions on the next cart request; no rule
+  cache needs invalidation. Errors while loading are logged and leave the extension out.
+- **Pull merge rules** (`RemoteContactStore::merge`, row locks per chunk of 200, does not touch
+  `last_event_at` but stamps `refreshed_at`): tag members get the name; non-members lose it unless
+  `last_event_at` ≥ pull start or the member list was cut by the page budget (100 × 100). Lists:
+  gap fill with `{active, at, source: pull}`. Members are filtered to customers of the connection's
+  channels (one query per page) and linked (`customer_id`), so the customer FK cascade covers deletes.
+  Tags are never created by the pull (unknown tag = no members).
+- **Login refresh** replaces tags and scores and gap-fills list statuses; the contact id comes from
+  the row, the sync state or `GET /contacts?email=`; unknown tag ids are resolved with `GET tags/{id}`
+  and cached in `activecampaign_remote_tag`.
+- **Loops**: AC conditions are not allowed in tag rules: `RuleConditionInspector` (prefix `mvxAc`),
+  `CustomerRuleEvaluator` (rule unusable = tags kept), `rule-awareness.js` (`notEquals`) and
+  `AcConditionUsageValidator` (tag rule with such a rule, such a condition in a rule of a tag rule).
+- Migration 1798329600: `scores` JSON, `refreshed_at`, index `(connection_id, email)`; e-mails are
+  stored in lower case from now on (the column collation compares case-insensitively anyway).
+- Administration: group `mvxActiveCampaign` and four conditions through
+  `ruleConditionDataProviderService` (`upsertGroup`, `addCondition`, scope `checkout`); tag and bounce
+  use `sw-condition-generic` (RuleConfig), list and score the components `mvx-ac-condition-list` and
+  `mvx-ac-condition-score` (extend `sw-condition-base`).
+- Cut: segment and automation conditions (unverified API filters), custom field values (use inbound
+  field mappings and the core customer custom field condition).
 
 ## Forms
 
