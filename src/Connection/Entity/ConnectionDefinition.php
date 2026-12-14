@@ -30,7 +30,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\FieldCollection;
 use Shopware\Core\System\SalesChannel\SalesChannelDefinition;
 
 /**
- * The API key and the event key are deliberately not fields of this definition: their encrypted
+ * The API key, the event key and the webhook token are deliberately not fields of this definition: their encrypted
  * values live in unmapped columns that only ConnectionSecretStore touches, so no Admin API read,
  * search, sync or event payload can contain them. Only the last characters are exposed (hints).
  *
@@ -96,6 +96,7 @@ final class ConnectionDefinition extends EntityDefinition
             'abandonedCartConsent' => AbandonedCartConsent::Newsletter->value,
             'catalogOnlyAvailable' => false,
             'tagPrefix' => self::DEFAULT_TAG_PREFIX,
+            'webhookBounceAction' => WebhookBounceAction::Record->value,
         ];
     }
 
@@ -141,6 +142,9 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(self::system(new DateTimeField('catalog_settings_changed_at', 'catalogSettingsChangedAt'))),
             self::api(new JsonField('custom_tracking_events', 'customTrackingEvents')),
             self::api(self::system(new JsonField('tracking_setup', 'trackingSetup'))),
+            self::api(self::system(new JsonField('webhook_setup', 'webhookSetup'))),
+            self::api(new JsonField('webhook_subscribe_sources', 'webhookSubscribeSources')),
+            self::api(new StringField('webhook_bounce_action', 'webhookBounceAction', 16)),
             self::api((new ManyToManyAssociationField(
                 'salesChannels',
                 SalesChannelDefinition::class,

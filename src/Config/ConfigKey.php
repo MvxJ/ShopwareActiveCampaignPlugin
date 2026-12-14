@@ -12,6 +12,8 @@ final class ConfigKey
 
     public const LOG_PAYLOADS = self::PREFIX . 'logPayloads';
 
+    public const WEBHOOK_BASE_URL = self::PREFIX . 'webhookBaseUrl';
+
     private function __construct()
     {
     }

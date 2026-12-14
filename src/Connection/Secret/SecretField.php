@@ -8,6 +8,7 @@ enum SecretField: string
 {
     case ApiKey = 'api_key';
     case EventKey = 'event_key';
+    case WebhookToken = 'webhook_token';
 
     public function ciphertextColumn(): string
     {

@@ -80,6 +80,15 @@
             <helpText lang="pl-PL">Odbiera zmiany z ActiveCampaign przez webhooki.</helpText>
             <defaultValue>false</defaultValue>
         </input-field>
+        <input-field type="url">
+            <name>webhookBaseUrl</name>
+            <label>Webhook base URL</label>
+            <label lang="de-DE">Basis-URL für Webhooks</label>
+            <label lang="pl-PL">Bazowy adres URL webhooków</label>
+            <helpText>Public https address of the shop that ActiveCampaign calls (e.g. behind a proxy or a tunnel). Empty: APP_URL.</helpText>
+            <helpText lang="de-DE">Öffentliche https-Adresse des Shops, die ActiveCampaign aufruft (z. B. hinter einem Proxy oder Tunnel). Leer: APP_URL.</helpText>
+            <helpText lang="pl-PL">Publiczny adres https sklepu wywoływany przez ActiveCampaign (np. za proxy lub tunelem). Puste: APP_URL.</helpText>
+        </input-field>
         <input-field type="bool">
             <name>cmsForms</name>
             <label>CMS forms</label>

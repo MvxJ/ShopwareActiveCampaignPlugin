@@ -35,6 +35,7 @@ use Mvx\ActiveCampaign\Sync\Task\SyncPruneTask;
 use Mvx\ActiveCampaign\Sync\Task\SyncRetryTask;
 use Mvx\ActiveCampaign\Tracking\Consent\CookieTrackingConsent;
 use Mvx\ActiveCampaign\Tracking\Consent\TrackingConsentInterface;
+use Mvx\ActiveCampaign\Webhook\Entity\RemoteContactDefinition;
 use Shopware\Core\Content\Cookie\Event\CookieGroupCollectEvent;
 use Shopware\Storefront\Framework\Cookie\CookieProviderInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -108,12 +109,15 @@ return static function (ContainerConfigurator $configurator): void {
             '../../Connection/Entity/',
             '../../Sync/State/Entity/',
             '../../Mapping/*/Entity/',
+            '../../Webhook/Entity/',
             '../../Connection/Secret/SecretKey.php',
             '../../Storefront/',
             '../../MvxActiveCampaign.php',
         ]);
 
     $services->load('Mvx\\ActiveCampaign\\Admin\\Controller\\', '../../Admin/Controller/')
+        ->public();
+    $services->load('Mvx\\ActiveCampaign\\Webhook\\Controller\\', '../../Webhook/Controller/')
         ->public();
 
     // Shared by all workers on hosts that share cache.app (and the lock store). Multi-host setups
@@ -137,7 +141,9 @@ return static function (ContainerConfigurator $configurator): void {
         ->arg('$bucketIntervalsMs', param('mvx_active_campaign.rate_limit.intervals_ms'))
         ->arg('$maxWaitSeconds', param('mvx_active_campaign.rate_limit.max_wait_seconds'));
 
-    $services->alias('mvx_active_campaign.http_client', 'http_client');
+    // public: the uninstall cleaners use it while the plugin's services still exist
+    $services->alias('mvx_active_campaign.http_client', 'http_client')
+        ->public();
 
     $services->set(ActiveCampaignClientFactory::class)
         ->arg('$httpClient', service('mvx_active_campaign.http_client'))
@@ -161,7 +167,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(ConnectionSalesChannelDefinition::class)
         ->tag('shopware.entity.definition', ['entity' => ConnectionSalesChannelDefinition::ENTITY_NAME]);
 
-    foreach ([SyncStateDefinition::class, FieldMappingDefinition::class, ListMappingDefinition::class, TagRuleDefinition::class] as $definition) {
+    foreach ([SyncStateDefinition::class, FieldMappingDefinition::class, ListMappingDefinition::class, TagRuleDefinition::class, RemoteContactDefinition::class] as $definition) {
         $services->set($definition)
             ->tag('shopware.entity.definition', ['entity' => $definition::ENTITY_NAME]);
     }

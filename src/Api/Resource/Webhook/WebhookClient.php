@@ -45,6 +45,21 @@ final readonly class WebhookClient
     }
 
     /**
+     * Every webhook of the account (all pages).
+     *
+     * @return list<Webhook>
+     */
+    public function all(): array
+    {
+        $webhooks = [];
+        foreach ((new Paginator($this->rest))->iterate('webhooks', 'webhooks', new ListQuery(limit: 100)) as $item) {
+            $webhooks[] = Webhook::fromArray($item);
+        }
+
+        return $webhooks;
+    }
+
+    /**
      * @return list<string> event names that can be subscribed to
      */
     public function events(): array

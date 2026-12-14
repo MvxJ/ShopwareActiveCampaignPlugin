@@ -11,6 +11,7 @@ use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
 use Mvx\ActiveCampaign\Connection\Entity\EcomCancelledMode;
+use Mvx\ActiveCampaign\Connection\Entity\WebhookBounceAction;
 use Mvx\ActiveCampaign\Connection\Exception\ConnectionException;
 use Mvx\ActiveCampaign\Tracking\Event\CustomEventName;
 use Shopware\Core\Framework\Uuid\Uuid;
@@ -22,6 +23,9 @@ final readonly class ConnectionInput
 {
     public const MAX_CATALOG_CATEGORIES = 100;
 
+    /** Webhook sources of ActiveCampaign that may grant newsletter consent with a subscribe event. */
+    public const WEBHOOK_SUBSCRIBE_SOURCES = ['public', 'admin', 'system'];
+
     /**
      * @param list<string> $salesChannelIds
      * @param list<string> $defaultTags
@@ -29,6 +33,7 @@ final readonly class ConnectionInput
      * @param array<string, bool> $eventToggles
      * @param list<string> $catalogCategoryIds
      * @param list<string> $customTrackingEvents
+     * @param list<string> $webhookSubscribeSources
      */
     public function __construct(
         public ?string $id,
@@ -60,6 +65,8 @@ final readonly class ConnectionInput
         public array $catalogCategoryIds = [],
         public bool $catalogOnlyAvailable = false,
         public array $customTrackingEvents = [],
+        public array $webhookSubscribeSources = ['public'],
+        public WebhookBounceAction $webhookBounceAction = WebhookBounceAction::Record,
     ) {
     }
 
@@ -142,6 +149,15 @@ final readonly class ConnectionInput
             throw ConnectionException::invalidInput('customTrackingEvents', \sprintf('at most %d events', CustomEventName::MAX_EVENTS));
         }
 
+        $subscribeSources = \array_key_exists('webhookSubscribeSources', $data) && $data['webhookSubscribeSources'] !== null
+            ? array_values(array_unique(self::stringList($data, 'webhookSubscribeSources')))
+            : ['public'];
+        if (array_diff($subscribeSources, self::WEBHOOK_SUBSCRIBE_SOURCES) !== []) {
+            throw ConnectionException::invalidInput('webhookSubscribeSources', 'allowed sources: ' . implode(', ', self::WEBHOOK_SUBSCRIBE_SOURCES));
+        }
+        $bounceAction = WebhookBounceAction::tryFrom(self::optionalString($data, 'webhookBounceAction') ?? WebhookBounceAction::Record->value)
+            ?? throw ConnectionException::invalidInput('webhookBounceAction', 'unknown action');
+
         $logoUrl = self::optionalString($data, 'logoUrl');
         if ($logoUrl !== null && (filter_var($logoUrl, \FILTER_VALIDATE_URL) === false || !str_starts_with($logoUrl, 'https://'))) {
             throw ConnectionException::invalidInput('logoUrl', 'must be an https URL');
@@ -175,6 +191,8 @@ final readonly class ConnectionInput
             $categoryIds,
             self::bool($data, 'catalogOnlyAvailable', false),
             $customEvents,
+            $subscribeSources,
+            $bounceAction,
         );
     }
 

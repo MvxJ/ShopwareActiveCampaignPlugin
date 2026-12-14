@@ -13,6 +13,8 @@ use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
 use Mvx\ActiveCampaign\Connection\Entity\EcomCancelledMode;
+use Mvx\ActiveCampaign\Connection\Entity\WebhookBounceAction;
+use Mvx\ActiveCampaign\Connection\Write\ConnectionInput;
 use Mvx\ActiveCampaign\Tracking\Event\CustomEventName;
 use Shopware\Core\Framework\DataAbstractionLayer\Write\Command\DeleteCommand;
 use Shopware\Core\Framework\DataAbstractionLayer\Write\Validation\PreWriteValidationEvent;
@@ -57,6 +59,14 @@ final readonly class ConnectionWriteValidator implements EventSubscriberInterfac
             $cartConsent = $payload['abandoned_cart_consent'] ?? null;
             if ($cartConsent !== null && (!\is_string($cartConsent) || AbandonedCartConsent::tryFrom($cartConsent) === null)) {
                 $violations->add(self::violation('Unknown abandoned cart consent option.', '/abandonedCartConsent', $cartConsent));
+            }
+            $bounceAction = $payload['webhook_bounce_action'] ?? null;
+            if ($bounceAction !== null && (!\is_string($bounceAction) || WebhookBounceAction::tryFrom($bounceAction) === null)) {
+                $violations->add(self::violation('Unknown webhook bounce action.', '/webhookBounceAction', $bounceAction));
+            }
+            $sources = \is_string($payload['webhook_subscribe_sources'] ?? null) ? json_decode($payload['webhook_subscribe_sources'], true) : [];
+            if (!\is_array($sources) || !array_is_list($sources) || array_filter($sources, static fn (mixed $source): bool => !\in_array($source, ConnectionInput::WEBHOOK_SUBSCRIBE_SOURCES, true)) !== []) {
+                $violations->add(self::violation('Webhook subscribe sources: a list of ' . implode(', ', ConnectionInput::WEBHOOK_SUBSCRIBE_SOURCES) . '.', '/webhookSubscribeSources', null));
             }
             self::validateToggles($payload['module_toggles'] ?? null, '/moduleToggles', static fn (string $name): bool => Module::tryFrom($name) !== null, $violations);
             self::validateToggles($payload['event_toggles'] ?? null, '/eventToggles', static fn (string $name): bool => BusinessEvent::tryFrom($name) !== null, $violations);

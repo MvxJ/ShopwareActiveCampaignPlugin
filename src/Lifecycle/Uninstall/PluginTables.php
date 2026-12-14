@@ -15,6 +15,8 @@ final class PluginTables
      * @var list<string>
      */
     public const ALL = [
+        'activecampaign_webhook_event',
+        'activecampaign_remote_contact',
         'activecampaign_sync_state',
         'activecampaign_cart',
         'activecampaign_contact_event_tag',

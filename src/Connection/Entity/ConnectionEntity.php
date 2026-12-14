@@ -99,6 +99,14 @@ final class ConnectionEntity extends Entity
     /** @var array<string, mixed>|null */
     protected ?array $trackingSetup = null;
 
+    /** @var array<string, mixed>|null */
+    protected ?array $webhookSetup = null;
+
+    /** @var list<string>|null */
+    protected ?array $webhookSubscribeSources = null;
+
+    protected ?string $webhookBounceAction = null;
+
     protected ?string $tagPrefix = null;
 
     /**
@@ -373,6 +381,34 @@ final class ConnectionEntity extends Entity
     public function getTrackingSetup(): array
     {
         return $this->trackingSetup ?? [];
+    }
+
+    /**
+     * Result of the last webhook registration (Webhook\Setup\WebhookRegistrar).
+     *
+     * @return array<string, mixed>
+     */
+    public function getWebhookSetup(): array
+    {
+        return $this->webhookSetup ?? [];
+    }
+
+    /**
+     * Webhook sources whose subscribe events grant newsletter consent in Shopware (default: public,
+     * i.e. the contact subscribed on an ActiveCampaign form).
+     *
+     * @return list<string>
+     */
+    public function getWebhookSubscribeSources(): array
+    {
+        return $this->webhookSubscribeSources === null
+            ? ['public']
+            : array_values(array_filter($this->webhookSubscribeSources, 'is_string'));
+    }
+
+    public function getWebhookBounceAction(): WebhookBounceAction
+    {
+        return WebhookBounceAction::tryFrom((string) $this->webhookBounceAction) ?? WebhookBounceAction::Record;
     }
 
     /**
