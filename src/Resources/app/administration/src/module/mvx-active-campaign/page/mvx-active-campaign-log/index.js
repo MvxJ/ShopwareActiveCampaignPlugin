@@ -4,7 +4,7 @@ import { logFilters } from '../../sync-filters';
 const { Criteria } = Shopware.Data;
 
 const LEVELS = ['notice', 'warning', 'error', 'critical', 'info'];
-const CATEGORIES = ['api', 'sync', 'webhook', 'bulk', 'admin', 'auth', 'report'];
+const CATEGORIES = ['api', 'sync', 'webhook', 'bulk', 'admin', 'auth', 'report', 'privacy'];
 
 /**
  * Event log (activecampaign_log): warnings, errors and audited actions with filters and the

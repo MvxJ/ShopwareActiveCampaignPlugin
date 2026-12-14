@@ -120,9 +120,10 @@
                 "contactNote": "Dodaj notatkę z linkiem do klienta",
                 "contactNoteHelp": "Tworzy jedną notatkę na kontakcie każdego klienta z linkiem do klienta w panelu Shopware.",
                 "contactDeleteMode": "Po usunięciu klienta lub odbiorcy",
-                "contactDeleteModeHelp": "Kontakt jest usuwany tylko wtedy, gdy nie należy do niego żaden inny rekord Shopware (np. zapis do newslettera).",
+                "contactDeleteModeHelp": "Kontakt jest usuwany lub anonimizowany tylko wtedy, gdy nie należy do niego żaden inny rekord Shopware (np. subskrypcja newslettera). Usunięcie kasuje też zamówienia e-commerce klienta w ActiveCampaign. Adres trafia na listę usuniętych, więc kolejne synchronizacje nigdy go nie odtworzą.",
                 "contactDelete": {
                     "delete": "Usuń kontakt w ActiveCampaign",
+                    "anonymize": "Zanonimizuj kontakt (zamówienia zostają do statystyk)",
                     "keep": "Zachowaj kontakt"
                 },
                 "listConsentHelp": "Mapowania list domyślnie wymagają zgody na newsletter. Mapowanie listy klientów bez tego wymogu dodaje każde konto klienta; odpowiedzialność prawną za ten wybór ponosi sprzedawca.",
@@ -262,6 +263,16 @@
                     "tracking": "Śledzenie i webhooki",
                     "forms": "Formularze i zdarzenia",
                     "sync": "Synchronizacja"
+                },
+                "personalData": {
+                    "title": "Dane osobowe wysyłane do ActiveCampaign",
+                    "hint": "Minimalizacja danych: adres e-mail jest wysyłany zawsze. Wyłączone wartości nie są już wysyłane (wartości w ActiveCampaign zostają). Mapowania pól są opcjonalne.",
+                    "names": "Imię i nazwisko",
+                    "namesHelp": "Wysyła imię i nazwisko kontaktów.",
+                    "phone": "Numer telefonu",
+                    "phoneHelp": "Wysyła numer telefonu kontaktów.",
+                    "identifyVisitors": "Identyfikuj zalogowanych odwiedzających w śledzeniu witryny",
+                    "identifyVisitorsHelp": "Śledzenie witryny łączy wizyty zalogowanych klientów, którzy zgodzili się na śledzenie, z ich kontaktem (setEmail). Wyłączone: wizyty pozostają anonimowe."
                 }
             },
             "delete": {
@@ -709,7 +720,8 @@
                 "bulk": "Import masowy",
                 "admin": "Administracja",
                 "auth": "Uwierzytelnianie",
-                "report": "Raporty"
+                "report": "Raporty",
+                "privacy": "Prywatność"
             }
         },
         "lists": {
@@ -865,6 +877,47 @@
             "attributed": "Przypisany po kodzie kampanii",
             "orders": "{count} zamówienie | {count} zamówienia",
             "open": "Otwórz raporty"
+        },
+        "privacy": {
+            "title": "Prywatność (RODO)",
+            "newsletter": "Zgoda na newsletter",
+            "noNewsletter": "Brak subskrypcji newslettera",
+            "lists": "Statusy list ActiveCampaign",
+            "stored": "Przechowywane przez wtyczkę",
+            "trackingHint": "Zgoda na śledzenie jest podejmowana w przeglądarce odwiedzającego (grupa cookies „ActiveCampaign”) i nie jest zapisywana dla każdego odwiedzającego.",
+            "export": "Eksportuj dane",
+            "exportFailed": "Nie udało się wyeksportować danych.",
+            "erase": "Usuń dane ActiveCampaign",
+            "eraseTitle": "Usuń dane ActiveCampaign",
+            "eraseText": "Klient pozostaje w Shopware. Dane w ActiveCampaign są usuwane lub anonimizowane w każdym połączeniu, lokalne dane wtyczki są kasowane, a adres trafia na listę usuniętych, więc kolejne synchronizacje nigdy go nie odtworzą. Tej operacji nie można cofnąć.",
+            "mode": "W ActiveCampaign",
+            "modes": {
+                "delete": "Usuń",
+                "anonymize": "Zanonimizuj",
+                "keep": "Zachowaj (tylko dane lokalne)"
+            },
+            "modeHelp": {
+                "delete": "Kontakty, klienci e-commerce i zamówienia e-commerce są usuwane.",
+                "anonymize": "Kontakty i klienci e-commerce dostają zastępczy adres bez imienia, telefonu i mapowanych pól; listy są wypisane. Zamówienia zostają do statystyk.",
+                "keep": "W ActiveCampaign nic się nie zmienia; usuwane są tylko dane lokalne i zatrzymywane dalsze synchronizacje."
+            },
+            "confirm": "Wpisz {email}, aby potwierdzić",
+            "eraseConfirm": "Usuń",
+            "erased": "Usuwanie zostało rozpoczęte.",
+            "eraseFailed": "Nie udało się usunąć danych.",
+            "erasedResult": "Usunięto w {connections} połączeniu(ach). Zakolejkowane kroki ActiveCampaign:",
+            "erasedAt": "Usunięto {date} ({mode}).",
+            "loadFailed": "Nie udało się wczytać danych prywatności.",
+            "data": {
+                "syncStates": "Rekordy synchronizacji",
+                "remoteContacts": "Kopie kontaktów ActiveCampaign",
+                "eventTags": "Tagi zdarzeń",
+                "carts": "Porzucone koszyki",
+                "formSubmissions": "Zgłoszenia formularzy",
+                "webhookEvents": "Zdarzenia webhooków",
+                "logEntries": "Wpisy dziennika",
+                "erasures": "Usunięcia"
+            }
         }
     },
     "sw-privileges": {
@@ -874,6 +927,12 @@
             },
             "mvx_active_campaign_connection": {
                 "label": "Połączenia ActiveCampaign"
+            }
+        },
+        "additional_permissions": {
+            "activecampaign_privacy": {
+                "label": "Prywatność ActiveCampaign",
+                "manage": "Eksport i usuwanie danych klientów"
             }
         }
     },

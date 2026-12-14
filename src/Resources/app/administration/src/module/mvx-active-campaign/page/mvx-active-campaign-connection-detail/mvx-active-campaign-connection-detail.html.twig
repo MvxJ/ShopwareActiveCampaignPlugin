@@ -286,6 +286,21 @@
                     @update:value="form.contactDeleteMode = $event"
                 />
 
+                <h4 class="mvx-active-campaign-connection-detail__subheading">
+                    {{ $tc('mvx-active-campaign.connection.detail.personalData.title') }}
+                </h4>
+                <p class="mvx-active-campaign-connection-detail__module-hint">
+                    {{ $tc('mvx-active-campaign.connection.detail.personalData.hint') }}
+                </p>
+                <sw-switch-field
+                    v-for="option in ['names', 'phone', 'identifyVisitors']"
+                    :key="option"
+                    v-model:value="form.personalData[option]"
+                    :label="$tc(`mvx-active-campaign.connection.detail.personalData.${option}`)"
+                    :help-text="$tc(`mvx-active-campaign.connection.detail.personalData.${option}Help`)"
+                    :disabled="!canEdit"
+                />
+
                 <p class="mvx-active-campaign-connection-detail__module-hint">
                     {{ $tc('mvx-active-campaign.connection.detail.listConsentHelp') }}
                 </p>

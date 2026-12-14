@@ -21,6 +21,18 @@ class MvxActiveCampaignAdminService extends ApiService {
             .then((response) => ApiService.handleResponse(response));
     }
 
+    getPrivacyOverview(customerId) {
+        return this.get('privacy/overview', { customerId });
+    }
+
+    exportPrivacyData(customerId, remote = true) {
+        return this.get('privacy/export', { customerId, remote: remote ? 1 : 0 });
+    }
+
+    erasePrivacyData(customerId, mode) {
+        return this.post('privacy/erase', { customerId, mode });
+    }
+
     getDashboard() {
         return this.get('dashboard');
     }

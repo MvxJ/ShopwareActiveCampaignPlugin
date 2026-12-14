@@ -55,3 +55,21 @@
         list-style: none;
     }
 }
+
+.mvx-ac-privacy-card {
+    ul {
+        margin: 0;
+        padding-left: 16px;
+    }
+
+    &__hint {
+        margin: 16px 0;
+        color: #52667a;
+        font-size: 12px;
+    }
+
+    &__actions {
+        display: flex;
+        gap: 8px;
+    }
+}

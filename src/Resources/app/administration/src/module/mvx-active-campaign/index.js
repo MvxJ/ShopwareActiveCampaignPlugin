@@ -10,6 +10,7 @@ import './page/mvx-active-campaign-log';
 import './page/mvx-active-campaign-lists';
 import './component/mvx-active-campaign-sync-card';
 import './component/mvx-ac-record-tab';
+import './component/mvx-ac-privacy-card';
 import './page/mvx-active-campaign-connection-list';
 import './page/mvx-active-campaign-connection-detail';
 import './component/mvx-active-campaign-connection-delete-modal';

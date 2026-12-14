@@ -120,9 +120,10 @@
                 "contactNote": "Add a note with the customer link",
                 "contactNoteHelp": "Creates one note on each customer contact with a link to the customer in the Shopware administration.",
                 "contactDeleteMode": "When a customer or recipient is deleted",
-                "contactDeleteModeHelp": "The contact is only deleted when no other Shopware record (for example a newsletter subscription) still belongs to it.",
+                "contactDeleteModeHelp": "The contact is only deleted or anonymised when no other Shopware record (for example a newsletter subscription) still belongs to it. Delete also removes the customer's e-commerce orders in ActiveCampaign. The address goes on the erasure list, so later syncs never re-create it.",
                 "contactDelete": {
                     "delete": "Delete the contact in ActiveCampaign",
+                    "anonymize": "Anonymise the contact (keep orders for the statistics)",
                     "keep": "Keep the contact"
                 },
                 "listConsentHelp": "List mappings require newsletter consent by default. A customer list mapping without this requirement adds every customer account; the merchant is legally responsible for that choice.",
@@ -262,6 +263,16 @@
                     "tracking": "Tracking and webhooks",
                     "forms": "Forms and events",
                     "sync": "Sync"
+                },
+                "personalData": {
+                    "title": "Personal data sent to ActiveCampaign",
+                    "hint": "Data minimisation: the e-mail address is always sent. Switched-off values are no longer sent (values already in ActiveCampaign stay). Field mappings are opt-in.",
+                    "names": "First and last name",
+                    "namesHelp": "Sends the first and last name of contacts.",
+                    "phone": "Phone number",
+                    "phoneHelp": "Sends the phone number of contacts.",
+                    "identifyVisitors": "Identify logged-in visitors in site tracking",
+                    "identifyVisitorsHelp": "Site tracking links the visits of logged-in customers who allowed tracking to their contact (setEmail). Off: visits stay anonymous."
                 }
             },
             "delete": {
@@ -709,7 +720,8 @@
                 "bulk": "Bulk import",
                 "admin": "Administration",
                 "auth": "Authentication",
-                "report": "Reports"
+                "report": "Reports",
+                "privacy": "Privacy"
             }
         },
         "lists": {
@@ -865,6 +877,47 @@
             "attributed": "Attributed by campaign code",
             "orders": "{count} order | {count} orders",
             "open": "Open reports"
+        },
+        "privacy": {
+            "title": "Privacy (GDPR)",
+            "newsletter": "Newsletter consent",
+            "noNewsletter": "No newsletter subscription",
+            "lists": "ActiveCampaign list statuses",
+            "stored": "Stored by the plugin",
+            "trackingHint": "Tracking consent is decided in the visitor's browser (cookie group \"ActiveCampaign\") and is not stored per visitor.",
+            "export": "Export data",
+            "exportFailed": "The data could not be exported.",
+            "erase": "Erase ActiveCampaign data",
+            "eraseTitle": "Erase ActiveCampaign data",
+            "eraseText": "The customer stays in Shopware. The ActiveCampaign data is deleted or anonymised in every connection, the plugin's local data is removed and the address goes on the erasure list, so later syncs never re-create it. This cannot be undone.",
+            "mode": "In ActiveCampaign",
+            "modes": {
+                "delete": "Delete",
+                "anonymize": "Anonymise",
+                "keep": "Keep (local data only)"
+            },
+            "modeHelp": {
+                "delete": "Contacts, e-commerce customers and e-commerce orders are deleted.",
+                "anonymize": "Contacts and e-commerce customers get a placeholder address without names, phone and mapped fields; lists are unsubscribed. Orders stay for the statistics.",
+                "keep": "Nothing is changed in ActiveCampaign; only the local data is removed and further syncs stop."
+            },
+            "confirm": "Type {email} to confirm",
+            "eraseConfirm": "Erase",
+            "erased": "The erasure was started.",
+            "eraseFailed": "The data could not be erased.",
+            "erasedResult": "Erased in {connections} connection(s). Queued ActiveCampaign steps:",
+            "erasedAt": "Erased on {date} ({mode}).",
+            "loadFailed": "The privacy data could not be loaded.",
+            "data": {
+                "syncStates": "Sync records",
+                "remoteContacts": "ActiveCampaign contact copies",
+                "eventTags": "Event tags",
+                "carts": "Abandoned carts",
+                "formSubmissions": "Form submissions",
+                "webhookEvents": "Webhook events",
+                "logEntries": "Log entries",
+                "erasures": "Erasures"
+            }
         }
     },
     "sw-privileges": {
@@ -874,6 +927,12 @@
             },
             "mvx_active_campaign_connection": {
                 "label": "ActiveCampaign connections"
+            }
+        },
+        "additional_permissions": {
+            "activecampaign_privacy": {
+                "label": "ActiveCampaign privacy",
+                "manage": "Export and erase customer data"
             }
         }
     },

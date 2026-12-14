@@ -1,0 +1,131 @@
+{% block mvx_ac_privacy_card %}
+<sw-card
+    class="mvx-ac-privacy-card"
+    :title="$tc('mvx-active-campaign.privacy.title')"
+    :is-loading="isLoading"
+    position-identifier="mvx-ac-privacy-card"
+>
+    <template v-if="overview">
+        <sw-alert
+            v-for="erasure in overview.erasures"
+            :key="erasure.connectionId + erasure.erasedAt"
+            variant="info"
+        >
+            {{ $tc('mvx-active-campaign.privacy.erasedAt', 0, { date: formatDate(erasure.erasedAt), mode: $tc(`mvx-active-campaign.privacy.modes.${erasure.mode}`) }) }}
+        </sw-alert>
+
+        <div class="mvx-ac-record-tab__grid">
+            <div>
+                <h4>{{ $tc('mvx-active-campaign.privacy.newsletter') }}</h4>
+                <ul v-if="newsletter.length">
+                    <li
+                        v-for="entry in newsletter"
+                        :key="entry.salesChannelId"
+                    >
+                        {{ entry.status }} · {{ formatDate(entry.confirmedAt || entry.createdAt) }}
+                    </li>
+                </ul>
+                <p v-else>{{ $tc('mvx-active-campaign.privacy.noNewsletter') }}</p>
+            </div>
+            <div>
+                <h4>{{ $tc('mvx-active-campaign.privacy.lists') }}</h4>
+                <ul v-if="listStatuses.length">
+                    <li
+                        v-for="entry in listStatuses"
+                        :key="entry.list"
+                    >
+                        #{{ entry.list }}: {{ entry.status }}
+                    </li>
+                </ul>
+                <p v-else>–</p>
+            </div>
+            <div>
+                <h4>{{ $tc('mvx-active-campaign.privacy.stored') }}</h4>
+                <ul v-if="storedCounts.length">
+                    <li
+                        v-for="[key, count] in storedCounts"
+                        :key="key"
+                    >
+                        {{ $tc(`mvx-active-campaign.privacy.data.${key}`) }}: {{ count }}
+                    </li>
+                </ul>
+                <p v-else>–</p>
+            </div>
+        </div>
+
+        <p class="mvx-ac-privacy-card__hint">{{ $tc('mvx-active-campaign.privacy.trackingHint') }}</p>
+
+        <div class="mvx-ac-privacy-card__actions">
+            <sw-button
+                size="small"
+                :is-loading="isExporting"
+                @click="exportData"
+            >
+                {{ $tc('mvx-active-campaign.privacy.export') }}
+            </sw-button>
+            <sw-button
+                size="small"
+                variant="danger"
+                @click="openErase"
+            >
+                {{ $tc('mvx-active-campaign.privacy.erase') }}
+            </sw-button>
+        </div>
+    </template>
+    <p v-else-if="!isLoading">{{ $tc('mvx-active-campaign.privacy.loadFailed') }}</p>
+
+    <sw-modal
+        v-if="showEraseModal"
+        class="mvx-ac-privacy-card__modal"
+        :title="$tc('mvx-active-campaign.privacy.eraseTitle')"
+        variant="small"
+        :is-loading="isErasing"
+        @modal-close="showEraseModal = false"
+    >
+        <template v-if="eraseResult">
+            <p>{{ $tc('mvx-active-campaign.privacy.erasedResult', 0, { connections: eraseResult.connections }) }}</p>
+            <ul>
+                <li
+                    v-for="(count, step) in eraseResult.queued"
+                    :key="step"
+                >
+                    {{ step }}: {{ count }}
+                </li>
+            </ul>
+        </template>
+        <template v-else>
+            <p>{{ $tc('mvx-active-campaign.privacy.eraseText') }}</p>
+            <sw-single-select
+                :value="eraseMode"
+                :options="modeOptions"
+                :label="$tc('mvx-active-campaign.privacy.mode')"
+                @update:value="eraseMode = $event"
+            />
+            <p class="mvx-ac-privacy-card__hint">{{ $tc(`mvx-active-campaign.privacy.modeHelp.${eraseMode}`) }}</p>
+            <sw-text-field
+                v-model:value="confirmEmail"
+                :label="$tc('mvx-active-campaign.privacy.confirm', 0, { email })"
+                :placeholder="email"
+            />
+        </template>
+
+        <template #modal-footer>
+            <sw-button
+                size="small"
+                @click="showEraseModal = false"
+            >
+                {{ $tc('global.default.close') }}
+            </sw-button>
+            <sw-button
+                v-if="!eraseResult"
+                size="small"
+                variant="danger"
+                :disabled="!canErase || isErasing"
+                @click="erase"
+            >
+                {{ $tc('mvx-active-campaign.privacy.eraseConfirm') }}
+            </sw-button>
+        </template>
+    </sw-modal>
+</sw-card>
+{% endblock %}

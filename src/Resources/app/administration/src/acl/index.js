@@ -57,6 +57,20 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
     },
 });
 
+// Additional permission "ActiveCampaign privacy": export and erase the ActiveCampaign data of a customer
+// (GDPR access and erasure requests). Viewers and editors of the module do not have it.
+Shopware.Service('privileges').addPrivilegeMappingEntry({
+    category: 'additional_permissions',
+    parent: null,
+    key: 'activecampaign_privacy',
+    roles: {
+        manage: {
+            privileges: ['mvx_active_campaign:privacy', 'customer:read', 'activecampaign_connection:read', 'activecampaign_sync_state:read'],
+            dependencies: [],
+        },
+    },
+});
+
 // Viewers of customers, orders and products may read the ActiveCampaign sync state of the records
 // (association activeCampaignSyncStates).
 [

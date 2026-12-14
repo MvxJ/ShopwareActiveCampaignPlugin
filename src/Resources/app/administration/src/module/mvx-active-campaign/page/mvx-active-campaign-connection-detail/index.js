@@ -32,6 +32,7 @@ function emptyForm() {
         syncGuests: false,
         contactNote: true,
         contactDeleteMode: 'delete',
+        personalData: { names: true, phone: true, identifyVisitors: true },
         ecomCancelledMode: 'zero',
         ecomImportMonths: 24,
         abandonedCartDelayMinutes: 60,
@@ -260,7 +261,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
         },
 
         contactDeleteOptions() {
-            return ['delete', 'keep'].map((value) => ({
+            return ['delete', 'anonymize', 'keep'].map((value) => ({
                 value,
                 label: this.$tc(`mvx-active-campaign.connection.detail.contactDelete.${value}`),
             }));
@@ -392,6 +393,11 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                     syncGuests: !!connection.syncGuests,
                     contactNote: connection.contactNote !== false,
                     contactDeleteMode: connection.contactDeleteMode || 'delete',
+                    personalData: {
+                        names: !connection.personalData || connection.personalData.names !== false,
+                        phone: !connection.personalData || connection.personalData.phone !== false,
+                        identifyVisitors: !connection.personalData || connection.personalData.identifyVisitors !== false,
+                    },
                     ecomCancelledMode: connection.ecomCancelledMode || 'zero',
                     ecomImportMonths: connection.ecomImportMonths ?? 24,
                     abandonedCartDelayMinutes: connection.abandonedCartDelayMinutes ?? 60,

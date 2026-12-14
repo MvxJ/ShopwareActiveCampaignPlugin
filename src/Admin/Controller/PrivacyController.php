@@ -47,6 +47,7 @@ final readonly class PrivacyController
         $local = \is_array($data['local'] ?? null) ? $data['local'] : [];
 
         return new JsonResponse([
+            'emails' => $subject->emails,
             'consents' => $data['consents'] ?? [],
             'erasures' => $local['erasures'] ?? [],
             'counts' => array_map(static fn (mixed $rows): int => \is_array($rows) ? \count($rows) : 0, $local),

@@ -120,9 +120,10 @@
                 "contactNote": "Notiz mit Link zum Kunden anlegen",
                 "contactNoteHelp": "Legt an jedem Kundenkontakt einmal eine Notiz mit einem Link zum Kunden in der Shopware-Administration an.",
                 "contactDeleteMode": "Wenn ein Kunde oder Empfänger gelöscht wird",
-                "contactDeleteModeHelp": "Der Kontakt wird nur gelöscht, wenn ihm kein anderer Shopware-Datensatz (z. B. eine Newsletter-Anmeldung) mehr gehört.",
+                "contactDeleteModeHelp": "Der Kontakt wird nur gelöscht oder anonymisiert, wenn ihm kein anderer Shopware-Datensatz (z. B. ein Newsletter-Abonnement) mehr gehört. Löschen entfernt auch die E-Commerce-Bestellungen des Kunden in ActiveCampaign. Die Adresse kommt auf die Löschliste, damit spätere Synchronisationen sie nie wieder anlegen.",
                 "contactDelete": {
                     "delete": "Kontakt in ActiveCampaign löschen",
+                    "anonymize": "Kontakt anonymisieren (Bestellungen für die Statistik behalten)",
                     "keep": "Kontakt behalten"
                 },
                 "listConsentHelp": "Listenzuordnungen setzen standardmäßig eine Newsletter-Einwilligung voraus. Eine Kundenlisten-Zuordnung ohne diese Voraussetzung trägt jedes Kundenkonto ein; der Händler ist für diese Entscheidung rechtlich verantwortlich.",
@@ -262,6 +263,16 @@
                     "tracking": "Tracking und Webhooks",
                     "forms": "Formulare und Ereignisse",
                     "sync": "Synchronisation"
+                },
+                "personalData": {
+                    "title": "An ActiveCampaign gesendete personenbezogene Daten",
+                    "hint": "Datenminimierung: Die E-Mail-Adresse wird immer gesendet. Ausgeschaltete Werte werden nicht mehr gesendet (Werte in ActiveCampaign bleiben). Feldzuordnungen sind optional.",
+                    "names": "Vor- und Nachname",
+                    "namesHelp": "Sendet Vor- und Nachnamen der Kontakte.",
+                    "phone": "Telefonnummer",
+                    "phoneHelp": "Sendet die Telefonnummer der Kontakte.",
+                    "identifyVisitors": "Angemeldete Besucher im Site-Tracking identifizieren",
+                    "identifyVisitorsHelp": "Site-Tracking verknüpft die Besuche angemeldeter Kunden, die dem Tracking zugestimmt haben, mit ihrem Kontakt (setEmail). Aus: Besuche bleiben anonym."
                 }
             },
             "delete": {
@@ -709,7 +720,8 @@
                 "bulk": "Massenimport",
                 "admin": "Administration",
                 "auth": "Authentifizierung",
-                "report": "Berichte"
+                "report": "Berichte",
+                "privacy": "Datenschutz"
             }
         },
         "lists": {
@@ -865,6 +877,47 @@
             "attributed": "Per Kampagnencode zugeordnet",
             "orders": "{count} Bestellung | {count} Bestellungen",
             "open": "Berichte öffnen"
+        },
+        "privacy": {
+            "title": "Datenschutz (DSGVO)",
+            "newsletter": "Newsletter-Einwilligung",
+            "noNewsletter": "Kein Newsletter-Abonnement",
+            "lists": "ActiveCampaign-Listenstatus",
+            "stored": "Vom Plugin gespeichert",
+            "trackingHint": "Die Tracking-Einwilligung wird im Browser des Besuchers entschieden (Cookie-Gruppe „ActiveCampaign“) und nicht pro Besucher gespeichert.",
+            "export": "Daten exportieren",
+            "exportFailed": "Die Daten konnten nicht exportiert werden.",
+            "erase": "ActiveCampaign-Daten löschen",
+            "eraseTitle": "ActiveCampaign-Daten löschen",
+            "eraseText": "Der Kunde bleibt in Shopware. Die ActiveCampaign-Daten werden in jeder Verbindung gelöscht oder anonymisiert, die lokalen Daten des Plugins entfernt und die Adresse kommt auf die Löschliste, damit spätere Synchronisationen sie nie wieder anlegen. Dies kann nicht rückgängig gemacht werden.",
+            "mode": "In ActiveCampaign",
+            "modes": {
+                "delete": "Löschen",
+                "anonymize": "Anonymisieren",
+                "keep": "Behalten (nur lokale Daten)"
+            },
+            "modeHelp": {
+                "delete": "Kontakte, E-Commerce-Kunden und E-Commerce-Bestellungen werden gelöscht.",
+                "anonymize": "Kontakte und E-Commerce-Kunden erhalten eine Platzhalteradresse ohne Namen, Telefon und zugeordnete Felder; Listen werden abgemeldet. Bestellungen bleiben für die Statistik.",
+                "keep": "In ActiveCampaign wird nichts geändert; nur die lokalen Daten werden entfernt und weitere Synchronisationen gestoppt."
+            },
+            "confirm": "Zur Bestätigung {email} eingeben",
+            "eraseConfirm": "Löschen",
+            "erased": "Die Löschung wurde gestartet.",
+            "eraseFailed": "Die Daten konnten nicht gelöscht werden.",
+            "erasedResult": "In {connections} Verbindung(en) gelöscht. Eingereihte ActiveCampaign-Schritte:",
+            "erasedAt": "Gelöscht am {date} ({mode}).",
+            "loadFailed": "Die Datenschutzdaten konnten nicht geladen werden.",
+            "data": {
+                "syncStates": "Synchronisationseinträge",
+                "remoteContacts": "Kopien von ActiveCampaign-Kontakten",
+                "eventTags": "Ereignis-Tags",
+                "carts": "Abgebrochene Warenkörbe",
+                "formSubmissions": "Formulareinsendungen",
+                "webhookEvents": "Webhook-Ereignisse",
+                "logEntries": "Protokolleinträge",
+                "erasures": "Löschungen"
+            }
         }
     },
     "sw-privileges": {
@@ -874,6 +927,12 @@
             },
             "mvx_active_campaign_connection": {
                 "label": "ActiveCampaign-Verbindungen"
+            }
+        },
+        "additional_permissions": {
+            "activecampaign_privacy": {
+                "label": "ActiveCampaign-Datenschutz",
+                "manage": "Kundendaten exportieren und löschen"
             }
         }
     },

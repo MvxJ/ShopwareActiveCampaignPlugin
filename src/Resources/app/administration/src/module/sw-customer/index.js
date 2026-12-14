@@ -3,9 +3,16 @@ import { worstStatus } from '../mvx-active-campaign/sync-status';
 // ActiveCampaign tab of the customer detail page (child route added by route middleware, works on 6.6 and
 // 6.7) and the sync status column of the customer list. Both need the read privilege of the sync state.
 const PRIVILEGE = 'activecampaign_sync_state:read';
+// Privacy card (export, erase): additional permission "ActiveCampaign privacy".
+const PRIVACY_PRIVILEGE = 'activecampaign_privacy.manage';
 
 Shopware.Component.register('mvx-ac-customer-tab', {
-    template: '<mvx-ac-record-tab entity="customer" />',
+    template: `
+<div>
+    <mvx-ac-record-tab entity="customer" />
+    <mvx-ac-privacy-card v-if="acl.can('${PRIVACY_PRIVILEGE}')" />
+</div>`,
+    inject: ['acl'],
 });
 
 Shopware.Module.register('mvx-ac-customer-detail-tab', {
