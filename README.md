@@ -259,8 +259,8 @@ is logged (channel `activecampaign`) without breaking registration, checkout or 
   its ActiveCampaign ids (the sync state is removed together with the record) and passes them on
   after a successful delete. What happens to the contact is a contact option (see *Contacts and
   lists*); it is not an event switch.
-- Behavioural storefront events (product viewed, cart, search, ...) come with event tracking and
-  abandoned carts and require the visitor's tracking consent.
+- Behavioural storefront events (product viewed, cart, search, ...) belong to event tracking, are
+  off by default and require the visitor's tracking consent (see *Site and event tracking*).
 
 ## Contacts and lists
 
@@ -504,6 +504,69 @@ the *Product catalog* card of the connection.
   partial errors), the maximum products per request, whether `isDeleted` hides a product from product
   blocks, the price as a decimal amount, image lists of the base product and the description length.
 
+## Site and event tracking
+
+Modules `siteTracking` and `eventTracking` (both off by default; switch them on in the plugin
+configuration and on the connection). Enter the **tracking account id** (`actid`, ActiveCampaign:
+Settings > Tracking) and the **event key** (Settings > Tracking > Event tracking) on the
+connection; without both no event is sent. The site tracking script uses the entered id, or the id
+read from the account's tracking code during the setup.
+
+- **Consent first**: the cookie group *ActiveCampaign* (cookie `mvx-active-campaign-tracking`, 30
+  days) is listed in Shopware's cookie manager only for sales channels where one of the modules runs.
+  Without it the storefront loads no ActiveCampaign script, sends no request and the server publishes
+  no behavioural event and no tracked `order_placed`. Consent given in the cookie manager starts
+  tracking without a reload; a revoke stops all further calls (an already loaded script can not be
+  unloaded until the next page). Store API and headless requests have no cookie consent and are
+  never tracked.
+- **Other consent tools (CMP)**: dispatch `window.dispatchEvent(new CustomEvent('mvx-active-campaign:consent', {detail: {granted: true}}))`
+  (or `false`); the plugin stores the decision in the same cookie, so the server agrees. Cookiebot:
+  `window.addEventListener('CookiebotOnConsentReady', () => window.dispatchEvent(new CustomEvent('mvx-active-campaign:consent', {detail: {granted: Cookiebot.consent.marketing}})));`
+  Usercentrics: listen to `ucEvent` and pass the consent of your ActiveCampaign service the same way.
+- **Site tracking**: after consent the ActiveCampaign script (`prism.js`) is loaded with the account
+  id; logged-in customers are identified with their e-mail address, which comes from a beacon answer
+  that is never cached (the page HTML holds no personal data and stays cacheable).
+- **Server-side events** (resistant to ad blockers), switches in the connection's *Events* card
+  (group *Tracking*): `product_viewed`, `category_viewed`, `search` (from the storefront beacon,
+  because cached pages run no page events), `added_to_cart`, `wishlist_added`, `review_submitted`,
+  `checkout_started` (once per cart), `customer_logged_in` and `order_placed`. Only customers and
+  guests are tracked (ActiveCampaign needs an existing contact; anonymous visitors are not tracked).
+  Event data holds product numbers and names, category names, the search term, quantities, the order
+  number and total, never personal data. The beacon accepts at most 30 events per minute and session,
+  the same page once per 10 minutes. Events are queued (`TrackEventMessage`) and sent to
+  `https://trackcmp.net/event`; events older than a day are dropped.
+- **Custom events**: allowlist per connection (*Site and event tracking* card, `a-z0-9_`, at most 32
+  characters, at most 20). Storefront: `window.MvxActiveCampaign.track('size_guide_opened', 'Runner')`
+  or an element with `data-mvx-active-campaign-event="size_guide_opened"` (optional
+  `data-mvx-active-campaign-event-data`). Names of the event catalog are reserved.
+- **Account setup** (with the metadata refresh: hourly, after changes of the tracking options,
+  sales channels or domains, and from *Run tracking setup*): site and event tracking switched on,
+  the hosts of all sales channel domains of the connection whitelisted, the names of the switched-on
+  events and the custom events registered. It only adds: domains and event names are never removed
+  (also not on delete or uninstall), because the account may serve other sites. A forbidden answer
+  (plan, permission) is shown in the card; add the domains by hand then.
+- **DeepData stays the source of orders and revenue**: tracked events only add timeline entries.
+
+### Conversions (one manual step)
+
+ActiveCampaign has no documented API to create a conversion trigger or to record a conversion for a
+contact, so the plugin does not create conversions. Set it up once per account:
+
+1. ActiveCampaign: *Settings > Conversions > Add a conversion*, e.g. "Shopware purchase", value and
+   currency as you like.
+2. Trigger: *Event is tracked* > `order_placed` (the name is registered by the tracking setup).
+3. Save. Every order of a customer who accepted the tracking cookie now records the conversion and
+   ActiveCampaign attributes it to the campaign or automation.
+
+Orders without tracking consent send no `order_placed` event and record no conversion; their
+DeepData order (and the "Makes a purchase" condition) is not affected.
+
+Not verified on a live account (`@todo sandbox`): the event tracking answers for unknown contacts or
+keys, the response shapes of the tracking code, domain and event name lists, the answer to a
+duplicate event name, whether the `setAccount` id equals the event `actid` (therefore the event
+`actid` is never derived), the names of the prism cookies (not listed in the cookie group), and
+whether a `setEmail` before `process` identifies the visitor.
+
 ## ActiveCampaign API client
 
 `Mvx\ActiveCampaign\Api` is the only code that talks to ActiveCampaign. A client is created per
@@ -554,7 +617,7 @@ bin/console mvx-active-campaign:api:test --url=https://<account>.api-us1.com
 composer install
 composer qa          # ECS, PHPStan (level max), unit tests
 composer ecs:fix     # fix coding style
-npm ci && npm run lint
+npm ci && npm run lint && npm test   # npm test: storefront helpers (node --test)
 ```
 
 Check against Shopware 6.6 locally by pinning the packages first:
@@ -583,8 +646,10 @@ second copy of Shopware. Shop: `http://localhost:8067`, administration: `/admin`
 docker compose -p ac67 exec shop bash -c 'cd /var/www/html && bin/console plugin:refresh && bin/console plugin:install --activate MvxActiveCampaign && bin/console cache:clear'
 ```
 
-Administration assets: run `shopware-cli extension build .` on the host (one build serves both
-6.6 and 6.7), then `bin/console assets:install` in the container.
+Administration and storefront assets: run `shopware-cli extension build .` on the host (one build
+serves both 6.6 and 6.7), then `bin/console assets:install` and `bin/console theme:compile` in the
+container. The dockware storefront domain is `http://localhost`; change it to
+`http://localhost:8067` (or `8066`) to open the storefront.
 
 Stop and remove: `docker compose -p ac67 down -v`. A devenv setup is not provided.
 

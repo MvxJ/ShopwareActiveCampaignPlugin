@@ -19,6 +19,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Contact`     | Contact payloads, writers, bulk import and delete reaction (module contacts) |
 | `Ecom`        | DeepData customers, orders, abandoned carts and the product catalog (modules deepData, abandonedCart, productCatalog) |
 | `Mapping`     | Mapping of Shopware entities to ActiveCampaign payloads                     |
+| `Tracking`    | Tracking consent, tracked events and the ActiveCampaign tracking setup (modules siteTracking, eventTracking) |
 | `Indexer`     | Entity indexers that detect changes and dispatch sync messages              |
 | `Subscriber`  | Event subscribers that dispatch sync messages                                |
 | `Flow`        | Flow Builder actions                                                         |
@@ -33,8 +34,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.11.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Contact`, `Ecom`, `Indexer`, `Lifecycle`,
-`Mapping`, `Migration`, `Storefront`, `Subscriber`, `Sync`.
+Present in 0.13.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Contact`, `Ecom`, `Indexer`, `Lifecycle`,
+`Mapping`, `Migration`, `Storefront`, `Subscriber`, `Sync`, `Tracking`.
 
 ### Dependency direction
 
@@ -43,6 +44,7 @@ Subscriber, Indexer, Flow, Rule, Cms ──► Sync ──► Connection ──�
                                           └────► Mapping
 Contact (builders, writers, reactions) ──► Sync, Mapping, Connection, Api, Indexer\RecordChangeProcessor
 Ecom (builders, writers, carts, reactions) ──► Sync, Connection, Api, Contact\Consent
+Tracking (consent, reaction, handler, setup) ──► Sync, Connection, Api, Subscriber\BusinessEvent
 Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config
 ```
 
@@ -259,8 +261,8 @@ EntityDeleteEvent ─► Delete\SyncedRecordDeleteSubscriber ─(after the delet
   the catalog (`businessEvents`) for the administration.
 - **Gate** (`BusinessEventGate`): usable connection of the sales channel (`ConnectionResolver`), event
   switched on, live version. Module checks belong to the reaction (one event feeds several modules).
-  Behavioural cases (`requiresTrackingConsent()`) must additionally be confirmed by the consent check
-  that event tracking introduces with its first behavioural case.
+  Behavioural cases (`requiresTrackingConsent()`, group `tracking`) additionally need
+  `Tracking\Consent\TrackingConsentInterface::isGranted()`; without consent nothing is dispatched.
 - **Contract for reactions** (listeners of `BusinessEventOccurred` and `SyncedRecordsDeletedEvent`):
   dispatch queue messages only, never call ActiveCampaign, keep the work per event constant. The
   publisher catches every error and logs it; it rethrows only when the shop's transaction is already
@@ -497,6 +499,54 @@ Storefront\Cart\CartRecoveryController ─ Cart\CartRecoverySigner ─► CartSe
 - **Catalog options** (`catalog_sales_channel_id` FK set null, `catalog_category_ids`,
   `catalog_only_available`): `ConnectionWriter` sets `catalog_settings_changed_at` when they change;
   the reindex route with `connectionId` and type product clears it.
+
+## Tracking
+
+```
+Storefront\Cookie\TrackingCookieListener (6.7.3+, CookieGroupCollectEvent) | TrackingCookieProvider (6.6-6.7.2, decorator)
+   ─ TrackingCookieAvailability (siteTracking or eventTracking on for the channel)
+Storefront\Tracking\TrackingPageSubscriber (page extension, no personal data) ─► views/storefront/base.html.twig
+   ─► storefront JS plugin (consent, beacon, prism.js) ─► Storefront\Tracking\TrackingController (beacon, custom events, BeaconThrottle)
+Subscriber\Tracking\StorefrontTrackingSubscriber (cart, wishlist, review, checkout, login) ─► BusinessEventPublisher
+BusinessEventOccurred ─► Tracking\Event\TrackEventReaction ─ TrackingEmailResolver, EventDataBuilder ─► EventTracker
+   ─► TrackEventMessage (live lane) ─► TrackEventHandler ─ OperationRetrier ─► Api\EventTracking\EventTrackingClient (trackcmp.net)
+Sync\Metadata (hourly, TrackingSetupTrigger on writes, admin route) ─► Tracking\Setup\TrackingSetupRefresher
+   ─ Api\Resource\Tracking\TrackingSetupClient, DomainWhitelister, EventNameRegistrar, TrackingCodeParser ─► tracking_setup
+```
+
+- **Consent contract** (consent management builds on it): `TrackingConsentInterface::isGranted()`
+  answers for the current main request; the default `CookieTrackingConsent` reads the cookie
+  `mvx-active-campaign-tracking` = `1` (`Tracking\Consent\TrackingCookie`) and denies without a
+  request (CLI, workers) and for Store API requests. The cookie group "ActiveCampaign" and the
+  cookie are owned here; consent management must not add a second group or cookie. It extends the
+  decision by decorating the interface service (e.g. CMP options, a header for headless shops) and
+  may use the storefront bridge event `mvx-active-campaign:consent` (`{detail: {granted}}`), which
+  writes the same cookie. Every consumer asks the interface, never the cookie.
+- **Where consent is checked**: `BusinessEventGate` (behavioural cases), `TrackEventReaction`
+  (`order_placed`, which also drives the order sync), `TrackingController` (beacon, custom events),
+  the storefront plugin (no script, no request before consent).
+- **Cookie registration**: `services.php` registers exactly one of listener and decorator by
+  `class_exists(CookieGroupCollectEvent::class)`, so 6.7.3+ never lists the group twice. The 6.6
+  interface has no request argument; the decorator reads the sales channel from the main request.
+  PHPStan excludes the listener on 6.6 (`phpstan-compat.php`).
+- **One storefront build** (webpack through shopware-cli) runs on 6.6 and 6.7: it uses only
+  `window.PluginBaseClass`, `window.PluginManager` and `document.$emitter` (event
+  `CookieConfiguration_Update`, detail `{cookie: bool}`), no imports of Shopware sources.
+- **Beacon instead of page events** for views and searches: the HTTP cache serves pages without
+  running `*PageLoadedEvent`. The beacon answer (`{email}`) is `private, no-store`.
+- **Events**: subject = customer (or order for `order_placed`); without an e-mail nothing is queued.
+  `EventTracker` checks the module gate, the tracking account id and the event key (hint) and queues
+  `TrackEventMessage(connection, event, email, eventData, occurredAt)`; the e-mail is personal data
+  in `messenger_messages` for the seconds until delivery. The handler drops events older than a day,
+  reads the event key, and spaces requests per actid with the account rate limiter (key
+  `trackcmp:<actid>`). `success: 0` and 4xx are permanent, 429/5xx/network retried by the queue.
+- **Setup** is add-only and idempotent; a permanent error of a step is recorded in `tracking_setup`
+  (`{checkedAt, siteTracking, accountId, domains: [{host, status}], eventTracking, eventNames: [{name,
+  status}], errors}`) and the next step runs. The derived account id is used for the site script only;
+  the event `actid` is always the entered `tracking_account_id`.
+- **Conversions** are not created (no API for triggers); README documents the manual trigger on the
+  tracked `order_placed` event.
+- Columns `custom_tracking_events` and `tracking_setup` (write protected), migration 1797897600.
 
 ## Dates
 
