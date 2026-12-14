@@ -6,6 +6,7 @@ namespace Mvx\ActiveCampaign\Indexer;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Mvx\ActiveCampaign\Sync\State\SyncEntity;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Uuid\Uuid;
 
@@ -70,6 +71,51 @@ final readonly class RootIdResolver
     public function variantsOf(array $productIds): array
     {
         return $this->lookup('product', 'id', $productIds, 'version_id', 'parent_id');
+    }
+
+    /**
+     * Custom object children removed together with deleted wishlists, customers or products (database
+     * cascade; reviews of a deleted customer only lose the customer, their records go too).
+     *
+     * @param list<string> $wishlistIds
+     * @param list<string> $customerIds
+     * @param list<string> $productIds  live products including variants
+     *
+     * @return array<string, list<string>> ids keyed by sync entity value
+     */
+    public function cascadedChildren(array $wishlistIds, array $customerIds, array $productIds): array
+    {
+        $children = [];
+        if ($wishlistIds !== [] || $customerIds !== [] || $productIds !== []) {
+            $children[SyncEntity::WishlistProduct->value] = $this->strings($this->connection->fetchFirstColumn(
+                'SELECT LOWER(HEX(wp.`id`)) FROM `customer_wishlist_product` wp
+                 INNER JOIN `customer_wishlist` w ON w.`id` = wp.`customer_wishlist_id`
+                 WHERE w.`id` IN (:wishlists) OR w.`customer_id` IN (:customers) OR wp.`product_id` IN (:products)',
+                self::binaryLists(['wishlists' => $wishlistIds, 'customers' => $customerIds, 'products' => $productIds]),
+                ['wishlists' => ArrayParameterType::BINARY, 'customers' => ArrayParameterType::BINARY, 'products' => ArrayParameterType::BINARY],
+            ));
+        }
+        if ($customerIds !== [] || $productIds !== []) {
+            $children[SyncEntity::ProductReview->value] = $this->strings($this->connection->fetchFirstColumn(
+                'SELECT LOWER(HEX(`id`)) FROM `product_review` WHERE `customer_id` IN (:customers) OR `product_id` IN (:products)',
+                self::binaryLists(['customers' => $customerIds, 'products' => $productIds]),
+                ['customers' => ArrayParameterType::BINARY, 'products' => ArrayParameterType::BINARY],
+            ));
+        }
+
+        return array_filter($children, static fn (array $ids): bool => $ids !== []);
+    }
+
+    /**
+     * Binary id lists for IN (...); an empty list matches nothing (one impossible id).
+     *
+     * @param array<string, list<string>> $lists
+     *
+     * @return array<string, list<string>>
+     */
+    private static function binaryLists(array $lists): array
+    {
+        return array_map(static fn (array $ids): array => $ids === [] ? [str_repeat("\0", 16)] : array_values(Uuid::fromHexToBytesList($ids)), $lists);
     }
 
     /**

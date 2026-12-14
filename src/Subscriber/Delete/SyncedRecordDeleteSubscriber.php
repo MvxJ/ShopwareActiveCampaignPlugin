@@ -45,13 +45,26 @@ final readonly class SyncedRecordDeleteSubscriber implements EventSubscriberInte
     {
         try {
             $records = [];
+            $deleted = [];
             foreach (SyncEntity::cases() as $entity) {
-                $ids = self::liveIds($event, $entity);
+                $ids = self::liveIds($event, $entity->value, $entity->versionColumn() !== null);
                 if ($entity === SyncEntity::Product && $ids !== []) {
                     // variants go with their parent (database cascade), their catalog products too
                     $ids = array_values(array_unique([...$ids, ...$this->resolver->variantsOf($ids)]));
                 }
-                array_push($records, ...$this->capture($entity, $ids));
+                $deleted[$entity->value] = $ids;
+            }
+            // custom object records of children removed by the database cascade (or SET NULL of reviews)
+            $cascaded = $this->resolver->cascadedChildren(
+                self::liveIds($event, 'customer_wishlist', false),
+                $deleted[SyncEntity::Customer->value],
+                $deleted[SyncEntity::Product->value],
+            );
+            foreach ($cascaded as $entity => $ids) {
+                $deleted[$entity] = array_values(array_unique([...$deleted[$entity] ?? [], ...$ids]));
+            }
+            foreach (SyncEntity::cases() as $entity) {
+                array_push($records, ...$this->capture($entity, $deleted[$entity->value] ?? []));
             }
         } catch (\Throwable $e) {
             $this->logger->error('Sync state of deleted records could not be read: {message}', ['message' => $e->getMessage(), 'exception' => $e]);
@@ -107,13 +120,13 @@ final readonly class SyncedRecordDeleteSubscriber implements EventSubscriberInte
      *
      * @return list<string>
      */
-    private static function liveIds(EntityDeleteEvent $event, SyncEntity $entity): array
+    private static function liveIds(EntityDeleteEvent $event, string $entityName, bool $versioned): array
     {
-        $versionColumn = $entity->versionColumn() === null ? null : 'version_id';
+        $versionColumn = $versioned ? 'version_id' : null;
         $live = Uuid::fromHexToBytes(Defaults::LIVE_VERSION);
         $ids = [];
         foreach ($event->getCommands() as $command) {
-            if (!$command instanceof DeleteCommand || $command->getEntityName() !== $entity->value) {
+            if (!$command instanceof DeleteCommand || $command->getEntityName() !== $entityName) {
                 continue;
             }
             $primaryKey = $command->getPrimaryKey();
