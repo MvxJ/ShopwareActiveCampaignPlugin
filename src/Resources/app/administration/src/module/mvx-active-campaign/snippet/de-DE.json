@@ -11,7 +11,17 @@
             "version": "Plugin-Version {version}",
             "openConfig": "Konfiguration öffnen",
             "loadError": "Der Status konnte nicht geladen werden.",
-            "openConnections": "Verbindungen verwalten"
+            "openConnections": "Verbindungen verwalten",
+            "reindexCard": "Vollständige Synchronisierung",
+            "reindexHelp": "Stellt alle Kontakte, Bestellungen oder Produkte der verbundenen Verkaufskanäle in die Warteschlange, auch historische Daten. Bereits unverändert gesendete Datensätze werden übersprungen. Die Synchronisierung läuft im Hintergrund über die Bulk-Warteschlange.",
+            "reindexStarted": "Die Synchronisierung wurde gestartet und läuft im Hintergrund.",
+            "reindexFailed": "Die Synchronisierung konnte nicht gestartet werden.",
+            "reindexTypes": {
+                "contact": "Kontakte",
+                "order": "Bestellungen",
+                "product": "Produkte",
+                "all": "Alles synchronisieren"
+            }
         },
         "modules": {
             "contacts": "Kontakte und Listen",

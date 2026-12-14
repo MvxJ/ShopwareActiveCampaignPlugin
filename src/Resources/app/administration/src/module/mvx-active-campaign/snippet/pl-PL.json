@@ -11,7 +11,17 @@
             "version": "Wersja wtyczki {version}",
             "openConfig": "Otwórz konfigurację",
             "loadError": "Nie udało się wczytać statusu.",
-            "openConnections": "Zarządzaj połączeniami"
+            "openConnections": "Zarządzaj połączeniami",
+            "reindexCard": "Pełna synchronizacja",
+            "reindexHelp": "Dodaje do kolejki wszystkie kontakty, zamówienia lub produkty połączonych kanałów sprzedaży, także dane historyczne. Rekordy wysłane wcześniej bez zmian są pomijane. Synchronizacja działa w tle w kolejce masowej.",
+            "reindexStarted": "Synchronizacja została uruchomiona i działa w tle.",
+            "reindexFailed": "Nie udało się uruchomić synchronizacji.",
+            "reindexTypes": {
+                "contact": "Kontakty",
+                "order": "Zamówienia",
+                "product": "Produkty",
+                "all": "Synchronizuj wszystko"
+            }
         },
         "modules": {
             "contacts": "Kontakty i listy",

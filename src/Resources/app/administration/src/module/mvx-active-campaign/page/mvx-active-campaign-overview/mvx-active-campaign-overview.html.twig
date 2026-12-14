@@ -59,6 +59,42 @@
                     {{ $tc('mvx-active-campaign.overview.openConnections') }}
                 </router-link>
             </sw-card>
+
+            {% block mvx_active_campaign_overview_reindex %}
+            <sw-card
+                v-if="acl.can('mvx_active_campaign_connection.editor')"
+                class="mvx-active-campaign-overview__reindex"
+                :title="$tc('mvx-active-campaign.overview.reindexCard')"
+                position-identifier="mvx-active-campaign-overview-reindex"
+            >
+                <p class="mvx-active-campaign-overview__reindex-help">
+                    {{ $tc('mvx-active-campaign.overview.reindexHelp') }}
+                </p>
+
+                <div class="mvx-active-campaign-overview__reindex-actions">
+                    <sw-button
+                        v-for="type in reindexTypes"
+                        :key="type"
+                        size="small"
+                        :disabled="reindexing !== null"
+                        :is-loading="reindexing === type"
+                        @click="reindex(type)"
+                    >
+                        {{ reindexLabel(type) }}
+                    </sw-button>
+
+                    <sw-button
+                        variant="primary"
+                        size="small"
+                        :disabled="reindexing !== null"
+                        :is-loading="reindexing === 'all'"
+                        @click="reindex('all')"
+                    >
+                        {{ reindexLabel('all') }}
+                    </sw-button>
+                </div>
+            </sw-card>
+            {% endblock %}
         </sw-card-view>
     </template>
     {% endblock %}

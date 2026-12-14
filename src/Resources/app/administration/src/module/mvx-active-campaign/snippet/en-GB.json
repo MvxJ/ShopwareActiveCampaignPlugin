@@ -11,7 +11,17 @@
             "version": "Plugin version {version}",
             "openConfig": "Open configuration",
             "loadError": "The status could not be loaded.",
-            "openConnections": "Manage connections"
+            "openConnections": "Manage connections",
+            "reindexCard": "Full synchronisation",
+            "reindexHelp": "Queues all contacts, orders or products of the connected sales channels, including historical data. Records that were already sent unchanged are skipped. The synchronisation runs in the background on the bulk queue.",
+            "reindexStarted": "The synchronisation was started and runs in the background.",
+            "reindexFailed": "The synchronisation could not be started.",
+            "reindexTypes": {
+                "contact": "Contacts",
+                "order": "Orders",
+                "product": "Products",
+                "all": "Synchronise all"
+            }
         },
         "modules": {
             "contacts": "Contacts and lists",

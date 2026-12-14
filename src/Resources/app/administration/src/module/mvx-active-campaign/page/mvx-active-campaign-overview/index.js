@@ -4,7 +4,9 @@ import './mvx-active-campaign-overview.scss';
 Shopware.Component.register('mvx-active-campaign-overview', {
     template,
 
-    inject: ['mvxActiveCampaignStatusService', 'acl'],
+    inject: ['mvxActiveCampaignStatusService', 'mvxActiveCampaignReindexService', 'acl'],
+
+    mixins: [Shopware.Mixin.getByName('notification')],
 
     data() {
         return {
@@ -12,6 +14,8 @@ Shopware.Component.register('mvx-active-campaign-overview', {
             loadFailed: false,
             version: null,
             modules: [],
+            reindexTypes: ['contact', 'order', 'product'],
+            reindexing: null,
         };
     },
 
@@ -48,6 +52,30 @@ Shopware.Component.register('mvx-active-campaign-overview', {
                 .finally(() => {
                     this.isLoading = false;
                 });
+        },
+
+        reindex(type) {
+            this.reindexing = type;
+
+            return this.mvxActiveCampaignReindexService
+                .reindex(type === 'all' ? [] : [type])
+                .then(() => {
+                    this.createNotificationSuccess({
+                        message: this.$tc('mvx-active-campaign.overview.reindexStarted'),
+                    });
+                })
+                .catch(() => {
+                    this.createNotificationError({
+                        message: this.$tc('mvx-active-campaign.overview.reindexFailed'),
+                    });
+                })
+                .finally(() => {
+                    this.reindexing = null;
+                });
+        },
+
+        reindexLabel(type) {
+            return this.$tc(`mvx-active-campaign.overview.reindexTypes.${type}`);
         },
 
         moduleLabel(name) {
