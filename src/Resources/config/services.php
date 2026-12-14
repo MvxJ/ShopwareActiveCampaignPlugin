@@ -15,12 +15,14 @@ use Mvx\ActiveCampaign\Contact\Request\ContactRequestFactory;
 use Mvx\ActiveCampaign\Contact\Tag\Change\TagRecheckTask;
 use Mvx\ActiveCampaign\Contact\Tag\Remote\RemoteTagStore;
 use Mvx\ActiveCampaign\Contact\Tag\Remote\TagIdStoreInterface;
+use Mvx\ActiveCampaign\Ecom\Cart\CartScanTask;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignContactIndexer;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignOrderIndexer;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignProductIndexer;
 use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\MailingList\Entity\ListMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\Tag\Entity\TagRuleDefinition;
+use Mvx\ActiveCampaign\Storefront\Cart\CartRecoveryController;
 use Mvx\ActiveCampaign\Sync\State\Entity\SyncStateDefinition;
 use Mvx\ActiveCampaign\Sync\Task\MetadataRefreshTask;
 use Mvx\ActiveCampaign\Sync\Task\SyncPruneTask;
@@ -94,6 +96,7 @@ return static function (ContainerConfigurator $configurator): void {
             '../../Sync/State/Entity/',
             '../../Mapping/*/Entity/',
             '../../Connection/Secret/SecretKey.php',
+            '../../Storefront/',
             '../../MvxActiveCampaign.php',
         ]);
 
@@ -146,7 +149,14 @@ return static function (ContainerConfigurator $configurator): void {
             ->tag('shopware.entity.definition', ['entity' => $definition::ENTITY_NAME]);
     }
 
-    foreach ([SyncRetryTask::class, SyncPruneTask::class, MetadataRefreshTask::class, TagRecheckTask::class] as $task) {
+    // Storefront controllers are wired like Shopware's own (container for the storefront helpers).
+    $services->set(CartRecoveryController::class)
+        ->autoconfigure(false)
+        ->public()
+        ->tag('controller.service_arguments')
+        ->call('setContainer', [service('service_container')]);
+
+    foreach ([SyncRetryTask::class, SyncPruneTask::class, MetadataRefreshTask::class, TagRecheckTask::class, CartScanTask::class] as $task) {
         $services->set($task)->tag('shopware.scheduled.task');
     }
 

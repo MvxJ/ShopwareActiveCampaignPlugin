@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use Doctrine\DBAL\Connection;
 use Mvx\ActiveCampaign\Contact\Settings\ContactSettingsProvider;
+use Mvx\ActiveCampaign\Ecom\Cart\CartScanner;
+use Mvx\ActiveCampaign\Ecom\Cart\CartStore;
+use Mvx\ActiveCampaign\Ecom\Settings\EcomSettingsProvider;
 use Mvx\ActiveCampaign\Indexer\ChannelConnectionMap;
 use Mvx\ActiveCampaign\Indexer\RecordChangeProcessor;
 use Mvx\ActiveCampaign\Mapping\Field\FieldMappingProvider;
@@ -17,6 +20,7 @@ use Mvx\ActiveCampaign\Sync\Engine\RecordLock;
 use Mvx\ActiveCampaign\Sync\Engine\SyncGate;
 use Mvx\ActiveCampaign\Sync\Engine\SyncRetryPolicy;
 use Mvx\ActiveCampaign\Sync\Payload\PayloadBuilderInterface;
+use Mvx\ActiveCampaign\Sync\Payload\PayloadFactory;
 use Mvx\ActiveCampaign\Sync\Queue\SyncDispatcher;
 use Mvx\ActiveCampaign\Sync\State\PayloadHasher;
 use Mvx\ActiveCampaign\Sync\State\SyncStateStore;
@@ -55,7 +59,8 @@ return static function (ContainerConfigurator $configurator): void {
         SyncStateStore::class, PayloadHasher::class, FieldMappingProvider::class, ListMappingResolver::class, TagRuleProvider::class,
         SyncDispatcher::class, FailedSyncRetrier::class, FailureClassifier::class, FailureRecorder::class, SyncGate::class,
         SyncRetryPolicy::class, RecordLock::class, RecordChangeProcessor::class, ChannelConnectionMap::class,
-        CustomerAggregateLoader::class, ContactSettingsProvider::class,
+        CustomerAggregateLoader::class, ContactSettingsProvider::class, EcomSettingsProvider::class, CartStore::class, CartScanner::class,
+        PayloadFactory::class,
     ] as $id) {
         $services->get($id)->public();
     }

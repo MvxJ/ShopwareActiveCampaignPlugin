@@ -2,6 +2,10 @@
     "mvx-active-campaign": {
         "general": {
             "name": "ActiveCampaign"
+        },
+        "cartRecovery": {
+            "restored": "Your cart has been restored.",
+            "productsUnavailable": "Some products of your cart are no longer available."
         }
     }
 }
