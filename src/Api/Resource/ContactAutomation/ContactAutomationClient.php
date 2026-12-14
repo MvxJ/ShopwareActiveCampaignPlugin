@@ -8,7 +8,8 @@ use Mvx\ActiveCampaign\Api\Exception\ValidationException;
 use Mvx\ActiveCampaign\Api\Http\RestClient;
 
 /**
- * Adds contacts to automations (POST /contactAutomations).
+ * Adds contacts to automations (POST /contactAutomations), lists the automations of a contact and
+ * removes a contact from an automation.
  */
 final readonly class ContactAutomationClient
 {
@@ -36,5 +37,30 @@ final readonly class ContactAutomationClient
         } catch (ValidationException) {
             return false;
         }
+    }
+
+    /**
+     * Automation entries of the contact (one per run, also finished ones).
+     *
+     * @todo sandbox the shape of GET contacts/{id}/contactAutomations (assumed: contactAutomations[] with id, automation, status)
+     *
+     * @return list<array{id: int, automation: int, status: ?string}>
+     */
+    public function ofContact(int $contactId): array
+    {
+        $entries = [];
+        foreach ($this->rest->get('contacts/' . $contactId . '/contactAutomations')->json()->objects('contactAutomations') as $entry) {
+            $entries[] = ['id' => $entry->int('id'), 'automation' => $entry->int('automation'), 'status' => $entry->nullableString('status')];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Removes one automation entry of a contact (the id from ofContact()).
+     */
+    public function remove(int $contactAutomationId): void
+    {
+        $this->rest->delete('contactAutomations/' . $contactAutomationId);
     }
 }
