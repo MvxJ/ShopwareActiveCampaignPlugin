@@ -1,0 +1,1 @@
+{"contacts":[{"id":"1","email":"a@example.com","firstName":"A","lastName":"","phone":""},{"id":"2","email":"b@example.com","firstName":"B","lastName":"","phone":""}],"contactLists":[{"id":"7","contact":"1","list":"3","status":"1"}],"lists":[{"id":"3","name":"Newsletter","stringid":"newsletter"}],"meta":{"total":"2","page_input":{"limit":2,"offset":0}}}

@@ -1,0 +1,1 @@
+{"errors":[{"title":"Email address john.doe@example.com already exists in the system","detail":"","code":"duplicate","source":{"pointer":"/data/attributes/email"}}]}
