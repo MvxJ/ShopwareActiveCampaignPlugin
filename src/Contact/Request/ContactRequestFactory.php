@@ -7,6 +7,7 @@ namespace Mvx\ActiveCampaign\Contact\Request;
 use Mvx\ActiveCampaign\Api\Resource\Contact\ContactPayload;
 use Mvx\ActiveCampaign\Api\Resource\Contact\ListStatus;
 use Mvx\ActiveCampaign\Contact\Consent\NewsletterConsent;
+use Mvx\ActiveCampaign\Contact\Tag\TagPlan;
 
 /**
  * Converts between the stored contact payload (an array, part of the hash) and ContactRequest. The
@@ -14,7 +15,8 @@ use Mvx\ActiveCampaign\Contact\Consent\NewsletterConsent;
  * same way.
  *
  * Payload shape: {contact: {email, firstName, lastName, phone, fieldValues: [{field, value}]},
- * lists: [{id, status}], consent, note: {url} | null}.
+ * lists: [{id, status}], consent, note: {url} | null, tags?: {add: [name], keep: [name]}}. The tags key
+ * is only present when there are tags, so payloads without tags keep their hash.
  */
 final class ContactRequestFactory
 {
@@ -33,11 +35,12 @@ final class ContactRequestFactory
         array $lists,
         NewsletterConsent $consent,
         ?string $noteUrl,
+        ?TagPlan $tags = null,
     ): array {
         ksort($fieldValues);
         ksort($lists, \SORT_STRING);
 
-        return [
+        $payload = [
             'contact' => [
                 'email' => $email,
                 'firstName' => $firstName,
@@ -57,6 +60,11 @@ final class ContactRequestFactory
             'consent' => $consent->value,
             'note' => $noteUrl === null ? null : ['url' => $noteUrl],
         ];
+        if ($tags !== null && !$tags->isEmpty()) {
+            $payload['tags'] = $tags->toArray();
+        }
+
+        return $payload;
     }
 
     /**
@@ -92,6 +100,7 @@ final class ContactRequestFactory
             $lists,
             NewsletterConsent::tryFrom(\is_string($payload['consent'] ?? null) ? $payload['consent'] : '') ?? NewsletterConsent::None,
             $note,
+            TagPlan::fromArray($payload['tags'] ?? null),
         );
     }
 

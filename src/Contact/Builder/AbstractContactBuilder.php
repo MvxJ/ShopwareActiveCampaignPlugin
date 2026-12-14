@@ -14,6 +14,7 @@ use Mvx\ActiveCampaign\Contact\Settings\ContactSettings;
 use Mvx\ActiveCampaign\Contact\Settings\ContactSettingsProvider;
 use Mvx\ActiveCampaign\Contact\Source\ContactRecord;
 use Mvx\ActiveCampaign\Contact\Source\ContactRecordLoader;
+use Mvx\ActiveCampaign\Contact\Tag\ContactTagCollector;
 use Mvx\ActiveCampaign\Sync\Payload\PayloadBuilderInterface;
 use Mvx\ActiveCampaign\Sync\Payload\PayloadDraft;
 use Mvx\ActiveCampaign\Sync\Payload\SkipReason;
@@ -23,8 +24,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Contact payloads of customers and newsletter recipients: standard fields, field values of the
- * contributors, list statuses (ListStatusPlanner), consent and the note link. Queries per batch are
- * constant: records 1, settings 1 and mappings 2 per connection (memoized), plus the contributors'.
+ * contributors, list statuses (ListStatusPlanner), consent, the note link and the tags
+ * (ContactTagCollector). Queries per batch are constant: records 1, settings 1 and mappings 2 per
+ * connection (memoized), plus the contributors' and the tag collector's.
  */
 abstract class AbstractContactBuilder implements PayloadBuilderInterface
 {
@@ -34,6 +36,7 @@ abstract class AbstractContactBuilder implements PayloadBuilderInterface
         private readonly ListStatusPlanner $planner,
         private readonly ContactFieldValues $fieldValues,
         private readonly ContactRequestFactory $requests,
+        private readonly ContactTagCollector $tags,
         #[Autowire('%env(default::APP_URL)%')]
         private readonly ?string $appUrl = null,
     ) {
@@ -66,6 +69,7 @@ abstract class AbstractContactBuilder implements PayloadBuilderInterface
         }
 
         $fieldValues = $this->fieldValues->collect($eligible, $connectionId, $context);
+        $tags = $this->tags->collect($eligible, $connectionId, $context);
         foreach ($eligible as $entityId => $record) {
             $results[$entityId] = new PayloadDraft($record->salesChannelId, $this->requests->payload(
                 $record->email,
@@ -76,6 +80,7 @@ abstract class AbstractContactBuilder implements PayloadBuilderInterface
                 $this->planner->plan($record, $connectionId),
                 NewsletterConsent::fromStatus($record->newsletterStatus),
                 $this->noteUrl($record, $settings),
+                $tags[$entityId] ?? null,
             ));
         }
 

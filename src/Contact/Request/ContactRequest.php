@@ -8,10 +8,11 @@ use Mvx\ActiveCampaign\Api\Resource\BulkImport\BulkContact;
 use Mvx\ActiveCampaign\Api\Resource\Contact\ContactPayload;
 use Mvx\ActiveCampaign\Api\Resource\Contact\ListStatus;
 use Mvx\ActiveCampaign\Contact\Consent\NewsletterConsent;
+use Mvx\ActiveCampaign\Contact\Tag\TagPlan;
 
 /**
  * What a contact payload asks ActiveCampaign for: the contact data, the list statuses, the consent
- * and the optional note with the link to the customer in the administration.
+ * the optional note with the link to the customer in the administration and the tags.
  */
 final readonly class ContactRequest
 {
@@ -23,6 +24,7 @@ final readonly class ContactRequest
         public array $lists,
         public NewsletterConsent $consent,
         public ?string $noteUrl,
+        public TagPlan $tags = new TagPlan(),
     ) {
     }
 
@@ -44,7 +46,7 @@ final readonly class ContactRequest
             $this->contact->lastName,
             $this->contact->phone,
             $this->contact->fieldValues,
-            [],
+            $this->tags->add,
             $subscribe,
             $unsubscribe,
         );
