@@ -21,13 +21,15 @@ use Shopware\Core\Framework\Uuid\Uuid;
  *  - category: the product's main category in the channel, else its first category (inherited
  *    from the parent), named in the language (fallback: system language);
  *  - image: the cover (inherited), absolute URL of the media URL generator;
- *  - URL: canonical SEO URL of the channel and language on the domain, else `/detail/{id}`.
+ *  - URL: ProductUrlResolver (canonical SEO URL of the channel and language on the domain, else
+ *    `/detail/{id}`), the same as the catalog's.
  */
 final readonly class ProductLineEnricher
 {
     public function __construct(
         private Connection $connection,
         private AbstractMediaUrlGenerator $mediaUrls,
+        private ProductUrlResolver $urls,
     ) {
     }
 
@@ -80,14 +82,14 @@ final readonly class ProductLineEnricher
 
         $names = $this->categoryNames(array_values(array_filter($categoryOf, 'is_string')), $languageId);
         $images = $media === [] ? [] : $this->mediaUrls->generate($media);
-        $seo = $baseUrl === null ? [] : $this->seoPaths($ids, $channel, $languageId);
+        $paths = $baseUrl === null ? [] : $this->urls->paths($productIds, $salesChannelId, $languageId);
 
         $lines = [];
         foreach ($rows as $row) {
             $id = RowValue::string($row['id']);
             $url = null;
             if ($baseUrl !== null) {
-                $url = $baseUrl . '/' . ltrim($seo[$id] ?? 'detail/' . $id, '/');
+                $url = ProductUrlResolver::url($baseUrl, $paths[$id] ?? ProductUrlResolver::FALLBACK_PATH . $id);
             }
             $lines[$id] = new ProductLine(
                 isset($categoryOf[$id]) ? ($names[$categoryOf[$id]] ?? null) : null,
@@ -129,27 +131,5 @@ final readonly class ProductLineEnricher
         }
 
         return $names;
-    }
-
-    /**
-     * @param list<string> $ids binary product ids
-     *
-     * @return array<string, string> SEO path by product id
-     */
-    private function seoPaths(array $ids, string $channel, string $languageId): array
-    {
-        $rows = $this->connection->fetchAllAssociative(
-            'SELECT LOWER(HEX(`foreign_key`)) AS `id`, `seo_path_info` FROM `seo_url`
-             WHERE `foreign_key` IN (:ids) AND `route_name` = \'frontend.detail.page\' AND `sales_channel_id` = :channel
-               AND `language_id` = :language AND `is_canonical` = 1 AND `is_deleted` = 0',
-            ['ids' => $ids, 'channel' => $channel, 'language' => Uuid::fromHexToBytes($languageId)],
-            ['ids' => ArrayParameterType::BINARY],
-        );
-        $paths = [];
-        foreach ($rows as $row) {
-            $paths[RowValue::string($row['id'])] = RowValue::string($row['seo_path_info']);
-        }
-
-        return $paths;
     }
 }
