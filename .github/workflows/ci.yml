@@ -119,6 +119,16 @@ jobs:
               working-directory: custom/plugins/${{ env.EXTENSION_NAME }}
               run: php ../../../vendor/bin/phpunit --testsuite Integration
 
+            # setup-extension requires the extension through Composer. Shopware then removes that Composer
+            # dependency during plugin:update (the plugin does not manage Composer itself), which drops its
+            # classes in the middle of the update. Shops load the plugin from custom/plugins instead.
+            - name: Load the extension from custom/plugins
+              env:
+                  COMPOSER_NO_SECURITY_BLOCKING: 1
+              run: |
+                  composer remove --no-interaction --no-audit "$(composer -d custom/plugins/${{ env.EXTENSION_NAME }} config name)"
+                  bin/console plugin:refresh
+
             - name: Lifecycle smoke test
               run: custom/plugins/${{ env.EXTENSION_NAME }}/bin/lifecycle-smoke.sh
 
