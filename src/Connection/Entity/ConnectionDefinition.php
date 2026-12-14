@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mvx\ActiveCampaign\Connection\Entity;
+
+use Shopware\Core\Framework\Api\Context\AdminApiSource;
+use Shopware\Core\Framework\Context;
+use Shopware\Core\Framework\DataAbstractionLayer\EntityDefinition;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\BoolField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\DateTimeField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\Field;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\ApiAware;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\CascadeDelete;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\PrimaryKey;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\Required;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\WriteProtected;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\IdField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\JsonField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\ManyToManyAssociationField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\StringField;
+use Shopware\Core\Framework\DataAbstractionLayer\FieldCollection;
+use Shopware\Core\System\SalesChannel\SalesChannelDefinition;
+
+/**
+ * The API key and the event key are deliberately not fields of this definition: their encrypted
+ * values live in unmapped columns that only ConnectionSecretStore touches, so no Admin API read,
+ * search, sync or event payload can contain them. Only the last characters are exposed (hints).
+ *
+ * Fields that describe the verified account state are write protected; they are written by the
+ * plugin (system scope) after a connection test.
+ */
+final class ConnectionDefinition extends EntityDefinition
+{
+    public const ENTITY_NAME = 'activecampaign_connection';
+
+    public function getEntityName(): string
+    {
+        return self::ENTITY_NAME;
+    }
+
+    public function getEntityClass(): string
+    {
+        return ConnectionEntity::class;
+    }
+
+    public function getCollectionClass(): string
+    {
+        return ConnectionCollection::class;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getDefaults(): array
+    {
+        return [
+            'active' => true,
+            'status' => ConnectionStatus::Untested->value,
+            'doubleOptInMode' => DoubleOptInMode::Shopware->value,
+        ];
+    }
+
+    protected function defineFields(): FieldCollection
+    {
+        return new FieldCollection([
+            self::api((new IdField('id', 'id'))->addFlags(new PrimaryKey(), new Required())),
+            self::api((new StringField('name', 'name'))->addFlags(new Required())),
+            self::api(new BoolField('active', 'active')),
+            self::api(self::system((new StringField('api_url', 'apiUrl'))->addFlags(new Required()))),
+            self::api(self::system(new StringField('api_key_hint', 'apiKeyHint', 8))),
+            self::api(self::system(new StringField('event_key_hint', 'eventKeyHint', 8))),
+            self::api(new StringField('tracking_account_id', 'trackingAccountId', 64)),
+            self::api(self::system(new StringField('deep_data_connection_id', 'deepDataConnectionId', 64))),
+            self::api(new StringField('logo_url', 'logoUrl', 1024)),
+            self::api(self::system(new StringField('account_name', 'accountName'))),
+            self::api(self::system(new StringField('status', 'status', 32))),
+            self::api(self::system(new DateTimeField('last_tested_at', 'lastTestedAt'))),
+            self::api(self::system(new StringField('last_test_error', 'lastTestError', 1024))),
+            self::api(self::system(new JsonField('features', 'features'))),
+            self::api(new StringField('default_list_id', 'defaultListId', 64)),
+            self::api(new JsonField('default_tags', 'defaultTags')),
+            self::api(new StringField('double_opt_in_mode', 'doubleOptInMode', 16)),
+            self::api(new JsonField('module_toggles', 'moduleToggles')),
+            self::api((new ManyToManyAssociationField(
+                'salesChannels',
+                SalesChannelDefinition::class,
+                ConnectionSalesChannelDefinition::class,
+                'connection_id',
+                'sales_channel_id',
+            ))->addFlags(new CascadeDelete())),
+        ]);
+    }
+
+    private static function api(Field $field): Field
+    {
+        return $field->addFlags(new ApiAware(AdminApiSource::class));
+    }
+
+    private static function system(Field $field): Field
+    {
+        return $field->addFlags(new WriteProtected(Context::SYSTEM_SCOPE));
+    }
+}

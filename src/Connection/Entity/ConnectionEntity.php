@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mvx\ActiveCampaign\Connection\Entity;
+
+use Mvx\ActiveCampaign\Api\ConnectionTest\AccountFeature;
+use Mvx\ActiveCampaign\Api\ConnectionTest\FeatureAvailability;
+use Mvx\ActiveCampaign\Config\Module;
+use Shopware\Core\Framework\DataAbstractionLayer\Entity;
+use Shopware\Core\Framework\DataAbstractionLayer\EntityIdTrait;
+use Shopware\Core\System\SalesChannel\SalesChannelCollection;
+
+final class ConnectionEntity extends Entity
+{
+    use EntityIdTrait;
+
+    protected string $name = '';
+
+    protected bool $active = true;
+
+    protected string $apiUrl = '';
+
+    protected ?string $apiKeyHint = null;
+
+    protected ?string $eventKeyHint = null;
+
+    protected ?string $trackingAccountId = null;
+
+    protected ?string $deepDataConnectionId = null;
+
+    protected ?string $logoUrl = null;
+
+    protected ?string $accountName = null;
+
+    protected string $status = 'untested';
+
+    protected ?\DateTimeInterface $lastTestedAt = null;
+
+    protected ?string $lastTestError = null;
+
+    /** @var array<string, string>|null */
+    protected ?array $features = null;
+
+    protected ?string $defaultListId = null;
+
+    /** @var list<string>|null */
+    protected ?array $defaultTags = null;
+
+    protected string $doubleOptInMode = 'shopware';
+
+    /** @var array<string, bool>|null */
+    protected ?array $moduleToggles = null;
+
+    protected ?SalesChannelCollection $salesChannels = null;
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->active;
+    }
+
+    public function getApiUrl(): string
+    {
+        return $this->apiUrl;
+    }
+
+    public function getApiKeyHint(): ?string
+    {
+        return $this->apiKeyHint;
+    }
+
+    public function hasApiKey(): bool
+    {
+        return $this->apiKeyHint !== null;
+    }
+
+    public function getEventKeyHint(): ?string
+    {
+        return $this->eventKeyHint;
+    }
+
+    public function getTrackingAccountId(): ?string
+    {
+        return $this->trackingAccountId;
+    }
+
+    public function getDeepDataConnectionId(): ?string
+    {
+        return $this->deepDataConnectionId;
+    }
+
+    public function getLogoUrl(): ?string
+    {
+        return $this->logoUrl;
+    }
+
+    public function getAccountName(): ?string
+    {
+        return $this->accountName;
+    }
+
+    public function getStatus(): ConnectionStatus
+    {
+        return ConnectionStatus::tryFrom($this->status) ?? ConnectionStatus::Untested;
+    }
+
+    public function getLastTestedAt(): ?\DateTimeInterface
+    {
+        return $this->lastTestedAt;
+    }
+
+    public function getLastTestError(): ?string
+    {
+        return $this->lastTestError;
+    }
+
+    public function feature(AccountFeature $feature): FeatureAvailability
+    {
+        return FeatureAvailability::tryFrom($this->features[$feature->value] ?? '') ?? FeatureAvailability::Unknown;
+    }
+
+    public function getDefaultListId(): ?string
+    {
+        return $this->defaultListId;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getDefaultTags(): array
+    {
+        return $this->defaultTags ?? [];
+    }
+
+    public function getDoubleOptInMode(): DoubleOptInMode
+    {
+        return DoubleOptInMode::tryFrom($this->doubleOptInMode) ?? DoubleOptInMode::Shopware;
+    }
+
+    /**
+     * Per-connection switch of a module; a module without a stored value uses its default.
+     */
+    public function isModuleToggled(Module $module): bool
+    {
+        $value = $this->moduleToggles[$module->value] ?? null;
+
+        return \is_bool($value) ? $value : $module->isEnabledByDefault();
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    public function getModuleToggles(): array
+    {
+        return $this->moduleToggles ?? [];
+    }
+
+    public function getSalesChannels(): ?SalesChannelCollection
+    {
+        return $this->salesChannels;
+    }
+}

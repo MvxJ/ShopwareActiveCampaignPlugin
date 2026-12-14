@@ -14,7 +14,10 @@ final class PluginTables
     /**
      * @var list<string>
      */
-    public const ALL = [];
+    public const ALL = [
+        'activecampaign_connection_sales_channel',
+        'activecampaign_connection',
+    ];
 
     private function __construct()
     {
