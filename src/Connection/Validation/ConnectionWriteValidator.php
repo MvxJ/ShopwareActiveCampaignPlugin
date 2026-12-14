@@ -8,9 +8,11 @@ use Mvx\ActiveCampaign\Config\BusinessEvent;
 use Mvx\ActiveCampaign\Config\EventTag;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Config\TagName;
+use Mvx\ActiveCampaign\Connection\Entity\AbandonedCartConsent;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
+use Mvx\ActiveCampaign\Connection\Entity\EcomCancelledMode;
 use Shopware\Core\Framework\DataAbstractionLayer\Write\Command\DeleteCommand;
 use Shopware\Core\Framework\DataAbstractionLayer\Write\Validation\PreWriteValidationEvent;
 use Shopware\Core\Framework\Validation\WriteConstraintViolationException;
@@ -46,6 +48,14 @@ final readonly class ConnectionWriteValidator implements EventSubscriberInterfac
             $deleteMode = $payload['contact_delete_mode'] ?? null;
             if ($deleteMode !== null && (!\is_string($deleteMode) || ContactDeleteMode::tryFrom($deleteMode) === null)) {
                 $violations->add(self::violation('Unknown contact delete mode.', '/contactDeleteMode', $deleteMode));
+            }
+            $cancelledMode = $payload['ecom_cancelled_mode'] ?? null;
+            if ($cancelledMode !== null && (!\is_string($cancelledMode) || EcomCancelledMode::tryFrom($cancelledMode) === null)) {
+                $violations->add(self::violation('Unknown mode for cancelled orders.', '/ecomCancelledMode', $cancelledMode));
+            }
+            $cartConsent = $payload['abandoned_cart_consent'] ?? null;
+            if ($cartConsent !== null && (!\is_string($cartConsent) || AbandonedCartConsent::tryFrom($cartConsent) === null)) {
+                $violations->add(self::violation('Unknown abandoned cart consent option.', '/abandonedCartConsent', $cartConsent));
             }
             self::validateToggles($payload['module_toggles'] ?? null, '/moduleToggles', static fn (string $name): bool => Module::tryFrom($name) !== null, $violations);
             self::validateToggles($payload['event_toggles'] ?? null, '/eventToggles', static fn (string $name): bool => BusinessEvent::tryFrom($name) !== null, $violations);

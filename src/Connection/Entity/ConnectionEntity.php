@@ -66,6 +66,20 @@ final class ConnectionEntity extends Entity
 
     protected string $contactDeleteMode = 'delete';
 
+    protected ?\DateTimeInterface $deepDataSince = null;
+
+    protected string $ecomCancelledMode = 'zero';
+
+    protected int $ecomImportMonths = ConnectionDefinition::DEFAULT_IMPORT_MONTHS;
+
+    protected int $abandonedCartDelayMinutes = ConnectionDefinition::DEFAULT_CART_DELAY_MINUTES;
+
+    protected int $abandonedCartMaxAgeDays = ConnectionDefinition::DEFAULT_CART_MAX_AGE_DAYS;
+
+    protected int $abandonedCartLinkDays = ConnectionDefinition::DEFAULT_CART_LINK_DAYS;
+
+    protected string $abandonedCartConsent = 'newsletter';
+
     protected ?\DateTimeInterface $fieldMappingChangedAt = null;
 
     protected ?\DateTimeInterface $tagRulesChangedAt = null;
@@ -224,6 +238,44 @@ final class ConnectionEntity extends Entity
     public function getContactDeleteMode(): ContactDeleteMode
     {
         return ContactDeleteMode::tryFrom($this->contactDeleteMode) ?? ContactDeleteMode::Delete;
+    }
+
+    /**
+     * Start of the live DeepData sync: orders placed before are historical (source 0).
+     */
+    public function getDeepDataSince(): ?\DateTimeInterface
+    {
+        return $this->deepDataSince;
+    }
+
+    public function getEcomCancelledMode(): EcomCancelledMode
+    {
+        return EcomCancelledMode::tryFrom($this->ecomCancelledMode) ?? EcomCancelledMode::Zero;
+    }
+
+    public function getEcomImportMonths(): int
+    {
+        return $this->ecomImportMonths;
+    }
+
+    public function getAbandonedCartDelayMinutes(): int
+    {
+        return $this->abandonedCartDelayMinutes;
+    }
+
+    public function getAbandonedCartMaxAgeDays(): int
+    {
+        return $this->abandonedCartMaxAgeDays;
+    }
+
+    public function getAbandonedCartLinkDays(): int
+    {
+        return $this->abandonedCartLinkDays;
+    }
+
+    public function getAbandonedCartConsent(): AbandonedCartConsent
+    {
+        return AbandonedCartConsent::tryFrom($this->abandonedCartConsent) ?? AbandonedCartConsent::Newsletter;
     }
 
     public function getSalesChannels(): ?SalesChannelCollection

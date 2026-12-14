@@ -20,6 +20,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\PrimaryKey;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\Required;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\WriteProtected;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\IdField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\IntField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\JsonField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\ManyToManyAssociationField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\OneToManyAssociationField;
@@ -42,6 +43,22 @@ final class ConnectionDefinition extends EntityDefinition
     public const ENTITY_NAME = 'activecampaign_connection';
 
     public const DEFAULT_TAG_PREFIX = 'shopware:';
+
+    public const DEFAULT_IMPORT_MONTHS = 24;
+
+    public const DEFAULT_CART_DELAY_MINUTES = 60;
+
+    public const DEFAULT_CART_MAX_AGE_DAYS = 7;
+
+    public const DEFAULT_CART_LINK_DAYS = 30;
+
+    /** @var array<string, array{int, int}> option => [min, max] */
+    public const LIMITS = [
+        'ecomImportMonths' => [0, 240],
+        'abandonedCartDelayMinutes' => [15, 1440],
+        'abandonedCartMaxAgeDays' => [1, 90],
+        'abandonedCartLinkDays' => [1, 365],
+    ];
 
     public function getEntityName(): string
     {
@@ -70,6 +87,12 @@ final class ConnectionDefinition extends EntityDefinition
             'syncGuests' => false,
             'contactNote' => true,
             'contactDeleteMode' => ContactDeleteMode::Delete->value,
+            'ecomCancelledMode' => EcomCancelledMode::Zero->value,
+            'ecomImportMonths' => self::DEFAULT_IMPORT_MONTHS,
+            'abandonedCartDelayMinutes' => self::DEFAULT_CART_DELAY_MINUTES,
+            'abandonedCartMaxAgeDays' => self::DEFAULT_CART_MAX_AGE_DAYS,
+            'abandonedCartLinkDays' => self::DEFAULT_CART_LINK_DAYS,
+            'abandonedCartConsent' => AbandonedCartConsent::Newsletter->value,
             'tagPrefix' => self::DEFAULT_TAG_PREFIX,
         ];
     }
@@ -85,6 +108,7 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(self::system(new StringField('event_key_hint', 'eventKeyHint', 8))),
             self::api(new StringField('tracking_account_id', 'trackingAccountId', 64)),
             self::api(self::system(new StringField('deep_data_connection_id', 'deepDataConnectionId', 64))),
+            self::api(self::system(new DateTimeField('deep_data_since', 'deepDataSince'))),
             self::api(new StringField('logo_url', 'logoUrl', 1024)),
             self::api(self::system(new StringField('account_name', 'accountName'))),
             self::api(self::system(new StringField('status', 'status', 32))),
@@ -101,6 +125,12 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(new BoolField('sync_guests', 'syncGuests')),
             self::api(new BoolField('contact_note', 'contactNote')),
             self::api(new StringField('contact_delete_mode', 'contactDeleteMode', 16)),
+            self::api(new StringField('ecom_cancelled_mode', 'ecomCancelledMode', 16)),
+            self::api(new IntField('ecom_import_months', 'ecomImportMonths', 0, 240)),
+            self::api(new IntField('abandoned_cart_delay_minutes', 'abandonedCartDelayMinutes', 15, 1440)),
+            self::api(new IntField('abandoned_cart_max_age_days', 'abandonedCartMaxAgeDays', 1, 90)),
+            self::api(new IntField('abandoned_cart_link_days', 'abandonedCartLinkDays', 1, 365)),
+            self::api(new StringField('abandoned_cart_consent', 'abandonedCartConsent', 16)),
             self::api(self::system(new DateTimeField('field_mapping_changed_at', 'fieldMappingChangedAt'))),
             self::api(self::system(new DateTimeField('tag_rules_changed_at', 'tagRulesChangedAt'))),
             self::api((new ManyToManyAssociationField(

@@ -16,6 +16,7 @@ final class PluginTables
      */
     public const ALL = [
         'activecampaign_sync_state',
+        'activecampaign_cart',
         'activecampaign_contact_event_tag',
         'activecampaign_remote_tag',
         'activecampaign_field_mapping',

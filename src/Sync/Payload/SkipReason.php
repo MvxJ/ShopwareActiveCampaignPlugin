@@ -18,6 +18,14 @@ final readonly class SkipReason
     public const GUEST_DISABLED = 'guest_disabled';
     public const NEWSLETTER_UNCONFIRMED = 'newsletter_unconfirmed';
 
+    public const NO_DEEP_DATA_CONNECTION = 'no_deep_data_connection';
+
+    public const BEFORE_IMPORT_WINDOW = 'before_import_window';
+
+    public const ZERO_LINES = 'zero_lines';
+
+    public const NO_CUSTOMER = 'no_customer';
+
     public function __construct(
         public string $code,
     ) {

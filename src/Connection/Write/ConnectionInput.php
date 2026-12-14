@@ -6,8 +6,11 @@ namespace Mvx\ActiveCampaign\Connection\Write;
 
 use Mvx\ActiveCampaign\Config\BusinessEvent;
 use Mvx\ActiveCampaign\Config\Module;
+use Mvx\ActiveCampaign\Connection\Entity\AbandonedCartConsent;
+use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
+use Mvx\ActiveCampaign\Connection\Entity\EcomCancelledMode;
 use Mvx\ActiveCampaign\Connection\Exception\ConnectionException;
 use Shopware\Core\Framework\Uuid\Uuid;
 
@@ -42,6 +45,12 @@ final readonly class ConnectionInput
         public bool $syncGuests = false,
         public bool $contactNote = true,
         public ContactDeleteMode $contactDeleteMode = ContactDeleteMode::Delete,
+        public EcomCancelledMode $ecomCancelledMode = EcomCancelledMode::Zero,
+        public int $ecomImportMonths = ConnectionDefinition::DEFAULT_IMPORT_MONTHS,
+        public int $abandonedCartDelayMinutes = ConnectionDefinition::DEFAULT_CART_DELAY_MINUTES,
+        public int $abandonedCartMaxAgeDays = ConnectionDefinition::DEFAULT_CART_MAX_AGE_DAYS,
+        public int $abandonedCartLinkDays = ConnectionDefinition::DEFAULT_CART_LINK_DAYS,
+        public AbandonedCartConsent $abandonedCartConsent = AbandonedCartConsent::Newsletter,
     ) {
     }
 
@@ -77,6 +86,11 @@ final readonly class ConnectionInput
         $deleteMode = ContactDeleteMode::tryFrom(self::optionalString($data, 'contactDeleteMode') ?? ContactDeleteMode::Delete->value)
             ?? throw ConnectionException::invalidInput('contactDeleteMode', 'unknown mode');
 
+        $cancelledMode = EcomCancelledMode::tryFrom(self::optionalString($data, 'ecomCancelledMode') ?? EcomCancelledMode::Zero->value)
+            ?? throw ConnectionException::invalidInput('ecomCancelledMode', 'unknown mode');
+        $cartConsent = AbandonedCartConsent::tryFrom(self::optionalString($data, 'abandonedCartConsent') ?? AbandonedCartConsent::Newsletter->value)
+            ?? throw ConnectionException::invalidInput('abandonedCartConsent', 'unknown option');
+
         $logoUrl = self::optionalString($data, 'logoUrl');
         if ($logoUrl !== null && (filter_var($logoUrl, \FILTER_VALIDATE_URL) === false || !str_starts_with($logoUrl, 'https://'))) {
             throw ConnectionException::invalidInput('logoUrl', 'must be an https URL');
@@ -100,7 +114,31 @@ final readonly class ConnectionInput
             self::bool($data, 'syncGuests', false),
             self::bool($data, 'contactNote', true),
             $deleteMode,
+            $cancelledMode,
+            self::int($data, 'ecomImportMonths', ConnectionDefinition::DEFAULT_IMPORT_MONTHS),
+            self::int($data, 'abandonedCartDelayMinutes', ConnectionDefinition::DEFAULT_CART_DELAY_MINUTES),
+            self::int($data, 'abandonedCartMaxAgeDays', ConnectionDefinition::DEFAULT_CART_MAX_AGE_DAYS),
+            self::int($data, 'abandonedCartLinkDays', ConnectionDefinition::DEFAULT_CART_LINK_DAYS),
+            $cartConsent,
         );
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    private static function int(array $data, string $key, int $default): int
+    {
+        $value = $data[$key] ?? null;
+        if ($value === null || $value === '') {
+            return $default;
+        }
+        [$min, $max] = ConnectionDefinition::LIMITS[$key];
+        $int = filter_var($value, \FILTER_VALIDATE_INT);
+        if ($int === false || $int < $min || $int > $max) {
+            throw ConnectionException::invalidInput($key, \sprintf('must be a number from %d to %d', $min, $max));
+        }
+
+        return $int;
     }
 
     /**

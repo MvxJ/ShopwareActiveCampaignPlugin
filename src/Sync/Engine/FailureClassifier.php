@@ -26,6 +26,7 @@ final class FailureClassifier
             $error instanceof PaymentRequiredException => new Failure(FailureOutcome::AccountBlocked, 'payment_required', $error->getMessage(), null, $error),
             $error instanceof RetryableApiException => new Failure(FailureOutcome::Retry, self::apiCode($error, 'transport'), $error->getMessage(), $error->retryAfterSeconds(), $error),
             $error instanceof PermanentApiException => new Failure(FailureOutcome::GiveUp, self::apiCode($error, 'invalid_response'), $error->getMessage(), null, $error),
+            $error instanceof PermanentSyncException => new Failure(FailureOutcome::GiveUp, $error->errorCode, $error->getMessage(), null, $error),
             $error instanceof ConnectionUnavailableException => new Failure(FailureOutcome::Retry, 'connection_unavailable', $error->getMessage(), null, $error),
             default => new Failure(FailureOutcome::Internal, 'internal_error', $error::class . ': ' . $error->getMessage(), null, $error),
         };

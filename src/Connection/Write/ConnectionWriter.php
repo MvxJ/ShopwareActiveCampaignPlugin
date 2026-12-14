@@ -19,6 +19,7 @@ use Mvx\ActiveCampaign\Connection\Entity\ConnectionCollection;
 use Mvx\ActiveCampaign\Connection\Exception\ConnectionException;
 use Mvx\ActiveCampaign\Connection\Secret\ConnectionSecretStore;
 use Mvx\ActiveCampaign\Connection\Secret\SecretField;
+use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\Uuid\Uuid;
@@ -83,6 +84,12 @@ final readonly class ConnectionWriter
             'syncGuests' => $input->syncGuests,
             'contactNote' => $input->contactNote,
             'contactDeleteMode' => $input->contactDeleteMode->value,
+            'ecomCancelledMode' => $input->ecomCancelledMode->value,
+            'ecomImportMonths' => $input->ecomImportMonths,
+            'abandonedCartDelayMinutes' => $input->abandonedCartDelayMinutes,
+            'abandonedCartMaxAgeDays' => $input->abandonedCartMaxAgeDays,
+            'abandonedCartLinkDays' => $input->abandonedCartLinkDays,
+            'abandonedCartConsent' => $input->abandonedCartConsent->value,
             'salesChannels' => array_map(static fn (string $salesChannelId): array => ['id' => $salesChannelId], $input->salesChannelIds),
         ];
 
@@ -126,7 +133,9 @@ final readonly class ConnectionWriter
 
         $warnings = $this->sharedApiUrlWarnings($id, $baseUrl->toString());
 
-        $deepDataOn = $input->moduleToggles[Module::DeepData->value] ?? Module::DeepData->isEnabledByDefault();
+        // abandoned carts are e-commerce orders as well
+        $deepDataOn = ($input->moduleToggles[Module::DeepData->value] ?? Module::DeepData->isEnabledByDefault())
+            || ($input->moduleToggles[Module::AbandonedCart->value] ?? Module::AbandonedCart->isEnabledByDefault());
         $deepDataAvailable = ($features[AccountFeature::DeepData->value] ?? null) === FeatureAvailability::Available->value;
         if ($deepDataOn && $deepDataAvailable && $deepDataConnectionId === null) {
             $warning = $this->createDeepDataConnection($id, $input);
@@ -160,10 +169,14 @@ final readonly class ConnectionWriter
             return ['code' => 'DEEP_DATA_FAILED', 'message' => $e->getMessage()];
         }
 
-        $this->connection->update(
-            'activecampaign_connection',
-            ['deep_data_connection_id' => $deepDataId],
-            ['id' => Uuid::fromHexToBytes($id)],
+        // orders placed before are historical: imported with source 0, so they start no automation
+        $this->connection->executeStatement(
+            'UPDATE `activecampaign_connection` SET `deep_data_connection_id` = :deepDataId, `deep_data_since` = :now WHERE `id` = :id',
+            [
+                'deepDataId' => $deepDataId,
+                'now' => \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->format(Defaults::STORAGE_DATE_TIME_FORMAT),
+                'id' => Uuid::fromHexToBytes($id),
+            ],
         );
 
         return null;

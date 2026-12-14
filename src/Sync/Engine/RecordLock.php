@@ -28,6 +28,18 @@ final readonly class RecordLock
         return $lock->acquire() ? $lock : null;
     }
 
+    /**
+     * Waits for the lock: for writes of a dependent record (the e-commerce customer of an order or
+     * cart), which must not be skipped.
+     */
+    public function acquireBlocking(SyncStateKey $key): LockInterface
+    {
+        $lock = $this->lockFactory->createLock(self::name($key), self::TTL_SECONDS);
+        $lock->acquire(true);
+
+        return $lock;
+    }
+
     public static function name(SyncStateKey $key): string
     {
         return 'mvx_ac_sync.' . sha1(implode('|', [$key->connectionId, $key->entity->value, $key->entityId, $key->remoteType->value]));
