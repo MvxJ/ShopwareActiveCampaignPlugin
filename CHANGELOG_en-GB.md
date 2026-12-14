@@ -1,3 +1,7 @@
+# 0.5.0
+
+* Queue and sync engine: own Messenger transports for live and bulk syncs, debounced and coalesced changes, payload builders and writers per record type with an event to change payloads, retries with backoff by a scheduled task, bulk import lane, metadata refresh and pruning tasks, and removal of queued messages on uninstall
+
 # 0.4.0
 
 * Sync data model: sync state per record, connection and ActiveCampaign object with change detection by payload hash, field, list and tag mappings per connection, and the sync state of customers, newsletter recipients, orders and products in the Admin API

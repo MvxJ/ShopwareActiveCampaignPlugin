@@ -107,7 +107,9 @@ last, so unchanged records are never sent again.
 - **Change detection**: payload builders compute `PayloadHasher::hash()` (sha256 of canonical JSON:
   object keys sorted, list order kept, money as integer cents). `SyncStateStore::markPending()`
   returns `Unchanged` when the hash equals the last payload sent, `AlreadyQueued` when the same hash
-  is already queued, and `Enqueue` otherwise; only then a message is dispatched. Handlers call
+  is already queued, `Coalesced` when another change is queued and its message has not run yet
+  (younger than 15 minutes; the message reads the latest data), and `Enqueue` otherwise; only then a
+  message is dispatched. Handlers call
   `markSynced()` with the hash they sent, or `markFailed()`. `resetForConnection()` forces a full
   resend (e.g. after a mapping change).
 - **Before deleting**: the foreign keys remove sync state together with the record, so code that
@@ -125,6 +127,53 @@ last, so unchanged records are never sent again.
     and customer group (empty = any) → list. Mappings are additive: a contact goes on every list whose
     mapping matches; when none matches, the connection's default list is used.
   - `activecampaign_tag_rule`: Rule Builder rule → tag, action `add` or `remove`.
+
+## Queue and workers
+
+Nothing talks to ActiveCampaign during a storefront or administration request: changes are queued
+and sent by a Messenger worker.
+
+- **Transports**: `activecampaign` (live changes) and `activecampaign_bulk` (reindex, historical and
+  bulk imports), so a long bulk run never delays the core `async` queue or live changes. Both are
+  persistent by default (doctrine, table `messenger_messages`); a stopped or restarted worker loses
+  nothing. Other transports through environment variables, e.g. Redis:
+
+  ```bash
+  MVX_ACTIVE_CAMPAIGN_MESSENGER_DSN=redis://localhost:6379/activecampaign
+  MVX_ACTIVE_CAMPAIGN_MESSENGER_BULK_DSN=redis://localhost:6379/activecampaign_bulk
+  ```
+
+- **Workers**: consume the plugin transports in addition to the core ones, live before bulk (the
+  order of the receivers is their priority):
+
+  ```bash
+  bin/console messenger:consume async low_priority activecampaign activecampaign_bulk --time-limit=3600 --memory-limit=512M
+  ```
+
+  or as a separate supervisor program `bin/console messenger:consume activecampaign
+  activecampaign_bulk --time-limit=3600 --memory-limit=512M`. Several workers may run in parallel; on
+  more than one host they need a shared cache and lock store (see *Rate limit* below). Without a CLI
+  worker the administration worker also processes both transports (development and small shops
+  only). Scheduled tasks need `bin/console scheduled-task:run` (or the admin worker).
+- **Batches and debounce**: messages carry up to 50 record ids, never payloads; the handler always
+  builds the payload from the current data. Live messages wait 5 seconds, so that a burst of changes
+  is sent once (`mvx_active_campaign.sync.debounce_seconds`). An unchanged payload is never sent.
+- **Errors**: a 429 requeues the remaining records after `Retry-After` (attempts unchanged). Temporary
+  errors (5xx, network, unreadable credentials) mark the record `failed` with a retry time after
+  1 min, 5 min, 30 min, 2 h and 12 h (+-10 %, `mvx_active_campaign.sync.retry_delays_seconds`); the
+  sixth failure gives up. 401/403 and 402 stop the whole batch. Validation errors (4xx) give up at
+  once, since the same payload would fail again. A new change of the record starts again.
+- **Scheduled tasks**: `mvx_active_campaign.sync_retry` (every 5 minutes: requeues due failed records
+  and pending changes whose message was lost for an hour), `mvx_active_campaign.sync_prune` (daily:
+  removes skipped rows older than 30 days) and `mvx_active_campaign.metadata_refresh` (hourly).
+- **Logging**: channel `activecampaign`, one line per message with ids and counts, a warning per
+  failed record and an error when a record is given up; payloads are never logged here.
+- **Extending payloads**: listen to `Mvx\ActiveCampaign\Sync\Payload\ActiveCampaignPayloadBuiltEvent`
+  to change a payload (`setPayload()`) or skip the record (`skip()`); the change is part of the
+  payload hash, so it is sent when it changes.
+- **Uninstall**: a full uninstall deletes the messages of both transports and the plugin's messages
+  in the `failed` transport from `messenger_messages`. Messages on Redis or AMQP are not reachable;
+  workers drop them after the uninstall.
 
 ## ActiveCampaign API client
 
@@ -213,7 +262,8 @@ Stop and remove: `docker compose -p ac67 down -v`. A devenv setup is not provide
 ### Integration tests
 
 In the test environment (`services_test.php`) the HTTP client of the API layer is a
-`MockHttpClient` (service `mvx_active_campaign.http_client`), so tests never reach ActiveCampaign.
+`MockHttpClient` (service `mvx_active_campaign.http_client`), so tests never reach ActiveCampaign,
+and the plugin transports are in-memory (`Resources/config/packages/test`).
 
 Integration tests need a shop; run them inside the container. The test bootstrapper installs a
 separate `shopware_test` database on first run.
@@ -231,7 +281,7 @@ a shop and also runs standalone: `vendor/bin/phpunit tests/Integration/Api/RateL
 ### Lifecycle smoke test
 
 Installs, updates, uninstalls with and without "keep user data" and asserts that a full uninstall
-leaves no configuration, scheduled tasks, migrations or tables behind:
+leaves no configuration, scheduled tasks, migrations, queued messages or tables behind:
 
 ```bash
 docker compose -p ac67 exec shop bash -c 'cd /var/www/html && custom/plugins/MvxActiveCampaign/bin/lifecycle-smoke.sh'

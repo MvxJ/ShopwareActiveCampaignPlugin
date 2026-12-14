@@ -1,3 +1,7 @@
+# 0.5.0
+
+* Warteschlange und Sync-Engine: eigene Messenger-Transporte für Live- und Massen-Synchronisation, entprellte und zusammengefasste Änderungen, Payload-Builder und Writer pro Datensatztyp mit einem Event zum Ändern der Payloads, Wiederholungen mit Backoff per geplanter Aufgabe, Bulk-Import-Spur, Aufgaben zum Aktualisieren der Metadaten und zum Aufräumen sowie Entfernen wartender Nachrichten bei der Deinstallation
+
 # 0.4.0
 
 * Datenmodell der Synchronisation: Sync-Status pro Datensatz, Verbindung und ActiveCampaign-Objekt mit Änderungserkennung per Payload-Hash, Feld-, Listen- und Tag-Zuordnungen pro Verbindung sowie der Sync-Status von Kunden, Newsletter-Empfängern, Bestellungen und Produkten in der Admin-API

@@ -31,7 +31,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.4.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Lifecycle`, `Mapping`, `Migration`,
+Present in 0.5.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Lifecycle`, `Mapping`, `Migration`,
 `Sync`.
 
 ### Dependency direction
@@ -62,8 +62,7 @@ ActiveCampaignClientFactory::create(ConnectionCredentials) -> ActiveCampaignClie
   in the cache pool `cache.mvx_active_campaign.rate_limiter` (child of `cache.app`).
   `RateLimit\CooldownRegistry` stores the pause after a 429 in the same pool.
 - Exceptions (`Api\Exception`) decide about retries; the API layer does not depend on Messenger.
-  The sync layer requeues `RetryableApiException`s with `retryAfterSeconds()` as delay and fails
-  permanently on `PermanentApiException`.
+  The sync engine maps them to outcomes, see *Sync engine*.
 - `ConnectionTest\ConnectionTester` checks a token (`/users/me`), reads `/settings/account` and
   probes DeepData (`/connections`) and Custom Objects (`/customObjects/schemas`).
 
@@ -127,6 +126,55 @@ hosts other than `api-us1`.
 - `sales_channel` has the association `activeCampaignConnections` (reverse of
   `activecampaign_connection.salesChannels`).
 
+## Sync engine (queue)
+
+```
+06 indexers ─ PayloadFactory + SyncStateStore::markPending ─┐
+07 subscribers, 19 admin, 24 CLI, retry task ───────────────┴► Queue\SyncDispatcher
+   ─► Messenger (routing overwrite) ─► activecampaign | activecampaign_bulk
+   ─► Engine\SyncRecordsHandler ─ PayloadFactory ─ SyncGate ─ RecordLock ─ RemoteWriterInterface ─► Api
+```
+
+- `Sync\Queue`: messages and `SyncDispatcher`. Every message implements
+  `ActiveCampaignMessageInterface` (extends `AsyncMessageInterface`, so a message is never handled in
+  the request even if the routing is missing). `shopware.messenger.routing_overwrite` sends it to
+  `activecampaign` by interface; Shopware's `RoutingOverwriteMiddleware` stamps the transport, which
+  replaces the core `async` route, so a message is sent once. `BulkSyncMessage`,
+  `BulkImportStatusMessage` and record messages of `Lane::Bulk` go to `activecampaign_bulk`.
+- Record messages (`SyncContactMessage`, `SyncEcomCustomerMessage`, `SyncOrderMessage`,
+  `SyncProductMessage`, base `AbstractSyncRecordsMessage`) carry the connection, the entity and up to
+  50 ids, never payloads. Stateless operations extend `AbstractOperationMessage` (connection, attempt)
+  and run through `Engine\OperationRetrier`; `Metadata\RefreshMetadataMessage` is the first one. The
+  owning modules add theirs: `TrackEventMessage` (13), `SyncCartMessage` (11) and
+  `DeleteContactMessage` (08, carries the remote ids read before the delete cascade).
+- `Sync\Payload`: `PayloadBuilderInterface` per (entity, remote type), auto-tagged; `PayloadFactory`
+  runs the builder, dispatches `ActiveCampaignPayloadBuiltEvent` per record and hashes the result.
+  Indexers and handlers must both use the factory so that listener changes are part of the hash.
+- `Sync\Engine\SyncRecordsHandler` per message: connection (inactive: skipped), state, payloads,
+  gate (module enabled for the record's sales channel and the channel still assigned to this
+  connection), unchanged hash (no call; a queued change is resolved), per-record lock (busy: deferred
+  5 s), `RemoteWriterInterface::write()` (must be safe to repeat), `markSynced()` (a newer queued
+  change gets a follow-up message). One record's error never fails the others.
+- Errors (`FailureClassifier`): 429 stops the batch and requeues the rest after Retry-After (at most
+  20 times per message); 5xx, network, unreadable credentials and unexpected errors: failed with
+  backoff (`SyncRetryPolicy`); 401/403/402: the whole batch failed with backoff; other 4xx: given up.
+  Only database errors reach the Messenger retry (3 times, then the `failed` transport).
+- Failed records are retried only by the scheduled task `sync_retry` (`FailedSyncRetrier::run()`), not
+  by the handler. It also requeues pending changes whose message was lost (on the bulk lane, so a
+  long backlog does not crowd out live changes). `FailedSyncRetrier::retry()` is the manual retry for
+  the administration and the command line.
+- Coalescing: while a change is queued, further changes only update `pending_hash`
+  (`ChangeDecision::Coalesced`), the debounce delay lets a burst settle, and the handler builds from
+  the current data: ten quick changes give one call.
+- Bulk lane: with a `BulkWriterInterface` for the type, `Lane::Bulk` dispatches `BulkSyncMessage`s
+  (500 ids), submits them and polls the batch with `BulkImportStatusMessage` every minute for up to a
+  day. Without a bulk writer the bulk lane sends record messages. The contact bulk writer comes with 08.
+- `Sync\Metadata\MetadataRefresherInterface` (auto-tagged) is run hourly per active connection.
+
+Configuration of the transports is bundle configuration in
+`Resources/config/packages/mvx_active_campaign_messenger.php`; `MvxActiveCampaign::build()` loads the
+plugin's `packages` directory, which Shopware does not do for plugins by itself.
+
 ## Module flags
 
 Every feature module (`Config\Module`) has a global boolean flag in the plugin configuration
@@ -143,6 +191,8 @@ Shopware's autoconfiguration. Commands register via `#[AsCommand]`,
 message handlers via `#[AsMessageHandler]`. Shopware tags (entity definitions, entity indexers,
 scheduled tasks) are added explicitly by the code that introduces them. Routes are imported from
 controller attributes in `src/Resources/config/routes.php`. No XML service or route files are used.
+Bundle configuration (Messenger) lives in `src/Resources/config/packages/*.php` (per environment in
+`packages/<env>/`).
 
 ## Lifecycle
 
@@ -170,8 +220,10 @@ Remote cleanup of connections at uninstall (DeepData connections, webhooks) is n
 it will be added as a remote cleaner together with the webhook registration.
 
 Current local cleaners: `ScheduledTaskCleaner` (`scheduled_task` rows in the plugin namespace),
-`SystemConfigCleaner` (every key `MvxActiveCampaign.%`, also keys written by code) and
-`DropTablesCleaner` (tables in `PluginTables::ALL`).
+`SystemConfigCleaner` (every key `MvxActiveCampaign.%`, also keys written by code),
+`MessengerQueueCleaner` (rows of the plugin transports and the plugin's messages in the `failed`
+transport in `messenger_messages`; other transport types cannot be purged) and `DropTablesCleaner`
+(tables in `PluginTables::ALL`).
 
 ### Tables
 
