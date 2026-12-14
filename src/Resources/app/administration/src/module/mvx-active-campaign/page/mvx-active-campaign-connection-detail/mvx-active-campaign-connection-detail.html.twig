@@ -34,8 +34,53 @@
     {% block mvx_active_campaign_connection_detail_content %}
     <template #content>
         <sw-card-view>
+            {% block mvx_active_campaign_connection_detail_tabs %}
+            <sw-tabs
+                v-if="!isCreate"
+                class="mvx-active-campaign-connection-detail__tabs"
+                position-identifier="mvx-active-campaign-connection-detail-tabs"
+                :default-item="activeTab"
+                @new-item-active="onTabChange"
+            >
+                <template #default="{ active }">
+                    <sw-tabs-item
+                        v-for="tab in tabs"
+                        :key="tab"
+                        :name="tab"
+                        :active-tab="active"
+                    >
+                        {{ $tc(`mvx-active-campaign.connection.detail.tabs.${tab}`) }}
+                    </sw-tabs-item>
+                </template>
+            </sw-tabs>
+            {% endblock %}
+
+            {% block mvx_active_campaign_connection_detail_sync %}
+            <mvx-active-campaign-sync-card
+                v-if="!isCreate"
+                v-show="isTab('sync')"
+                :connection-id="connectionId"
+            />
+            {% endblock %}
+
+            {% block mvx_active_campaign_connection_detail_lists %}
+            <sw-card
+                v-if="!isCreate"
+                v-show="isTab('contacts')"
+                :title="$tc('mvx-active-campaign.lists.title')"
+                position-identifier="mvx-active-campaign-connection-detail-lists"
+            >
+                <p class="mvx-active-campaign-connection-detail__module-hint">
+                    {{ $tc('mvx-active-campaign.lists.cardHelp') }}
+                </p>
+                <router-link :to="{ name: 'mvx.active.campaign.lists', params: { id: connectionId } }">
+                    {{ $tc('mvx-active-campaign.lists.open') }}
+                </router-link>
+            </sw-card>
+            {% endblock %}
             {% block mvx_active_campaign_connection_detail_account %}
             <sw-card
+                v-show="isTab('general')"
                 :title="$tc('mvx-active-campaign.connection.detail.accountCard')"
                 :is-loading="isLoading"
                 position-identifier="mvx-active-campaign-connection-detail-account"
@@ -142,6 +187,7 @@
 
             {% block mvx_active_campaign_connection_detail_sales_channels %}
             <sw-card
+                v-show="isTab('general')"
                 :title="$tc('mvx-active-campaign.connection.detail.salesChannelsCard')"
                 :is-loading="isLoading"
                 position-identifier="mvx-active-campaign-connection-detail-sales-channels"
@@ -160,6 +206,7 @@
 
             {% block mvx_active_campaign_connection_detail_defaults %}
             <sw-card
+                v-show="isTab('general')"
                 :title="$tc('mvx-active-campaign.connection.detail.defaultsCard')"
                 :is-loading="isLoading"
                 position-identifier="mvx-active-campaign-connection-detail-defaults"
@@ -193,6 +240,7 @@
 
             {% block mvx_active_campaign_connection_detail_contacts %}
             <sw-card
+                v-show="isTab('contacts')"
                 class="mvx-active-campaign-connection-detail__contacts"
                 :title="$tc('mvx-active-campaign.connection.detail.contactsCard')"
                 :is-loading="isLoading"
@@ -244,6 +292,7 @@
             </sw-card>
 
             <sw-card
+                v-show="isTab('forms')"
                 :title="$tc('mvx-active-campaign.connection.detail.forms.title')"
                 position-identifier="mvx-active-campaign-connection-forms"
             >
@@ -275,6 +324,7 @@
 
             {% block mvx_active_campaign_connection_detail_contact_report %}
             <mvx-active-campaign-contact-report
+                v-show="isTab('contacts')"
                 v-if="!isCreate"
                 :connection-id="connectionId"
             />
@@ -282,6 +332,7 @@
 
             {% block mvx_active_campaign_connection_detail_field_mapping %}
             <mvx-active-campaign-field-mapping-card
+                v-show="isTab('contacts')"
                 v-if="!isCreate"
                 :connection-id="connectionId"
                 :changed-at="connection ? connection.fieldMappingChangedAt : null"
@@ -290,6 +341,7 @@
 
             {% block mvx_active_campaign_connection_detail_tags %}
             <mvx-active-campaign-tag-card
+                v-show="isTab('contacts')"
                 v-if="!isCreate"
                 :connection-id="connectionId"
                 :prefix="connection ? connection.tagPrefix || '' : ''"
@@ -299,6 +351,7 @@
 
             {% block mvx_active_campaign_connection_detail_modules %}
             <sw-card
+                v-show="isTab('general')"
                 :title="$tc('mvx-active-campaign.connection.detail.modulesCard')"
                 :is-loading="isLoading"
                 position-identifier="mvx-active-campaign-connection-detail-modules"
@@ -333,6 +386,7 @@
 
             {% block mvx_active_campaign_connection_detail_ecom %}
             <sw-card
+                v-show="isTab('ecommerce')"
                 v-if="isEcomOn || deepDataUnavailable"
                 class="mvx-active-campaign-connection-detail__ecom"
                 :title="$tc('mvx-active-campaign.connection.detail.ecom.card')"
@@ -449,6 +503,7 @@
 
             {% block mvx_active_campaign_connection_detail_catalog %}
             <sw-card
+                v-show="isTab('ecommerce')"
                 v-if="isCatalogOn"
                 class="mvx-active-campaign-connection-detail__catalog"
                 :title="$tc('mvx-active-campaign.connection.detail.catalog.card')"
@@ -530,6 +585,7 @@
 
             {% block mvx_active_campaign_connection_detail_tracking %}
             <sw-card
+                v-show="isTab('tracking')"
                 v-if="trackingOn"
                 class="mvx-active-campaign-connection-detail__tracking"
                 :title="$tc('mvx-active-campaign.connection.detail.tracking.card')"
@@ -599,6 +655,7 @@
 
             {% block mvx_active_campaign_connection_detail_crm %}
             <mvx-active-campaign-crm-card
+                v-show="isTab('ecommerce')"
                 v-if="!isCreate && isModuleOn('crm') && !isLoading"
                 :connection-id="connectionId"
                 :settings="form.crmSettings"
@@ -608,6 +665,7 @@
 
             {% block mvx_active_campaign_connection_detail_webhooks %}
             <sw-card
+                v-show="isTab('tracking')"
                 v-if="webhooksOn"
                 class="mvx-active-campaign-connection-detail__webhooks"
                 :title="$tc('mvx-active-campaign.connection.detail.webhooks.card')"
@@ -683,6 +741,7 @@
 
             {% block mvx_active_campaign_connection_detail_events %}
             <sw-card
+                v-show="isTab('forms')"
                 :title="$tc('mvx-active-campaign.connection.detail.eventsCard')"
                 :is-loading="isLoading"
                 position-identifier="mvx-active-campaign-connection-detail-events"

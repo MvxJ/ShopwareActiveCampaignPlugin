@@ -1,0 +1,144 @@
+{% block mvx_active_campaign_lists %}
+<sw-page class="mvx-active-campaign-lists">
+    <template #smart-bar-header>
+        <h2>{{ $tc('mvx-active-campaign.lists.title') }}<span v-if="connection"> · {{ connection.name }}</span></h2>
+    </template>
+
+    <template #smart-bar-actions>
+        <sw-button
+            :router-link="{ name: 'mvx.active.campaign.connectionDetail', params: { id: connectionId }, query: { tab: 'contacts' } }"
+        >
+            {{ $tc('mvx-active-campaign.lists.back') }}
+        </sw-button>
+        <sw-button
+            variant="primary"
+            :disabled="!canEdit || isLoading"
+            :is-loading="isSaving"
+            @click="save"
+        >
+            {{ $tc('global.default.save') }}
+        </sw-button>
+    </template>
+
+    <template #content>
+        <sw-card-view>
+            <sw-card
+                :title="$tc('mvx-active-campaign.lists.title')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-lists"
+            >
+                <p>{{ $tc('mvx-active-campaign.lists.help') }}</p>
+                <p><strong>{{ $tc('mvx-active-campaign.lists.defaultList') }}:</strong> {{ defaultListLabel }}</p>
+                <sw-alert
+                    v-if="listsFailed"
+                    variant="warning"
+                >
+                    {{ $tc('mvx-active-campaign.lists.listsFailed') }}
+                </sw-alert>
+
+                <table
+                    v-if="mappings && mappings.length"
+                    class="mvx-active-campaign-lists__table mvx-active-campaign-dashboard__table"
+                >
+                    <thead>
+                        <tr>
+                            <th>{{ $tc('mvx-active-campaign.lists.audience') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.sync.salesChannel') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.lists.language') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.lists.customerGroup') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.lists.list') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.lists.requiresConsent') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.lists.active') }}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="mapping in mappings"
+                            :key="mapping.id"
+                        >
+                            <td>
+                                <sw-single-select
+                                    v-model:value="mapping.audience"
+                                    :options="audienceOptions"
+                                    :disabled="!canEdit"
+                                />
+                            </td>
+                            <td>
+                                <sw-entity-single-select
+                                    v-model:value="mapping.salesChannelId"
+                                    entity="sales_channel"
+                                    :criteria="salesChannelCriteria"
+                                    :placeholder="$tc('mvx-active-campaign.lists.any')"
+                                    :disabled="!canEdit"
+                                />
+                            </td>
+                            <td>
+                                <sw-entity-single-select
+                                    v-model:value="mapping.languageId"
+                                    entity="language"
+                                    :placeholder="$tc('mvx-active-campaign.lists.any')"
+                                    :disabled="!canEdit"
+                                />
+                            </td>
+                            <td>
+                                <sw-entity-single-select
+                                    v-model:value="mapping.customerGroupId"
+                                    entity="customer_group"
+                                    :placeholder="$tc('mvx-active-campaign.lists.any')"
+                                    :disabled="!canEdit"
+                                />
+                            </td>
+                            <td>
+                                <sw-single-select
+                                    v-if="listOptions.length"
+                                    :value="mapping.listId"
+                                    :options="listOptions"
+                                    :disabled="!canEdit"
+                                    @update:value="onListChange(mapping, $event)"
+                                />
+                                <sw-text-field
+                                    v-else
+                                    v-model:value="mapping.listId"
+                                    :disabled="!canEdit"
+                                />
+                            </td>
+                            <td>
+                                <sw-checkbox-field
+                                    v-model:value="mapping.requiresConsent"
+                                    :disabled="!canEdit"
+                                />
+                            </td>
+                            <td>
+                                <sw-checkbox-field
+                                    v-model:value="mapping.active"
+                                    :disabled="!canEdit"
+                                />
+                            </td>
+                            <td>
+                                <sw-button
+                                    size="small"
+                                    variant="danger"
+                                    :disabled="!canEdit"
+                                    @click="removeRow(mapping)"
+                                >
+                                    {{ $tc('global.default.delete') }}
+                                </sw-button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p v-else-if="!isLoading">{{ $tc('mvx-active-campaign.lists.empty') }}</p>
+
+                <sw-button
+                    size="small"
+                    :disabled="!canEdit || isLoading"
+                    @click="addRow"
+                >
+                    {{ $tc('mvx-active-campaign.lists.add') }}
+                </sw-button>
+            </sw-card>
+        </sw-card-view>
+    </template>
+</sw-page>
+{% endblock %}

@@ -66,6 +66,9 @@ function emptyCrmSettings() {
     };
 }
 
+// Client-side tabs of the detail page; every card stays in this component, so saving is unchanged.
+const TABS = ['general', 'contacts', 'ecommerce', 'tracking', 'forms', 'sync'];
+
 Shopware.Component.register('mvx-active-campaign-connection-detail', {
     template,
 
@@ -92,6 +95,8 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
 
     data() {
         return {
+            activeTab: TABS.includes(this.$route?.query?.tab) ? this.$route.query.tab : 'general',
+            tabs: TABS,
             form: emptyForm(),
             connection: null,
             globalModules: {},
@@ -328,6 +333,18 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
     },
 
     methods: {
+        isTab(tab) {
+            return this.isCreate || this.activeTab === tab;
+        },
+
+        // sw-tabs emits the tab item component (6.6 and 6.7), not its name
+        onTabChange(item) {
+            const name = typeof item === 'string' ? item : item && item.name;
+            if (TABS.includes(name)) {
+                this.activeTab = name;
+            }
+        },
+
         load() {
             this.isLoading = true;
             this.testResult = null;

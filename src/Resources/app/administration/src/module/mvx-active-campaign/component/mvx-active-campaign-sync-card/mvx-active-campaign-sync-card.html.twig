@@ -1,0 +1,94 @@
+{% block mvx_active_campaign_sync_card %}
+<sw-card
+    class="mvx-active-campaign-sync-card"
+    :title="$tc('mvx-active-campaign.sync.title')"
+    :is-loading="isLoading"
+    position-identifier="mvx-active-campaign-sync-card"
+>
+    <p>{{ $tc('mvx-active-campaign.sync.help') }}</p>
+
+    <div class="mvx-active-campaign-sync-card__types">
+        <sw-checkbox-field
+            v-for="type in remoteTypes"
+            :key="type"
+            :label="$tc(`mvx-active-campaign.remoteTypes.${type}`)"
+            :value="types.includes(type)"
+            :disabled="!canEdit"
+            @update:value="toggleType(type, $event)"
+        />
+    </div>
+    <p class="mvx-active-campaign-sync-card__hint">{{ $tc('mvx-active-campaign.sync.allTypesHint') }}</p>
+
+    <sw-entity-single-select
+        v-model:value="salesChannelId"
+        entity="sales_channel"
+        :criteria="salesChannelCriteria"
+        :label="$tc('mvx-active-campaign.sync.salesChannel')"
+        :placeholder="$tc('mvx-active-campaign.sync.allChannels')"
+        :disabled="!canEdit"
+    />
+
+    <sw-switch-field
+        v-model:value="force"
+        :label="$tc('mvx-active-campaign.sync.force')"
+        :help-text="$tc('mvx-active-campaign.sync.forceHelp')"
+        :disabled="!canEdit"
+    />
+
+    <div class="mvx-active-campaign-dashboard__actions">
+        <sw-button
+            variant="primary"
+            size="small"
+            :disabled="!canEdit"
+            :is-loading="isStarting"
+            @click="start"
+        >
+            {{ $tc('mvx-active-campaign.sync.start') }}
+        </sw-button>
+        <sw-button
+            size="small"
+            :disabled="!canEdit"
+            :is-loading="isRetrying"
+            @click="retryFailed"
+        >
+            {{ $tc('mvx-active-campaign.dashboard.retryFailed') }}
+        </sw-button>
+        <router-link :to="{ name: 'mvx.active.campaign.syncRecords', query: { connectionId } }">
+            {{ $tc('mvx-active-campaign.dashboard.links.syncRecords') }}
+        </router-link>
+    </div>
+
+    <template v-if="runs.length">
+        <h4 class="mvx-active-campaign-sync-card__runs-title">{{ $tc('mvx-active-campaign.sync.runs') }}</h4>
+        <table class="mvx-active-campaign-dashboard__table">
+            <thead>
+                <tr>
+                    <th>{{ $tc('mvx-active-campaign.sync.createdAt') }}</th>
+                    <th>{{ $tc('mvx-active-campaign.sync.trigger') }}</th>
+                    <th>{{ $tc('mvx-active-campaign.dashboard.type') }}</th>
+                    <th>{{ $tc('mvx-active-campaign.sync.progress') }}</th>
+                    <th>{{ $tc('mvx-active-campaign.sync.status') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr
+                    v-for="run in runs"
+                    :key="run.id"
+                >
+                    <td>{{ formatDate(run.createdAt) }}</td>
+                    <td>{{ $tc(`mvx-active-campaign.sync.triggers.${run.trigger}`) }}{{ run.force ? ` · ${$tc('mvx-active-campaign.sync.forced')}` : '' }}</td>
+                    <td>{{ typeList(run) }}</td>
+                    <td>
+                        <sw-progress-bar
+                            :value="progress(run)"
+                            :max-value="100"
+                        />
+                        {{ run.processed }} / {{ run.total }}
+                    </td>
+                    <td :title="run.error || ''">{{ $tc(`mvx-active-campaign.sync.runStatus.${run.status}`) }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </template>
+</sw-card>
+{% endblock %}
