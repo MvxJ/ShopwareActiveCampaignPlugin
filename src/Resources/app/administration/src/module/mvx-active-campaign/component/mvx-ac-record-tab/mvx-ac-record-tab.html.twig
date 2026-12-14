@@ -1,0 +1,164 @@
+{% block mvx_ac_record_tab %}
+<div class="mvx-ac-record-tab">
+    <sw-card
+        :title="$tc('mvx-active-campaign.record.title')"
+        :is-loading="isLoading"
+        position-identifier="mvx-ac-record-tab"
+    >
+        <template v-if="data">
+            <sw-alert
+                v-if="!data.connection"
+                variant="info"
+            >
+                {{ $tc('mvx-active-campaign.record.noConnection') }}
+            </sw-alert>
+            <template v-else>
+                <div class="mvx-active-campaign-dashboard__header">
+                    <span>{{ data.connection.name }}</span>
+                    <mvx-ac-status-badge
+                        kind="connection"
+                        :status="data.connection.status"
+                    />
+                    <a
+                        v-if="acLink"
+                        :href="acLink"
+                        target="_blank"
+                        rel="noopener"
+                    >
+                        {{ $tc('mvx-active-campaign.record.openInAc') }}
+                    </a>
+                </div>
+
+                <sw-alert
+                    v-if="data.error && data.error !== 'no_connection'"
+                    variant="warning"
+                >
+                    {{ $tc('mvx-active-campaign.record.liveError', 0, { code: data.error }) }}
+                </sw-alert>
+            </template>
+
+            <sw-button
+                size="small"
+                variant="primary"
+                :disabled="!canSync || !data.connection"
+                :is-loading="isSyncing"
+                @click="syncNow"
+            >
+                {{ $tc('mvx-active-campaign.record.syncNow') }}
+            </sw-button>
+        </template>
+    </sw-card>
+
+    <sw-card
+        v-if="data && entity === 'customer' && contact"
+        :title="$tc('mvx-active-campaign.record.contact')"
+        position-identifier="mvx-ac-record-tab-contact"
+    >
+        <div class="mvx-ac-record-tab__grid">
+            <div>
+                <h4>{{ $tc('mvx-active-campaign.record.contact') }}</h4>
+                <p>#{{ contact.id }} · {{ contact.email }}</p>
+                <p>{{ [contact.firstName, contact.lastName].filter(Boolean).join(' ') }}</p>
+            </div>
+            <div>
+                <h4>{{ $tc('mvx-active-campaign.record.tags') }}</h4>
+                <ul
+                    v-if="data.tags.length"
+                    class="mvx-ac-record-tab__chips"
+                >
+                    <li
+                        v-for="tag in data.tags"
+                        :key="tag"
+                    >
+                        <sw-label size="small">{{ tag }}</sw-label>
+                    </li>
+                </ul>
+                <p v-else>–</p>
+            </div>
+            <div>
+                <h4>{{ $tc('mvx-active-campaign.record.lists') }}</h4>
+                <ul class="mvx-ac-record-tab__chips">
+                    <li
+                        v-for="list in data.lists"
+                        :key="list.id"
+                    >
+                        {{ list.name || `#${list.id}` }}: {{ $tc(`mvx-active-campaign.record.listStatus.${list.status}`) }}
+                    </li>
+                </ul>
+                <p v-if="!data.lists.length">–</p>
+            </div>
+            <div>
+                <h4>{{ $tc('mvx-active-campaign.record.automations') }}</h4>
+                <ul class="mvx-ac-record-tab__chips">
+                    <li
+                        v-for="automation in data.automations"
+                        :key="automation.id"
+                    >
+                        {{ automation.name || `#${automation.automation}` }}{{ automation.status ? ` (${automation.status})` : '' }}
+                    </li>
+                </ul>
+                <p v-if="!data.automations.length">–</p>
+            </div>
+            <div>
+                <h4>{{ $tc('mvx-active-campaign.record.scores') }}</h4>
+                <p
+                    v-for="score in data.scores"
+                    :key="score.score"
+                >
+                    {{ score.name || `#${score.score}` }}: <strong>{{ score.value }}</strong>
+                </p>
+                <p v-if="!data.scores.length">–</p>
+            </div>
+            <div>
+                <h4>{{ $tc('mvx-active-campaign.record.activities') }}</h4>
+                <p
+                    v-for="(activity, index) in data.activities"
+                    :key="index"
+                >
+                    {{ formatDate(activity.at) }} · {{ activity.type }} {{ activity.action }}
+                </p>
+                <p v-if="!data.activities.length">–</p>
+            </div>
+        </div>
+    </sw-card>
+
+    <sw-card
+        v-if="data"
+        :title="$tc('mvx-active-campaign.record.states')"
+        position-identifier="mvx-ac-record-tab-states"
+    >
+        <table
+            v-if="data.states.length"
+            class="mvx-active-campaign-dashboard__table"
+        >
+            <thead>
+                <tr>
+                    <th>{{ $tc('mvx-active-campaign.dashboard.type') }}</th>
+                    <th>{{ $tc('mvx-active-campaign.sync.status') }}</th>
+                    <th>{{ $tc('mvx-active-campaign.record.remoteId') }}</th>
+                    <th>{{ $tc('mvx-active-campaign.records.syncedAt') }}</th>
+                    <th>{{ $tc('mvx-active-campaign.records.error') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr
+                    v-for="state in data.states"
+                    :key="state.id"
+                >
+                    <td>{{ $tc(`mvx-active-campaign.remoteTypes.${state.remoteType}`) }}</td>
+                    <td>
+                        <mvx-ac-status-badge
+                            :status="state.status"
+                            :given-up="isGivenUp(state)"
+                        />
+                    </td>
+                    <td>{{ state.remoteId || '–' }}</td>
+                    <td>{{ formatDate(state.syncedAt) }}</td>
+                    <td>{{ state.lastErrorCode ? `${state.lastErrorCode}: ${state.lastError || ''}` : '–' }}</td>
+                </tr>
+            </tbody>
+        </table>
+        <p v-else>{{ $tc('mvx-active-campaign.record.noStates') }}</p>
+    </sw-card>
+</div>
+{% endblock %}
