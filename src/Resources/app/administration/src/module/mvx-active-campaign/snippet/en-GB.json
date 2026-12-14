@@ -10,7 +10,8 @@
             "disabled": "Disabled",
             "version": "Plugin version {version}",
             "openConfig": "Open configuration",
-            "loadError": "The status could not be loaded."
+            "loadError": "The status could not be loaded.",
+            "openConnections": "Manage connections"
         },
         "modules": {
             "contacts": "Contacts and lists",
@@ -25,12 +26,117 @@
             "cmsForms": "CMS forms",
             "flowBuilder": "Flow Builder actions",
             "ruleBuilder": "Rule Builder conditions"
+        },
+        "connection": {
+            "list": {
+                "title": "ActiveCampaign connections",
+                "add": "Add connection",
+                "columnName": "Name",
+                "columnApiUrl": "API URL",
+                "columnSalesChannels": "Sales channels",
+                "columnStatus": "Status",
+                "columnLastTest": "Last test",
+                "columnActive": "Active",
+                "empty": "No connections yet",
+                "emptySubline": "Connect an ActiveCampaign account and assign it to your sales channels."
+            },
+            "status": {
+                "untested": "Not tested",
+                "ok": "Connected",
+                "invalid_credentials": "Invalid API key",
+                "unreachable": "Unreachable",
+                "credentials_unreadable": "API key unreadable"
+            },
+            "detail": {
+                "newTitle": "New connection",
+                "accountCard": "ActiveCampaign account",
+                "name": "Name",
+                "active": "Active",
+                "apiUrl": "API URL",
+                "apiUrlHelp": "In ActiveCampaign: Settings > Developer > URL, e.g. https://<account>.api-us1.com (not the *.activehosted.com address).",
+                "apiKey": "API key",
+                "apiKeyHelp": "In ActiveCampaign: Settings > Developer > Key. It is stored encrypted and never shown again.",
+                "keepKeyPlaceholder": "••••{hint} – leave empty to keep",
+                "trackingAccountId": "Site tracking account ID",
+                "trackingAccountIdHelp": "The \"actid\" from Settings > Tracking in ActiveCampaign.",
+                "eventKey": "Event tracking key",
+                "eventKeyHelp": "The event key from Settings > Tracking > Event tracking in ActiveCampaign.",
+                "test": "Test connection",
+                "testSuccess": "Connected to {account}.",
+                "testError": {
+                    "authentication": "ActiveCampaign rejected the API key.",
+                    "payment_required": "The ActiveCampaign account is suspended or unpaid.",
+                    "rate_limited": "ActiveCampaign is rate limiting requests; try again shortly.",
+                    "unreachable": "ActiveCampaign could not be reached.",
+                    "error": "The connection test failed."
+                },
+                "feature": {
+                    "deepData": "DeepData",
+                    "customObjects": "Custom objects"
+                },
+                "credentialsUnreadable": "The stored API key cannot be decrypted (the encryption key of the shop changed). Enter the API key again and save.",
+                "salesChannelsCard": "Sales channels",
+                "salesChannels": "Sales channels",
+                "salesChannelsHelp": "Data of these sales channels is sent to this account only. A sales channel can belong to one connection.",
+                "defaultsCard": "Defaults",
+                "defaultListId": "Default list ID",
+                "defaultListIdHelp": "ID of the ActiveCampaign list new contacts are subscribed to.",
+                "defaultTags": "Default tags",
+                "defaultTagsPlaceholder": "Add tags…",
+                "doubleOptInMode": "Double opt-in",
+                "doubleOptIn": {
+                    "shopware": "Shopware sends the confirmation e-mail",
+                    "activecampaign": "ActiveCampaign sends the confirmation e-mail",
+                    "none": "No double opt-in"
+                },
+                "logoUrl": "Shop logo URL",
+                "logoUrlHelp": "Shown in ActiveCampaign for the e-commerce (DeepData) connection. Must be an https URL.",
+                "modulesCard": "Modules",
+                "moduleUnavailable": "Not available in the plan of this ActiveCampaign account.",
+                "moduleDisabledGlobally": "Disabled in the plugin configuration; this switch has no effect until the module is enabled there."
+            },
+            "delete": {
+                "title": "Delete connection",
+                "question": "Do you really want to delete the connection \"{name}\"?",
+                "removeRemoteData": "Also remove the data created in ActiveCampaign",
+                "remoteDeepData": "The e-commerce (DeepData) connection, with its customers and orders",
+                "remoteWebhooks": "Webhooks registered for this connection",
+                "failedTitle": "Data in ActiveCampaign could not be removed",
+                "failedText": "The connection was kept. You can try again later or delete it in the shop only.",
+                "forceDelete": "Delete in the shop only",
+                "success": "Connection \"{name}\" deleted.",
+                "step": {
+                    "credentials": "API key",
+                    "deepDataConnection": "DeepData connection"
+                }
+            },
+            "warning": {
+                "API_URL_SHARED": "Another connection uses the same ActiveCampaign account; both share its rate limit.",
+                "DEEP_DATA_NO_DOMAIN": "Assign a sales channel with a domain to create the DeepData connection.",
+                "DEEP_DATA_FAILED": "The DeepData connection could not be created in ActiveCampaign. It is retried on the next save."
+            },
+            "error": {
+                "generic": "The request failed.",
+                "MVX_ACTIVE_CAMPAIGN__INVALID_INPUT": "Invalid value for {field}: {reason}",
+                "MVX_ACTIVE_CAMPAIGN__INVALID_API_URL": "Invalid API URL: {reason}",
+                "MVX_ACTIVE_CAMPAIGN__INVALID_API_KEY": "ActiveCampaign rejected the API key. Check the key in Settings > Developer.",
+                "MVX_ACTIVE_CAMPAIGN__ACCOUNT_UNREACHABLE": "ActiveCampaign could not be reached, so the credentials could not be checked. Try again later.",
+                "MVX_ACTIVE_CAMPAIGN__CONNECTION_TEST_FAILED": "The connection test failed: {reason}",
+                "MVX_ACTIVE_CAMPAIGN__API_KEY_REQUIRED": "Enter the API key.",
+                "MVX_ACTIVE_CAMPAIGN__CREDENTIALS_UNREADABLE": "The stored API key cannot be decrypted. Enter it again.",
+                "MVX_ACTIVE_CAMPAIGN__SALES_CHANNEL_ALREADY_ASSIGNED": "A selected sales channel already belongs to another connection.",
+                "MVX_ACTIVE_CAMPAIGN__CONNECTION_NOT_FOUND": "The connection does not exist.",
+                "MVX_ACTIVE_CAMPAIGN__PERMISSION_DENIED": "You are not allowed to do this."
+            }
         }
     },
     "sw-privileges": {
         "permissions": {
             "mvx_active_campaign": {
                 "label": "ActiveCampaign"
+            },
+            "mvx_active_campaign_connection": {
+                "label": "ActiveCampaign connections"
             }
         }
     }

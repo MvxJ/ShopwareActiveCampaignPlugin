@@ -1,0 +1,325 @@
+import template from './mvx-active-campaign-connection-detail.html.twig';
+import './mvx-active-campaign-connection-detail.scss';
+
+const { Criteria } = Shopware.Data;
+
+const MODULE_FEATURES = {
+    deepData: 'deepData',
+    productCatalog: 'deepData',
+    abandonedCart: 'deepData',
+    customObjects: 'customObjects',
+};
+
+const ENABLED_BY_DEFAULT = ['contacts'];
+
+function emptyForm() {
+    return {
+        id: null,
+        name: '',
+        active: true,
+        apiUrl: '',
+        apiKey: '',
+        eventKey: '',
+        trackingAccountId: '',
+        salesChannelIds: [],
+        defaultListId: '',
+        defaultTags: [],
+        doubleOptInMode: 'shopware',
+        moduleToggles: {},
+        logoUrl: '',
+    };
+}
+
+Shopware.Component.register('mvx-active-campaign-connection-detail', {
+    template,
+
+    inject: ['repositoryFactory', 'acl', 'mvxActiveCampaignConnectionService', 'mvxActiveCampaignStatusService'],
+
+    mixins: [Shopware.Mixin.getByName('notification')],
+
+    props: {
+        connectionId: {
+            type: String,
+            required: false,
+            default: null,
+        },
+    },
+
+    data() {
+        return {
+            form: emptyForm(),
+            connection: null,
+            globalModules: {},
+            takenSalesChannelIds: [],
+            testResult: null,
+            isLoading: false,
+            isTesting: false,
+            isTestSuccessful: false,
+            isSaveSuccessful: false,
+            showDeleteModal: false,
+        };
+    },
+
+    metaInfo() {
+        return {
+            title: this.$createTitle(this.form.name || null),
+        };
+    },
+
+    computed: {
+        connectionRepository() {
+            return this.repositoryFactory.create('activecampaign_connection');
+        },
+
+        salesChannelRepository() {
+            return this.repositoryFactory.create('sales_channel');
+        },
+
+        isCreate() {
+            return !this.connectionId;
+        },
+
+        canEdit() {
+            return this.acl.can(this.isCreate ? 'mvx_active_campaign_connection.creator' : 'mvx_active_campaign_connection.editor');
+        },
+
+        salesChannelCriteria() {
+            const criteria = new Criteria(1, 25);
+            if (this.takenSalesChannelIds.length > 0) {
+                criteria.addFilter(Criteria.not('AND', [Criteria.equalsAny('id', this.takenSalesChannelIds)]));
+            }
+
+            return criteria;
+        },
+
+        keyPlaceholder() {
+            return this.connection?.apiKeyHint
+                ? this.$tc('mvx-active-campaign.connection.detail.keepKeyPlaceholder', 0, { hint: this.connection.apiKeyHint })
+                : '';
+        },
+
+        eventKeyPlaceholder() {
+            return this.connection?.eventKeyHint
+                ? this.$tc('mvx-active-campaign.connection.detail.keepKeyPlaceholder', 0, { hint: this.connection.eventKeyHint })
+                : '';
+        },
+
+        features() {
+            return this.testResult?.features || this.connection?.features || {};
+        },
+
+        modules() {
+            return Object.keys(this.globalModules).map((name) => {
+                const feature = MODULE_FEATURES[name];
+
+                return {
+                    name,
+                    globallyEnabled: this.globalModules[name],
+                    unavailable: feature ? this.features[feature] === 'unavailable' : false,
+                };
+            });
+        },
+
+        doubleOptInOptions() {
+            return ['shopware', 'activecampaign', 'none'].map((value) => ({
+                value,
+                label: this.$tc(`mvx-active-campaign.connection.detail.doubleOptIn.${value}`),
+            }));
+        },
+
+        statusLabel() {
+            return this.connection ? this.$tc(`mvx-active-campaign.connection.status.${this.connection.status}`) : '';
+        },
+    },
+
+    watch: {
+        connectionId() {
+            this.load();
+        },
+    },
+
+    created() {
+        this.load();
+    },
+
+    methods: {
+        load() {
+            this.isLoading = true;
+            this.testResult = null;
+
+            return Promise.all([this.loadConnection(), this.loadTakenSalesChannels(), this.loadGlobalModules()])
+                .finally(() => {
+                    this.isLoading = false;
+                });
+        },
+
+        loadConnection() {
+            if (this.isCreate) {
+                this.connection = null;
+                this.form = emptyForm();
+
+                return Promise.resolve();
+            }
+
+            const criteria = new Criteria(1, 1);
+            criteria.addAssociation('salesChannels');
+
+            return this.connectionRepository.get(this.connectionId, Shopware.Context.api, criteria).then((connection) => {
+                this.connection = connection;
+                this.form = {
+                    ...emptyForm(),
+                    id: connection.id,
+                    name: connection.name,
+                    active: connection.active,
+                    apiUrl: connection.apiUrl,
+                    trackingAccountId: connection.trackingAccountId || '',
+                    salesChannelIds: (connection.salesChannels || []).map((salesChannel) => salesChannel.id),
+                    defaultListId: connection.defaultListId || '',
+                    defaultTags: Array.isArray(connection.defaultTags) ? connection.defaultTags : Object.values(connection.defaultTags || {}),
+                    doubleOptInMode: connection.doubleOptInMode || 'shopware',
+                    moduleToggles: { ...(connection.moduleToggles || {}) },
+                    logoUrl: connection.logoUrl || '',
+                };
+            });
+        },
+
+        loadTakenSalesChannels() {
+            const criteria = new Criteria(1, 500);
+            criteria.addAssociation('salesChannels');
+            if (this.connectionId) {
+                criteria.addFilter(Criteria.not('AND', [Criteria.equals('id', this.connectionId)]));
+            }
+
+            return this.connectionRepository.search(criteria, Shopware.Context.api).then((result) => {
+                this.takenSalesChannelIds = result.flatMap((connection) => (connection.salesChannels || []).map((salesChannel) => salesChannel.id));
+            });
+        },
+
+        loadGlobalModules() {
+            return this.mvxActiveCampaignStatusService
+                .getStatus()
+                .then((status) => {
+                    this.globalModules = status.modules;
+                })
+                .catch(() => {
+                    this.globalModules = {};
+                });
+        },
+
+        isModuleOn(name) {
+            const value = this.form.moduleToggles[name];
+
+            return typeof value === 'boolean' ? value : ENABLED_BY_DEFAULT.includes(name);
+        },
+
+        setModule(name, value) {
+            this.form.moduleToggles = { ...this.form.moduleToggles, [name]: value };
+        },
+
+        moduleLabel(name) {
+            return this.$tc(`mvx-active-campaign.modules.${name}`);
+        },
+
+        featureLabel(name) {
+            return this.$tc(`mvx-active-campaign.connection.detail.feature.${name}`);
+        },
+
+        featureVariant(availability) {
+            return { available: 'success', unavailable: 'danger' }[availability] || 'neutral';
+        },
+
+        payload() {
+            const nullable = (value) => (value === '' ? null : value);
+
+            return {
+                ...this.form,
+                apiKey: nullable(this.form.apiKey),
+                eventKey: nullable(this.form.eventKey),
+                trackingAccountId: nullable(this.form.trackingAccountId),
+                defaultListId: nullable(this.form.defaultListId),
+                logoUrl: nullable(this.form.logoUrl),
+            };
+        },
+
+        errorMessage(error) {
+            const apiError = error?.response?.data?.errors?.[0];
+            if (!apiError) {
+                return this.$tc('mvx-active-campaign.connection.error.generic');
+            }
+
+            const key = `mvx-active-campaign.connection.error.${apiError.code}`;
+            const message = this.$tc(key, 0, apiError.meta?.parameters || {});
+
+            return message === key ? apiError.detail : message;
+        },
+
+        onTest() {
+            this.isTesting = true;
+            this.isTestSuccessful = false;
+
+            return this.mvxActiveCampaignConnectionService
+                .test({ id: this.form.id, apiUrl: this.form.apiUrl || null, apiKey: this.form.apiKey || null })
+                .then((result) => {
+                    this.testResult = result;
+                    if (result.successful) {
+                        this.isTestSuccessful = true;
+                        this.createNotificationSuccess({
+                            message: this.$tc('mvx-active-campaign.connection.detail.testSuccess', 0, { account: result.accountName || '' }),
+                        });
+
+                        return;
+                    }
+
+                    const key = `mvx-active-campaign.connection.detail.testError.${result.errorCode}`;
+                    const message = this.$tc(key);
+                    this.createNotificationError({ message: message === key ? result.errorMessage : message });
+                })
+                .catch((error) => {
+                    this.createNotificationError({ message: this.errorMessage(error) });
+                })
+                .finally(() => {
+                    this.isTesting = false;
+                });
+        },
+
+        onSave() {
+            this.isLoading = true;
+            this.isSaveSuccessful = false;
+
+            return this.mvxActiveCampaignConnectionService
+                .save(this.payload())
+                .then((result) => {
+                    this.isSaveSuccessful = true;
+                    (result.warnings || []).forEach((warning) => {
+                        this.createNotificationWarning({ message: this.warningMessage(warning) });
+                    });
+
+                    if (this.isCreate) {
+                        this.$router.push({ name: 'mvx.active.campaign.connectionDetail', params: { id: result.id } });
+
+                        return null;
+                    }
+
+                    return this.load();
+                })
+                .catch((error) => {
+                    this.createNotificationError({ message: this.errorMessage(error) });
+                })
+                .finally(() => {
+                    this.isLoading = false;
+                });
+        },
+
+        warningMessage(warning) {
+            const key = `mvx-active-campaign.connection.warning.${warning.code}`;
+            const message = this.$tc(key);
+
+            return message === key ? warning.message : message;
+        },
+
+        onDeleted() {
+            this.showDeleteModal = false;
+            this.$router.push({ name: 'mvx.active.campaign.connectionList' });
+        },
+    },
+});

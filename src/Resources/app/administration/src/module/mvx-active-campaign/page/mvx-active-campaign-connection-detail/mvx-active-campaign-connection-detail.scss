@@ -1,0 +1,17 @@
+.mvx-active-campaign-connection-detail__test {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.mvx-active-campaign-connection-detail__account {
+    font-weight: 600;
+}
+
+.mvx-active-campaign-connection-detail__module-hint {
+    margin: -16px 0 16px;
+    color: #52667a;
+    font-size: 12px;
+}

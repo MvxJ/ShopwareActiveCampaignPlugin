@@ -1,0 +1,99 @@
+{% block mvx_active_campaign_connection_list %}
+<sw-page class="mvx-active-campaign-connection-list">
+    {% block mvx_active_campaign_connection_list_smart_bar_header %}
+    <template #smart-bar-header>
+        <h2>
+            {{ $tc('mvx-active-campaign.connection.list.title') }}
+            <span v-if="!isLoading">({{ total }})</span>
+        </h2>
+    </template>
+    {% endblock %}
+
+    {% block mvx_active_campaign_connection_list_smart_bar_actions %}
+    <template #smart-bar-actions>
+        <sw-button
+            v-tooltip="{ message: $tc('sw-privileges.tooltip.warning'), disabled: acl.can('mvx_active_campaign_connection.creator'), showOnDisabledElements: true }"
+            variant="primary"
+            :disabled="!acl.can('mvx_active_campaign_connection.creator')"
+            :router-link="{ name: 'mvx.active.campaign.connectionCreate' }"
+        >
+            {{ $tc('mvx-active-campaign.connection.list.add') }}
+        </sw-button>
+    </template>
+    {% endblock %}
+
+    {% block mvx_active_campaign_connection_list_content %}
+    <template #content>
+        <div class="mvx-active-campaign-connection-list__content">
+            <sw-entity-listing
+                v-if="isLoading || total > 0"
+                :items="connections"
+                :repository="connectionRepository"
+                :columns="columns"
+                :is-loading="isLoading"
+                :show-selection="false"
+                :allow-inline-edit="false"
+                :full-page="true"
+                detail-route="mvx.active.campaign.connectionDetail"
+                identifier="mvx-active-campaign-connection-list"
+                @page-change="loadConnections"
+            >
+                <template #column-salesChannels="{ item }">
+                    {{ salesChannelNames(item) }}
+                </template>
+
+                <template #column-status="{ item }">
+                    <sw-label
+                        :variant="statusVariant(item.status)"
+                        appearance="pill"
+                        size="small"
+                    >
+                        {{ statusLabel(item.status) }}
+                    </sw-label>
+                </template>
+
+                <template #column-lastTestedAt="{ item }">
+                    {{ formatDate(item.lastTestedAt) }}
+                </template>
+
+                <template #column-active="{ item }">
+                    <sw-icon
+                        :name="item.active ? 'regular-checkmark-xs' : 'regular-times-s'"
+                        :color="item.active ? '#37d046' : '#de294c'"
+                        small
+                    />
+                </template>
+
+                <template #actions="{ item }">
+                    <sw-context-menu-item :router-link="{ name: 'mvx.active.campaign.connectionDetail', params: { id: item.id } }">
+                        {{ $tc('global.default.edit') }}
+                    </sw-context-menu-item>
+
+                    <sw-context-menu-item
+                        variant="danger"
+                        :disabled="!acl.can('mvx_active_campaign_connection.deleter')"
+                        @click="deleteConnection = item"
+                    >
+                        {{ $tc('global.default.delete') }}
+                    </sw-context-menu-item>
+                </template>
+            </sw-entity-listing>
+
+            <sw-empty-state
+                v-else
+                :title="$tc('mvx-active-campaign.connection.list.empty')"
+                :subline="$tc('mvx-active-campaign.connection.list.emptySubline')"
+                icon="regular-envelope"
+            />
+        </div>
+
+        <mvx-active-campaign-connection-delete-modal
+            v-if="deleteConnection"
+            :connection="deleteConnection"
+            @close="deleteConnection = null"
+            @deleted="onDeleted"
+        />
+    </template>
+    {% endblock %}
+</sw-page>
+{% endblock %}

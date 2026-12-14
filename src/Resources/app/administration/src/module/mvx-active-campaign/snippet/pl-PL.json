@@ -10,7 +10,8 @@
             "disabled": "Wyłączony",
             "version": "Wersja wtyczki {version}",
             "openConfig": "Otwórz konfigurację",
-            "loadError": "Nie udało się wczytać statusu."
+            "loadError": "Nie udało się wczytać statusu.",
+            "openConnections": "Zarządzaj połączeniami"
         },
         "modules": {
             "contacts": "Kontakty i listy",
@@ -25,12 +26,117 @@
             "cmsForms": "Formularze CMS",
             "flowBuilder": "Akcje Flow Buildera",
             "ruleBuilder": "Warunki Rule Buildera"
+        },
+        "connection": {
+            "list": {
+                "title": "Połączenia ActiveCampaign",
+                "add": "Dodaj połączenie",
+                "columnName": "Nazwa",
+                "columnApiUrl": "URL API",
+                "columnSalesChannels": "Kanały sprzedaży",
+                "columnStatus": "Status",
+                "columnLastTest": "Ostatni test",
+                "columnActive": "Aktywne",
+                "empty": "Brak połączeń",
+                "emptySubline": "Połącz konto ActiveCampaign i przypisz je do kanałów sprzedaży."
+            },
+            "status": {
+                "untested": "Nieprzetestowane",
+                "ok": "Połączone",
+                "invalid_credentials": "Nieprawidłowy klucz API",
+                "unreachable": "Niedostępne",
+                "credentials_unreadable": "Klucz API nieczytelny"
+            },
+            "detail": {
+                "newTitle": "Nowe połączenie",
+                "accountCard": "Konto ActiveCampaign",
+                "name": "Nazwa",
+                "active": "Aktywne",
+                "apiUrl": "URL API",
+                "apiUrlHelp": "W ActiveCampaign: Ustawienia > Programista > URL, np. https://<konto>.api-us1.com (nie adres *.activehosted.com).",
+                "apiKey": "Klucz API",
+                "apiKeyHelp": "W ActiveCampaign: Ustawienia > Programista > Klucz. Jest przechowywany w postaci zaszyfrowanej i nigdy więcej nie jest wyświetlany.",
+                "keepKeyPlaceholder": "••••{hint} – zostaw puste, aby zachować",
+                "trackingAccountId": "ID konta śledzenia witryny",
+                "trackingAccountIdHelp": "Wartość „actid” z Ustawienia > Śledzenie w ActiveCampaign.",
+                "eventKey": "Klucz śledzenia zdarzeń",
+                "eventKeyHelp": "Klucz zdarzeń z Ustawienia > Śledzenie > Śledzenie zdarzeń w ActiveCampaign.",
+                "test": "Testuj połączenie",
+                "testSuccess": "Połączono z {account}.",
+                "testError": {
+                    "authentication": "ActiveCampaign odrzucił klucz API.",
+                    "payment_required": "Konto ActiveCampaign jest zawieszone lub nieopłacone.",
+                    "rate_limited": "ActiveCampaign ogranicza liczbę zapytań; spróbuj ponownie za chwilę.",
+                    "unreachable": "Nie można połączyć się z ActiveCampaign.",
+                    "error": "Test połączenia nie powiódł się."
+                },
+                "feature": {
+                    "deepData": "DeepData",
+                    "customObjects": "Obiekty niestandardowe"
+                },
+                "credentialsUnreadable": "Zapisanego klucza API nie można odszyfrować (zmienił się klucz szyfrowania sklepu). Wpisz klucz API ponownie i zapisz.",
+                "salesChannelsCard": "Kanały sprzedaży",
+                "salesChannels": "Kanały sprzedaży",
+                "salesChannelsHelp": "Dane tych kanałów sprzedaży trafiają tylko do tego konta. Kanał sprzedaży może należeć do jednego połączenia.",
+                "defaultsCard": "Ustawienia domyślne",
+                "defaultListId": "ID listy domyślnej",
+                "defaultListIdHelp": "ID listy ActiveCampaign, do której zapisywane są nowe kontakty.",
+                "defaultTags": "Domyślne tagi",
+                "defaultTagsPlaceholder": "Dodaj tagi…",
+                "doubleOptInMode": "Double opt-in",
+                "doubleOptIn": {
+                    "shopware": "Shopware wysyła e-mail potwierdzający",
+                    "activecampaign": "ActiveCampaign wysyła e-mail potwierdzający",
+                    "none": "Bez double opt-in"
+                },
+                "logoUrl": "URL logo sklepu",
+                "logoUrlHelp": "Wyświetlane w ActiveCampaign dla połączenia e-commerce (DeepData). Musi być adresem https.",
+                "modulesCard": "Moduły",
+                "moduleUnavailable": "Niedostępne w planie tego konta ActiveCampaign.",
+                "moduleDisabledGlobally": "Wyłączone w konfiguracji wtyczki; ten przełącznik zadziała dopiero po włączeniu modułu tam."
+            },
+            "delete": {
+                "title": "Usuń połączenie",
+                "question": "Czy na pewno chcesz usunąć połączenie „{name}”?",
+                "removeRemoteData": "Usuń także dane utworzone w ActiveCampaign",
+                "remoteDeepData": "Połączenie e-commerce (DeepData) wraz z jego klientami i zamówieniami",
+                "remoteWebhooks": "Webhooki zarejestrowane dla tego połączenia",
+                "failedTitle": "Nie udało się usunąć danych w ActiveCampaign",
+                "failedText": "Połączenie zostało zachowane. Możesz spróbować później albo usunąć je tylko w sklepie.",
+                "forceDelete": "Usuń tylko w sklepie",
+                "success": "Połączenie „{name}” zostało usunięte.",
+                "step": {
+                    "credentials": "Klucz API",
+                    "deepDataConnection": "Połączenie DeepData"
+                }
+            },
+            "warning": {
+                "API_URL_SHARED": "Inne połączenie korzysta z tego samego konta ActiveCampaign; oba dzielą jego limit zapytań.",
+                "DEEP_DATA_NO_DOMAIN": "Przypisz kanał sprzedaży z domeną, aby utworzyć połączenie DeepData.",
+                "DEEP_DATA_FAILED": "Nie udało się utworzyć połączenia DeepData w ActiveCampaign. Nastąpi ponowna próba przy następnym zapisie."
+            },
+            "error": {
+                "generic": "Żądanie nie powiodło się.",
+                "MVX_ACTIVE_CAMPAIGN__INVALID_INPUT": "Nieprawidłowa wartość pola {field}: {reason}",
+                "MVX_ACTIVE_CAMPAIGN__INVALID_API_URL": "Nieprawidłowy URL API: {reason}",
+                "MVX_ACTIVE_CAMPAIGN__INVALID_API_KEY": "ActiveCampaign odrzucił klucz API. Sprawdź klucz w Ustawienia > Programista.",
+                "MVX_ACTIVE_CAMPAIGN__ACCOUNT_UNREACHABLE": "Nie można połączyć się z ActiveCampaign, więc nie udało się sprawdzić danych dostępowych. Spróbuj później.",
+                "MVX_ACTIVE_CAMPAIGN__CONNECTION_TEST_FAILED": "Test połączenia nie powiódł się: {reason}",
+                "MVX_ACTIVE_CAMPAIGN__API_KEY_REQUIRED": "Wpisz klucz API.",
+                "MVX_ACTIVE_CAMPAIGN__CREDENTIALS_UNREADABLE": "Zapisanego klucza API nie można odszyfrować. Wpisz go ponownie.",
+                "MVX_ACTIVE_CAMPAIGN__SALES_CHANNEL_ALREADY_ASSIGNED": "Wybrany kanał sprzedaży należy już do innego połączenia.",
+                "MVX_ACTIVE_CAMPAIGN__CONNECTION_NOT_FOUND": "Połączenie nie istnieje.",
+                "MVX_ACTIVE_CAMPAIGN__PERMISSION_DENIED": "Nie masz uprawnień do tej operacji."
+            }
         }
     },
     "sw-privileges": {
         "permissions": {
             "mvx_active_campaign": {
                 "label": "ActiveCampaign"
+            },
+            "mvx_active_campaign_connection": {
+                "label": "Połączenia ActiveCampaign"
             }
         }
     }

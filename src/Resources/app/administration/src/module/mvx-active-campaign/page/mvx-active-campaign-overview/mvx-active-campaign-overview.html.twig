@@ -50,6 +50,14 @@
                 <router-link :to="configRoute">
                     {{ $tc('mvx-active-campaign.overview.openConfig') }}
                 </router-link>
+
+                <router-link
+                    v-if="acl.can('mvx_active_campaign_connection.viewer')"
+                    class="mvx-active-campaign-overview__connections-link"
+                    :to="{ name: 'mvx.active.campaign.connectionList' }"
+                >
+                    {{ $tc('mvx-active-campaign.overview.openConnections') }}
+                </router-link>
             </sw-card>
         </sw-card-view>
     </template>

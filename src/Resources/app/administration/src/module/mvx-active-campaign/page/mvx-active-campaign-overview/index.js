@@ -4,7 +4,7 @@ import './mvx-active-campaign-overview.scss';
 Shopware.Component.register('mvx-active-campaign-overview', {
     template,
 
-    inject: ['mvxActiveCampaignStatusService'],
+    inject: ['mvxActiveCampaignStatusService', 'acl'],
 
     data() {
         return {

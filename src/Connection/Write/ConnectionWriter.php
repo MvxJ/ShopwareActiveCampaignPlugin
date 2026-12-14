@@ -76,7 +76,7 @@ final readonly class ConnectionWriter
             'apiUrl' => $baseUrl->toString(),
             'trackingAccountId' => $input->trackingAccountId,
             'defaultListId' => $input->defaultListId,
-            'defaultTags' => $input->defaultTags,
+            'defaultTags' => $input->defaultTags === [] ? null : $input->defaultTags,
             'doubleOptInMode' => $input->doubleOptInMode->value,
             'moduleToggles' => $input->moduleToggles === [] ? null : $input->moduleToggles,
             'logoUrl' => $input->logoUrl,

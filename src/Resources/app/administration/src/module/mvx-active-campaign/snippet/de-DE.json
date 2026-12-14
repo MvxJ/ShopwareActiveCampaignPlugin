@@ -10,7 +10,8 @@
             "disabled": "Inaktiv",
             "version": "Plugin-Version {version}",
             "openConfig": "Konfiguration öffnen",
-            "loadError": "Der Status konnte nicht geladen werden."
+            "loadError": "Der Status konnte nicht geladen werden.",
+            "openConnections": "Verbindungen verwalten"
         },
         "modules": {
             "contacts": "Kontakte und Listen",
@@ -25,12 +26,117 @@
             "cmsForms": "CMS-Formulare",
             "flowBuilder": "Flow-Builder-Aktionen",
             "ruleBuilder": "Rule-Builder-Bedingungen"
+        },
+        "connection": {
+            "list": {
+                "title": "ActiveCampaign-Verbindungen",
+                "add": "Verbindung hinzufügen",
+                "columnName": "Name",
+                "columnApiUrl": "API-URL",
+                "columnSalesChannels": "Verkaufskanäle",
+                "columnStatus": "Status",
+                "columnLastTest": "Letzter Test",
+                "columnActive": "Aktiv",
+                "empty": "Noch keine Verbindungen",
+                "emptySubline": "Verbinde ein ActiveCampaign-Konto und weise es deinen Verkaufskanälen zu."
+            },
+            "status": {
+                "untested": "Nicht getestet",
+                "ok": "Verbunden",
+                "invalid_credentials": "Ungültiger API-Schlüssel",
+                "unreachable": "Nicht erreichbar",
+                "credentials_unreadable": "API-Schlüssel nicht lesbar"
+            },
+            "detail": {
+                "newTitle": "Neue Verbindung",
+                "accountCard": "ActiveCampaign-Konto",
+                "name": "Name",
+                "active": "Aktiv",
+                "apiUrl": "API-URL",
+                "apiUrlHelp": "In ActiveCampaign: Einstellungen > Entwickler > URL, z. B. https://<konto>.api-us1.com (nicht die Adresse *.activehosted.com).",
+                "apiKey": "API-Schlüssel",
+                "apiKeyHelp": "In ActiveCampaign: Einstellungen > Entwickler > Schlüssel. Er wird verschlüsselt gespeichert und nie wieder angezeigt.",
+                "keepKeyPlaceholder": "••••{hint} – leer lassen, um ihn zu behalten",
+                "trackingAccountId": "Site-Tracking-Konto-ID",
+                "trackingAccountIdHelp": "Die „actid“ aus Einstellungen > Tracking in ActiveCampaign.",
+                "eventKey": "Event-Tracking-Schlüssel",
+                "eventKeyHelp": "Der Event-Schlüssel aus Einstellungen > Tracking > Event-Tracking in ActiveCampaign.",
+                "test": "Verbindung testen",
+                "testSuccess": "Verbunden mit {account}.",
+                "testError": {
+                    "authentication": "ActiveCampaign hat den API-Schlüssel abgelehnt.",
+                    "payment_required": "Das ActiveCampaign-Konto ist gesperrt oder nicht bezahlt.",
+                    "rate_limited": "ActiveCampaign begrenzt die Anfragen; bitte gleich noch einmal versuchen.",
+                    "unreachable": "ActiveCampaign ist nicht erreichbar.",
+                    "error": "Der Verbindungstest ist fehlgeschlagen."
+                },
+                "feature": {
+                    "deepData": "DeepData",
+                    "customObjects": "Custom Objects"
+                },
+                "credentialsUnreadable": "Der gespeicherte API-Schlüssel kann nicht entschlüsselt werden (der Schlüssel des Shops hat sich geändert). Gib den API-Schlüssel erneut ein und speichere.",
+                "salesChannelsCard": "Verkaufskanäle",
+                "salesChannels": "Verkaufskanäle",
+                "salesChannelsHelp": "Daten dieser Verkaufskanäle werden nur an dieses Konto gesendet. Ein Verkaufskanal kann zu einer Verbindung gehören.",
+                "defaultsCard": "Standardwerte",
+                "defaultListId": "ID der Standardliste",
+                "defaultListIdHelp": "ID der ActiveCampaign-Liste, in die neue Kontakte eingetragen werden.",
+                "defaultTags": "Standard-Tags",
+                "defaultTagsPlaceholder": "Tags hinzufügen …",
+                "doubleOptInMode": "Double-Opt-in",
+                "doubleOptIn": {
+                    "shopware": "Shopware sendet die Bestätigungs-E-Mail",
+                    "activecampaign": "ActiveCampaign sendet die Bestätigungs-E-Mail",
+                    "none": "Kein Double-Opt-in"
+                },
+                "logoUrl": "URL des Shop-Logos",
+                "logoUrlHelp": "Wird in ActiveCampaign für die E-Commerce-Verbindung (DeepData) angezeigt. Muss eine https-URL sein.",
+                "modulesCard": "Module",
+                "moduleUnavailable": "Im Tarif dieses ActiveCampaign-Kontos nicht verfügbar.",
+                "moduleDisabledGlobally": "In der Plugin-Konfiguration deaktiviert; dieser Schalter wirkt erst, wenn das Modul dort aktiviert ist."
+            },
+            "delete": {
+                "title": "Verbindung löschen",
+                "question": "Möchtest du die Verbindung „{name}“ wirklich löschen?",
+                "removeRemoteData": "Auch die in ActiveCampaign angelegten Daten entfernen",
+                "remoteDeepData": "Die E-Commerce-Verbindung (DeepData) mit ihren Kunden und Bestellungen",
+                "remoteWebhooks": "Für diese Verbindung registrierte Webhooks",
+                "failedTitle": "Daten in ActiveCampaign konnten nicht entfernt werden",
+                "failedText": "Die Verbindung wurde behalten. Du kannst es später erneut versuchen oder sie nur im Shop löschen.",
+                "forceDelete": "Nur im Shop löschen",
+                "success": "Verbindung „{name}“ gelöscht.",
+                "step": {
+                    "credentials": "API-Schlüssel",
+                    "deepDataConnection": "DeepData-Verbindung"
+                }
+            },
+            "warning": {
+                "API_URL_SHARED": "Eine andere Verbindung nutzt dasselbe ActiveCampaign-Konto; beide teilen sich dessen Anfragelimit.",
+                "DEEP_DATA_NO_DOMAIN": "Weise einen Verkaufskanal mit Domain zu, um die DeepData-Verbindung anzulegen.",
+                "DEEP_DATA_FAILED": "Die DeepData-Verbindung konnte in ActiveCampaign nicht angelegt werden. Beim nächsten Speichern wird es erneut versucht."
+            },
+            "error": {
+                "generic": "Die Anfrage ist fehlgeschlagen.",
+                "MVX_ACTIVE_CAMPAIGN__INVALID_INPUT": "Ungültiger Wert für {field}: {reason}",
+                "MVX_ACTIVE_CAMPAIGN__INVALID_API_URL": "Ungültige API-URL: {reason}",
+                "MVX_ACTIVE_CAMPAIGN__INVALID_API_KEY": "ActiveCampaign hat den API-Schlüssel abgelehnt. Prüfe den Schlüssel unter Einstellungen > Entwickler.",
+                "MVX_ACTIVE_CAMPAIGN__ACCOUNT_UNREACHABLE": "ActiveCampaign ist nicht erreichbar, daher konnten die Zugangsdaten nicht geprüft werden. Bitte später erneut versuchen.",
+                "MVX_ACTIVE_CAMPAIGN__CONNECTION_TEST_FAILED": "Der Verbindungstest ist fehlgeschlagen: {reason}",
+                "MVX_ACTIVE_CAMPAIGN__API_KEY_REQUIRED": "Gib den API-Schlüssel ein.",
+                "MVX_ACTIVE_CAMPAIGN__CREDENTIALS_UNREADABLE": "Der gespeicherte API-Schlüssel kann nicht entschlüsselt werden. Gib ihn erneut ein.",
+                "MVX_ACTIVE_CAMPAIGN__SALES_CHANNEL_ALREADY_ASSIGNED": "Ein ausgewählter Verkaufskanal gehört bereits zu einer anderen Verbindung.",
+                "MVX_ACTIVE_CAMPAIGN__CONNECTION_NOT_FOUND": "Die Verbindung existiert nicht.",
+                "MVX_ACTIVE_CAMPAIGN__PERMISSION_DENIED": "Dazu fehlt dir die Berechtigung."
+            }
         }
     },
     "sw-privileges": {
         "permissions": {
             "mvx_active_campaign": {
                 "label": "ActiveCampaign"
+            },
+            "mvx_active_campaign_connection": {
+                "label": "ActiveCampaign-Verbindungen"
             }
         }
     }

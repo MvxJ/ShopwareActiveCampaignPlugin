@@ -1,0 +1,70 @@
+{% block mvx_active_campaign_connection_delete_modal %}
+<sw-modal
+    class="mvx-active-campaign-connection-delete-modal"
+    :title="$tc('mvx-active-campaign.connection.delete.title')"
+    variant="small"
+    :is-loading="isLoading"
+    @modal-close="$emit('close')"
+>
+    <p>{{ $tc('mvx-active-campaign.connection.delete.question', 0, { name: connection.name }) }}</p>
+
+    <sw-checkbox-field
+        v-model:value="removeRemoteData"
+        class="mvx-active-campaign-connection-delete-modal__remote"
+        :label="$tc('mvx-active-campaign.connection.delete.removeRemoteData')"
+    />
+
+    <ul
+        v-if="removeRemoteData"
+        class="mvx-active-campaign-connection-delete-modal__remote-list"
+    >
+        <li>{{ $tc('mvx-active-campaign.connection.delete.remoteDeepData') }}</li>
+        <li>{{ $tc('mvx-active-campaign.connection.delete.remoteWebhooks') }}</li>
+    </ul>
+
+    <sw-alert
+        v-if="failedSteps.length > 0"
+        variant="error"
+        :title="$tc('mvx-active-campaign.connection.delete.failedTitle')"
+    >
+        <p>{{ $tc('mvx-active-campaign.connection.delete.failedText') }}</p>
+        <ul>
+            <li
+                v-for="step in failedSteps"
+                :key="step.step"
+            >
+                {{ stepLabel(step) }}: {{ step.message }}
+            </li>
+        </ul>
+    </sw-alert>
+
+    <template #modal-footer>
+        <sw-button
+            size="small"
+            @click="$emit('close')"
+        >
+            {{ $tc('global.default.cancel') }}
+        </sw-button>
+
+        <sw-button
+            v-if="failedSteps.length > 0"
+            size="small"
+            variant="danger"
+            :disabled="isLoading"
+            @click="onDelete(true)"
+        >
+            {{ $tc('mvx-active-campaign.connection.delete.forceDelete') }}
+        </sw-button>
+
+        <sw-button
+            v-else
+            size="small"
+            variant="danger"
+            :disabled="isLoading"
+            @click="onDelete(false)"
+        >
+            {{ $tc('global.default.delete') }}
+        </sw-button>
+    </template>
+</sw-modal>
+{% endblock %}

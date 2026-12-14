@@ -1,0 +1,246 @@
+{% block mvx_active_campaign_connection_detail %}
+<sw-page class="mvx-active-campaign-connection-detail">
+    {% block mvx_active_campaign_connection_detail_smart_bar_header %}
+    <template #smart-bar-header>
+        <h2>{{ form.name || $tc('mvx-active-campaign.connection.detail.newTitle') }}</h2>
+    </template>
+    {% endblock %}
+
+    {% block mvx_active_campaign_connection_detail_smart_bar_actions %}
+    <template #smart-bar-actions>
+        <sw-button
+            v-if="!isCreate && acl.can('mvx_active_campaign_connection.deleter')"
+            variant="danger"
+            :disabled="isLoading"
+            @click="showDeleteModal = true"
+        >
+            {{ $tc('global.default.delete') }}
+        </sw-button>
+
+        <sw-button-process
+            class="mvx-active-campaign-connection-detail__save"
+            variant="primary"
+            :is-loading="isLoading"
+            :process-success="isSaveSuccessful"
+            :disabled="!canEdit"
+            @update:process-success="isSaveSuccessful = false"
+            @click="onSave"
+        >
+            {{ $tc('global.default.save') }}
+        </sw-button-process>
+    </template>
+    {% endblock %}
+
+    {% block mvx_active_campaign_connection_detail_content %}
+    <template #content>
+        <sw-card-view>
+            {% block mvx_active_campaign_connection_detail_account %}
+            <sw-card
+                :title="$tc('mvx-active-campaign.connection.detail.accountCard')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-connection-detail-account"
+            >
+                <sw-alert
+                    v-if="connection && connection.status === 'credentials_unreadable'"
+                    variant="error"
+                >
+                    {{ $tc('mvx-active-campaign.connection.detail.credentialsUnreadable') }}
+                </sw-alert>
+
+                <sw-text-field
+                    v-model:value="form.name"
+                    name="mvx-connection-name"
+                    :label="$tc('mvx-active-campaign.connection.detail.name')"
+                    :disabled="!canEdit"
+                    required
+                />
+
+                <sw-switch-field
+                    v-model:value="form.active"
+                    :label="$tc('mvx-active-campaign.connection.detail.active')"
+                    :disabled="!canEdit"
+                    bordered
+                />
+
+                <sw-text-field
+                    v-model:value="form.apiUrl"
+                    name="mvx-connection-api-url"
+                    :label="$tc('mvx-active-campaign.connection.detail.apiUrl')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.apiUrlHelp')"
+                    placeholder="https://<account>.api-us1.com"
+                    :disabled="!canEdit"
+                    required
+                />
+
+                <sw-password-field
+                    v-model:value="form.apiKey"
+                    name="mvx-connection-api-key"
+                    autocomplete="new-password"
+                    :label="$tc('mvx-active-campaign.connection.detail.apiKey')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.apiKeyHelp')"
+                    :placeholder="keyPlaceholder"
+                    :disabled="!canEdit"
+                    :required="isCreate"
+                />
+
+                <sw-text-field
+                    v-model:value="form.trackingAccountId"
+                    name="mvx-connection-tracking-account"
+                    :label="$tc('mvx-active-campaign.connection.detail.trackingAccountId')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.trackingAccountIdHelp')"
+                    :disabled="!canEdit"
+                />
+
+                <sw-password-field
+                    v-model:value="form.eventKey"
+                    name="mvx-connection-event-key"
+                    autocomplete="new-password"
+                    :label="$tc('mvx-active-campaign.connection.detail.eventKey')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.eventKeyHelp')"
+                    :placeholder="eventKeyPlaceholder"
+                    :disabled="!canEdit"
+                />
+
+                <div class="mvx-active-campaign-connection-detail__test">
+                    <sw-button-process
+                        :is-loading="isTesting"
+                        :process-success="isTestSuccessful"
+                        :disabled="!canEdit || !form.apiUrl"
+                        @update:process-success="isTestSuccessful = false"
+                        @click="onTest"
+                    >
+                        {{ $tc('mvx-active-campaign.connection.detail.test') }}
+                    </sw-button-process>
+
+                    <span
+                        v-if="testResult && testResult.successful"
+                        class="mvx-active-campaign-connection-detail__account"
+                    >
+                        {{ testResult.accountName }}
+                    </span>
+
+                    <sw-label
+                        v-if="connection && !testResult"
+                        appearance="pill"
+                        size="small"
+                    >
+                        {{ statusLabel }}
+                    </sw-label>
+
+                    <sw-label
+                        v-for="(availability, feature) in features"
+                        :key="feature"
+                        :variant="featureVariant(availability)"
+                        appearance="pill"
+                        size="small"
+                    >
+                        {{ featureLabel(feature) }}
+                    </sw-label>
+                </div>
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_connection_detail_sales_channels %}
+            <sw-card
+                :title="$tc('mvx-active-campaign.connection.detail.salesChannelsCard')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-connection-detail-sales-channels"
+            >
+                <sw-entity-multi-id-select
+                    :value="form.salesChannelIds"
+                    :repository="salesChannelRepository"
+                    :criteria="salesChannelCriteria"
+                    :label="$tc('mvx-active-campaign.connection.detail.salesChannels')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.salesChannelsHelp')"
+                    :disabled="!canEdit"
+                    @update:value="form.salesChannelIds = $event"
+                />
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_connection_detail_defaults %}
+            <sw-card
+                :title="$tc('mvx-active-campaign.connection.detail.defaultsCard')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-connection-detail-defaults"
+            >
+                <sw-text-field
+                    v-model:value="form.defaultListId"
+                    name="mvx-connection-default-list"
+                    :label="$tc('mvx-active-campaign.connection.detail.defaultListId')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.defaultListIdHelp')"
+                    :disabled="!canEdit"
+                />
+
+                <sw-multi-tag-select
+                    :value="form.defaultTags"
+                    :label="$tc('mvx-active-campaign.connection.detail.defaultTags')"
+                    :placeholder="$tc('mvx-active-campaign.connection.detail.defaultTagsPlaceholder')"
+                    :disabled="!canEdit"
+                    @update:value="form.defaultTags = $event"
+                />
+
+                <sw-single-select
+                    :value="form.doubleOptInMode"
+                    :options="doubleOptInOptions"
+                    :label="$tc('mvx-active-campaign.connection.detail.doubleOptInMode')"
+                    :disabled="!canEdit"
+                    @update:value="form.doubleOptInMode = $event"
+                />
+
+                <sw-text-field
+                    v-model:value="form.logoUrl"
+                    name="mvx-connection-logo-url"
+                    :label="$tc('mvx-active-campaign.connection.detail.logoUrl')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.logoUrlHelp')"
+                    placeholder="https://"
+                    :disabled="!canEdit"
+                />
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_connection_detail_modules %}
+            <sw-card
+                :title="$tc('mvx-active-campaign.connection.detail.modulesCard')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-connection-detail-modules"
+            >
+                <template
+                    v-for="module in modules"
+                    :key="module.name"
+                >
+                    <sw-switch-field
+                        :value="isModuleOn(module.name) && !module.unavailable"
+                        :label="moduleLabel(module.name)"
+                        :disabled="!canEdit || module.unavailable"
+                        @update:value="setModule(module.name, $event)"
+                    />
+
+                    <p
+                        v-if="module.unavailable"
+                        class="mvx-active-campaign-connection-detail__module-hint"
+                    >
+                        {{ $tc('mvx-active-campaign.connection.detail.moduleUnavailable') }}
+                    </p>
+
+                    <p
+                        v-else-if="!module.globallyEnabled"
+                        class="mvx-active-campaign-connection-detail__module-hint"
+                    >
+                        {{ $tc('mvx-active-campaign.connection.detail.moduleDisabledGlobally') }}
+                    </p>
+                </template>
+            </sw-card>
+            {% endblock %}
+        </sw-card-view>
+
+        <mvx-active-campaign-connection-delete-modal
+            v-if="showDeleteModal && connection"
+            :connection="connection"
+            @close="showDeleteModal = false"
+            @deleted="onDeleted"
+        />
+    </template>
+    {% endblock %}
+</sw-page>
+{% endblock %}
