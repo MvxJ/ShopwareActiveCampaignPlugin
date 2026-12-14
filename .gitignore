@@ -1,9 +1,18 @@
 /vendor/
 /node_modules/
+/composer.lock
 /var/
+/build/
 /.phpunit.cache/
 /.php-cs-fixer.cache
 /.idea/
 /.vscode/
 .DS_Store
 *.zip
+
+# Built administration and storefront assets (created by shopware-cli extension build)
+/src/Resources/public/
+/src/Resources/app/administration/dist/
+/src/Resources/app/storefront/dist/
+/src/Resources/app/administration/node_modules/
+/src/Resources/app/storefront/node_modules/

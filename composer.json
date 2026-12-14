@@ -1,0 +1,79 @@
+{
+    "name": "mvxj/shopware-active-campaign",
+    "description": "ActiveCampaign integration for Shopware 6",
+    "type": "shopware-platform-plugin",
+    "version": "0.1.0",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Maksymilian Jachymczak"
+        }
+    ],
+    "require": {
+        "php": ">=8.2",
+        "shopware/administration": "~6.6.0 || ~6.7.0",
+        "shopware/core": "~6.6.0 || ~6.7.0",
+        "shopware/storefront": "~6.6.0 || ~6.7.0"
+    },
+    "require-dev": {
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpstan/phpstan-symfony": "^2.0",
+        "phpunit/phpunit": "^10.5 || ^11.5",
+        "symplify/easy-coding-standard": "^12.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Mvx\\ActiveCampaign\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Mvx\\ActiveCampaign\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "shopware-plugin-class": "Mvx\\ActiveCampaign\\MvxActiveCampaign",
+        "plugin-icon": "src/Resources/config/plugin.png",
+        "label": {
+            "en-GB": "ActiveCampaign Integration",
+            "de-DE": "ActiveCampaign-Integration",
+            "pl-PL": "Integracja ActiveCampaign"
+        },
+        "description": {
+            "en-GB": "Connects your shop directly with ActiveCampaign: contacts, e-commerce data, product catalog, tracking and automation.",
+            "de-DE": "Verbindet Ihren Shop direkt mit ActiveCampaign: Kontakte, E-Commerce-Daten, Produktkatalog, Tracking und Automatisierung.",
+            "pl-PL": "Łączy sklep bezpośrednio z ActiveCampaign: kontakty, dane e-commerce, katalog produktów, śledzenie i automatyzacje."
+        },
+        "manufacturerLink": {
+            "en-GB": "https://github.com/MvxJ/ShopwareActiveCampaignPlugin",
+            "de-DE": "https://github.com/MvxJ/ShopwareActiveCampaignPlugin",
+            "pl-PL": "https://github.com/MvxJ/ShopwareActiveCampaignPlugin"
+        },
+        "supportLink": {
+            "en-GB": "https://github.com/MvxJ/ShopwareActiveCampaignPlugin/issues",
+            "de-DE": "https://github.com/MvxJ/ShopwareActiveCampaignPlugin/issues",
+            "pl-PL": "https://github.com/MvxJ/ShopwareActiveCampaignPlugin/issues"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "phpstan/extension-installer": true,
+            "symfony/runtime": true
+        }
+    },
+    "scripts": {
+        "ecs": "ecs check",
+        "ecs:fix": "ecs check --fix",
+        "phpstan": "phpstan analyse --memory-limit=2G",
+        "test:unit": "phpunit --testsuite Unit",
+        "test:integration": "phpunit --testsuite Integration",
+        "qa": [
+            "@ecs",
+            "@phpstan",
+            "@test:unit"
+        ]
+    }
+}
