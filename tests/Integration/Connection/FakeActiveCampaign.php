@@ -54,6 +54,18 @@ final class FakeActiveCampaign
     /** @var array<string, array<string, mixed>> catalog products of every account: "legacyConnectionId:storePrimaryId" => ProductInput (merged) */
     public array $products = [];
 
+    /** @var list<array<string, string>> forms posted to the event tracking endpoint (trackcmp.net) */
+    public array $trackedEvents = [];
+
+    /** @var list<string> site tracking whitelist of every account */
+    public array $siteTrackingDomains = [];
+
+    /** @var list<string> registered event names of every account */
+    public array $eventNames = [];
+
+    /** @var array<string, bool> site and event tracking switches of every account */
+    public array $trackingEnabled = [];
+
     /** @var int number of GraphQL requests so far */
     public int $graphQlCalls = 0;
 
@@ -114,6 +126,17 @@ final class FakeActiveCampaign
             return clone $this->overrides[$method . ' ' . $path];
         }
 
+        if ($host === 'trackcmp.net') {
+            parse_str((string) $body, $form);
+            $fields = [];
+            foreach ($form as $key => $value) {
+                $fields[(string) $key] = \is_string($value) ? $value : '';
+            }
+            $this->trackedEvents[] = $fields;
+
+            return self::json(['success' => 1, 'message' => 'Event spawned']);
+        }
+
         if (!isset($this->accounts[$host]) || $this->accounts[$host] !== $token) {
             return self::json(['message' => 'You are not authorized to access this resource'], 403);
         }
@@ -128,8 +151,51 @@ final class FakeActiveCampaign
             $method === 'POST' && $path === 'ecom/graphql' => $this->graphQl(self::decode($body)),
             str_starts_with($path, 'ecomCustomers') || str_starts_with($path, 'ecomOrders') => $this->ecomEndpoint($method, $path, $query, self::decode($body)),
             str_starts_with($path, 'field') => $this->fieldEndpoint($method, $path, self::decode($body)),
+            \in_array($path, ['siteTracking', 'siteTracking/code', 'siteTrackingDomains', 'eventTracking', 'eventTrackingEvents'], true) => $this->trackingEndpoint($method, $path, self::decode($body)),
             str_starts_with($path, 'tags') || str_starts_with($path, 'contactTags') || preg_match('#^contacts/\d+/contactTags$#', $path) === 1 => $this->tagEndpoint($method, $path, $query, self::decode($body)),
             default => $this->contactEndpoint($method, $path, $query, self::decode($body)),
+        };
+    }
+
+    /**
+     * Site and event tracking settings: switches, tracking code, whitelist (422 for a listed
+     * domain, 403 while site tracking is off) and event names.
+     *
+     * @param array<mixed> $body
+     */
+    private function trackingEndpoint(string $method, string $path, array $body): MockResponse
+    {
+        $name = static fn (string $key, string $inner): string => \is_array($body[$key] ?? null) && \is_string($body[$key][$inner] ?? null) ? $body[$key][$inner] : '';
+
+        return match (true) {
+            $method === 'PUT' && $path === 'siteTracking' => (function () use ($body): MockResponse {
+                $this->trackingEnabled['site'] = \is_array($body['siteTracking'] ?? null) && ($body['siteTracking']['enabled'] ?? false) === true;
+
+                return self::json(['siteTracking' => ['enabled' => $this->trackingEnabled['site']]]);
+            })(),
+            $method === 'PUT' && $path === 'eventTracking' => (function () use ($body): MockResponse {
+                $this->trackingEnabled['event'] = \is_array($body['eventTracking'] ?? null) && ($body['eventTracking']['enabled'] ?? false) === true;
+
+                return self::json(['eventTracking' => ['enabled' => $this->trackingEnabled['event']]]);
+            })(),
+            $method === 'GET' && $path === 'siteTracking/code' => self::json(['code' => "<script>pgo('setAccount', '650000123'); pgo('process');</script>"]),
+            $method === 'GET' && $path === 'siteTrackingDomains' => self::json(['siteTrackingDomains' => array_map(static fn (string $domain): array => ['name' => $domain], $this->siteTrackingDomains)]),
+            $method === 'POST' && $path === 'siteTrackingDomains' => match (true) {
+                !($this->trackingEnabled['site'] ?? false) => self::json(['message' => 'Site tracking is disabled'], 403),
+                \in_array($name('siteTrackingDomain', 'name'), $this->siteTrackingDomains, true) => self::json(['errors' => [['title' => 'Domain already exists']]], 422),
+                default => (function () use ($name): MockResponse {
+                    $this->siteTrackingDomains[] = $name('siteTrackingDomain', 'name');
+
+                    return self::json(['siteTrackingDomain' => ['name' => $name('siteTrackingDomain', 'name')]], 201);
+                })(),
+            },
+            $method === 'GET' && $path === 'eventTrackingEvents' => self::json(['eventTrackingEvents' => array_map(static fn (string $event): array => ['name' => $event], $this->eventNames)]),
+            $method === 'POST' && $path === 'eventTrackingEvents' => (function () use ($name): MockResponse {
+                $this->eventNames[] = $name('eventTrackingEvent', 'name');
+
+                return self::json(['eventTrackingEvent' => ['name' => $name('eventTrackingEvent', 'name')]], 201);
+            })(),
+            default => self::json(['message' => 'Not found'], 404),
         };
     }
 
