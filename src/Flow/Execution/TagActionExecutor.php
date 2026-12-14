@@ -34,12 +34,10 @@ final readonly class TagActionExecutor implements FlowActionExecutorInterface
     public function execute(ActiveCampaignClient $client, FlowActionMessage $message, \Closure $contactId): void
     {
         $names = array_values(array_filter(\is_array($message->config['tags'] ?? null) ? $message->config['tags'] : [], 'is_string'));
-        $contact = $contactId();
-
         if ($message->action === FlowActionType::AddTag->value) {
             foreach ($names as $name) {
                 try {
-                    $client->contacts()->addTag($contact, $this->resolver->idFor($client->tags(), $message->connectionId, $name));
+                    $client->contacts()->addTag($contactId(), $this->resolver->idFor($client->tags(), $message->connectionId, $name));
                 } catch (ValidationException) {
                     // the contact already has the tag
                 }
@@ -58,7 +56,7 @@ final readonly class TagActionExecutor implements FlowActionExecutorInterface
         if ($tagIds === []) {
             return;
         }
-        foreach ($client->contacts()->tagsOf($contact) as $contactTagId => $tagId) {
+        foreach ($client->contacts()->tagsOf($contactId()) as $contactTagId => $tagId) {
             if (\in_array($tagId, $tagIds, true)) {
                 try {
                     $client->contacts()->removeTag($contactTagId);
