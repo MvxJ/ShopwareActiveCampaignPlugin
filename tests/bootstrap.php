@@ -21,15 +21,16 @@ $testBootstrapper = array_values(array_filter(
 if (!$standalone && $testBootstrapper !== null) {
     require_once $testBootstrapper;
 
-    $loader = (new TestBootstrapper())
+    $bootstrapper = (new TestBootstrapper())
         ->setProjectDir($shopRoot)
         ->addCallingPlugin(dirname(__DIR__) . '/composer.json')
         ->addActivePlugins('MvxActiveCampaign')
-        ->setForceInstallPlugins(true)
-        ->bootstrap()
-        ->getClassLoader();
+        ->setForceInstallPlugins(true);
 
-    $loader->addPsr4('Mvx\\ActiveCampaign\\Tests\\', __DIR__);
+    // Test classes must be loadable before the kernel is built: services_test.php registers the
+    // test payload builders of the indexer tests.
+    $bootstrapper->getClassLoader()->addPsr4('Mvx\\ActiveCampaign\\Tests\\', __DIR__);
+    $bootstrapper->bootstrap();
 
     return;
 }

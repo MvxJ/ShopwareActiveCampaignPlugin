@@ -52,8 +52,10 @@ final class SyncStateUtcTest extends TestCase
             [Uuid::fromHexToBytes($key->entityId)],
         );
         static::assertIsArray($row);
-        static::assertStringStartsWith('2026-12-14 11:00:00', (string) $row['queued_at']);
-        static::assertStringStartsWith('2026-12-14 11:00:00', (string) $row['created_at']);
+        static::assertIsString($row['queued_at']);
+        static::assertIsString($row['created_at']);
+        static::assertStringStartsWith('2026-12-14 11:00:00', $row['queued_at']);
+        static::assertStringStartsWith('2026-12-14 11:00:00', $row['created_at']);
 
         $record = $this->store()->find($key);
         static::assertNotNull($record);

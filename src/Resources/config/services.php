@@ -11,6 +11,9 @@ use Mvx\ActiveCampaign\Api\RateLimit\CooldownRegistry;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionSalesChannelDefinition;
 use Mvx\ActiveCampaign\Connection\Secret\SecretKey;
+use Mvx\ActiveCampaign\Indexer\ActiveCampaignContactIndexer;
+use Mvx\ActiveCampaign\Indexer\ActiveCampaignOrderIndexer;
+use Mvx\ActiveCampaign\Indexer\ActiveCampaignProductIndexer;
 use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\MailingList\Entity\ListMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\Tag\Entity\TagRuleDefinition;
@@ -26,8 +29,8 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 /*
  * All classes below src/ are autowired and autoconfigured. Console commands register through
  * #[AsCommand] and message handlers through #[AsMessageHandler]. Shopware specific tags such as
- * entity definitions (shopware.entity.definition), entity indexers and scheduled tasks are added
- * explicitly by the tasks that introduce them. Entity extensions (Sync\State\Extension) are tagged
+ * entity definitions (shopware.entity.definition), entity indexers (shopware.entity_indexer) and
+ * scheduled tasks are added explicitly below. Entity extensions (Sync\State\Extension) are tagged
  * by Shopware's autoconfiguration.
  *
  * Lifecycle classes are excluded: they run while the plugin is inactive and are built by hand,
@@ -65,6 +68,10 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('mvx_active_campaign.sync.retry_delays_seconds', [60, 300, 1800, 7200, 43200]);
     $parameters->set('mvx_active_campaign.sync.coalesce_window_seconds', 900);
     $parameters->set('mvx_active_campaign.sync.stale_pending_seconds', 3600);
+    // Indexers: records per payload batch and per full reindex page, and the number of ids of one
+    // write above which changes go to the bulk lane (imports, Sync API).
+    $parameters->set('mvx_active_campaign.indexer.batch_size', 200);
+    $parameters->set('mvx_active_campaign.indexer.bulk_threshold', 500);
 
     $services = $configurator->services()
         ->defaults()
@@ -131,6 +138,15 @@ return static function (ContainerConfigurator $configurator): void {
 
     foreach ([SyncRetryTask::class, SyncPruneTask::class, MetadataRefreshTask::class] as $task) {
         $services->set($task)->tag('shopware.scheduled.task');
+    }
+
+    // After the core indexers (priority 0), so inherited values and core aggregates are up to date.
+    foreach ([ActiveCampaignContactIndexer::class, ActiveCampaignOrderIndexer::class, ActiveCampaignProductIndexer::class] as $indexer) {
+        $services->set($indexer)
+            ->arg('$logger', service('monolog.logger.activecampaign'))
+            ->arg('$batchSize', param('mvx_active_campaign.indexer.batch_size'))
+            ->arg('$bulkThreshold', param('mvx_active_campaign.indexer.bulk_threshold'))
+            ->tag('shopware.entity_indexer', ['priority' => -100]);
     }
 
     $services->set(SecretKey::class)

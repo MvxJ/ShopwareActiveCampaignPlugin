@@ -15,6 +15,10 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
  * Builds the ActiveCampaign payloads of one entity and remote type from the current data. One
  * builder per (entity, remote type); auto-tagged. Use it through PayloadFactory only, which
  * dispatches ActiveCampaignPayloadBuiltEvent and computes the hash.
+ *
+ * Indexers and queue handlers build the same records and compare hashes, so a builder must read
+ * everything it needs itself (batched, no query per record) and only use the id of the connection
+ * entity, not its loaded associations.
  */
 #[AutoconfigureTag(self::TAG)]
 interface PayloadBuilderInterface
