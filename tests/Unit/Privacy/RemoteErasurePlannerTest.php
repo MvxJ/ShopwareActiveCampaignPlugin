@@ -71,15 +71,21 @@ final class RemoteErasurePlannerTest extends TestCase
      */
     private function states(): array
     {
-        $state = static fn (RemoteType $type, ?string $remoteId, array $refs = [], string $connection = self::CONNECTION): SyncStateRecord => new SyncStateRecord('id', SyncEntity::Customer, 'c1', $connection, $type, $remoteId, $refs, null, null, SyncStatus::Synced, 0, null, null, null, null);
-
         return [
-            $state(RemoteType::Contact, '11', ['email' => 'a@example.com', 'lists' => ['4' => 1, '7' => 2], 'noteId' => 900]),
-            $state(RemoteType::EcomCustomer, '22'),
-            $state(RemoteType::EcomOrder, '33'),
-            $state(RemoteType::EcomOrder, '34', ['deleted' => true]),
-            $state(RemoteType::EcomOrder, null),
-            $state(RemoteType::Contact, '99', [], '0190000000007000800000000000000b'),
+            self::state(RemoteType::Contact, '11', ['email' => 'a@example.com', 'lists' => ['4' => 1, '7' => 2], 'noteId' => 900]),
+            self::state(RemoteType::EcomCustomer, '22'),
+            self::state(RemoteType::EcomOrder, '33'),
+            self::state(RemoteType::EcomOrder, '34', ['deleted' => true]),
+            self::state(RemoteType::EcomOrder, null),
+            self::state(RemoteType::Contact, '99', [], '0190000000007000800000000000000b'),
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $refs
+     */
+    private static function state(RemoteType $type, ?string $remoteId, array $refs = [], string $connection = self::CONNECTION): SyncStateRecord
+    {
+        return new SyncStateRecord('id', SyncEntity::Customer, 'c1', $connection, $type, $remoteId, $refs, null, null, SyncStatus::Synced, 0, null, null, null, null);
     }
 }
