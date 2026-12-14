@@ -24,8 +24,8 @@ use Shopware\Core\Framework\DataAbstractionLayer\FieldCollection;
 /**
  * Maps one Shopware value to one ActiveCampaign field of a connection. target_field is a standard
  * key (`firstName`) or `field:<ActiveCampaign field id>`; one target field has exactly one source.
- * transformations is an ordered list of {type, options}; the types are executed by the mapping
- * layer of the field sync.
+ * target_field_type is the ActiveCampaign field type (values are formatted by it). transformations
+ * is an ordered list of {type, options}, see Transform\TransformationType.
  */
 final class FieldMappingDefinition extends EntityDefinition
 {
@@ -62,6 +62,7 @@ final class FieldMappingDefinition extends EntityDefinition
             (new StringField('target_object', 'targetObject', 32))->addFlags(new Required()),
             (new StringField('target_field', 'targetField'))->addFlags(new Required()),
             new StringField('target_field_label', 'targetFieldLabel'),
+            new StringField('target_field_type', 'targetFieldType', 16),
             (new StringField('source_type', 'sourceType', 32))->addFlags(new Required()),
             new StringField('source_path', 'sourcePath'),
             new JsonField('transformations', 'transformations'),

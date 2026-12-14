@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Mapping\Field\Entity;
 
+use Mvx\ActiveCampaign\Api\Resource\Field\FieldType;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
 use Mvx\ActiveCampaign\Mapping\Field\MappingDirection;
 use Mvx\ActiveCampaign\Mapping\Field\SourceType;
@@ -22,6 +23,8 @@ final class FieldMappingEntity extends Entity
     protected string $targetField = '';
 
     protected ?string $targetFieldLabel = null;
+
+    protected ?string $targetFieldType = null;
 
     protected string $sourceType = '';
 
@@ -58,6 +61,11 @@ final class FieldMappingEntity extends Entity
     public function getTargetFieldLabel(): ?string
     {
         return $this->targetFieldLabel;
+    }
+
+    public function getTargetFieldType(): ?FieldType
+    {
+        return $this->targetFieldType === null ? null : FieldType::tryFrom($this->targetFieldType);
     }
 
     public function getSourceType(): SourceType

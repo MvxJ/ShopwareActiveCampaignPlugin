@@ -12,7 +12,9 @@ use Mvx\ActiveCampaign\Api\Http\JsonObject;
 final readonly class Field
 {
     /**
-     * @param array<mixed> $raw
+     * @param array<mixed>      $raw
+     * @param list<FieldOption> $options   only filled by FieldClient::allWithOptions()
+     * @param list<int>         $listIds   lists the field is related to (0 = all lists), same
      */
     public function __construct(
         public int $id,
@@ -20,7 +22,18 @@ final readonly class Field
         public ?FieldType $type,
         public string $personalizationTag,
         public array $raw = [],
+        public array $options = [],
+        public array $listIds = [],
     ) {
+    }
+
+    /**
+     * @param list<FieldOption> $options
+     * @param list<int>         $listIds
+     */
+    public function with(array $options, array $listIds): self
+    {
+        return new self($this->id, $this->title, $this->type, $this->personalizationTag, $this->raw, $options, $listIds);
     }
 
     /**

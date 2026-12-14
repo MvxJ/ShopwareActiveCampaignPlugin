@@ -31,6 +31,47 @@ final readonly class FieldClient
         return $fields;
     }
 
+    /**
+     * Fields with their options and list relations, read from the sideloaded `fieldOptions` and
+     * `fieldRels` of the field pages (`include=options,relations`).
+     *
+     * @todo sandbox: shape and pagination of the sideloads (assumed: the options and relations of
+     *       the fields of the page, linked by `field`).
+     *
+     * @return list<Field>
+     */
+    public function allWithOptions(): array
+    {
+        $paginator = new Paginator($this->rest);
+        $query = new ListQuery(include: ['options', 'relations']);
+        $fields = [];
+        do {
+            $page = $paginator->page('fields', 'fields', $query);
+            $options = [];
+            foreach ($page->included['fieldOptions'] ?? [] as $option) {
+                $fieldId = $option['field'] ?? null;
+                if (is_numeric($fieldId) && \is_scalar($option['value'] ?? null)) {
+                    $options[(int) $fieldId][] = FieldOption::fromArray($option);
+                }
+            }
+            $relations = [];
+            foreach ($page->included['fieldRels'] ?? [] as $relation) {
+                if (is_numeric($relation['field'] ?? null) && is_numeric($relation['relid'] ?? null)) {
+                    $relations[(int) $relation['field']][] = (int) $relation['relid'];
+                }
+            }
+            foreach ($page->items as $data) {
+                $field = Field::fromArray($data);
+                $listIds = array_values(array_unique($relations[$field->id] ?? []));
+                sort($listIds);
+                $fields[] = $field->with($options[$field->id] ?? [], $listIds);
+            }
+            $query = $query->withOffset($query->offset + \count($page->items));
+        } while ($page->hasMore());
+
+        return $fields;
+    }
+
     public function get(int $id): Field
     {
         return Field::fromArray($this->rest->get('fields/' . $id)->json()->requiredObject('field')->raw());

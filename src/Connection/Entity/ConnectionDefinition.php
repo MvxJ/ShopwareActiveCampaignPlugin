@@ -96,6 +96,7 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(new BoolField('sync_guests', 'syncGuests')),
             self::api(new BoolField('contact_note', 'contactNote')),
             self::api(new StringField('contact_delete_mode', 'contactDeleteMode', 16)),
+            self::api(self::system(new DateTimeField('field_mapping_changed_at', 'fieldMappingChangedAt'))),
             self::api((new ManyToManyAssociationField(
                 'salesChannels',
                 SalesChannelDefinition::class,

@@ -66,6 +66,8 @@ final class ConnectionEntity extends Entity
 
     protected string $contactDeleteMode = 'delete';
 
+    protected ?\DateTimeInterface $fieldMappingChangedAt = null;
+
     protected ?SalesChannelCollection $salesChannels = null;
 
     protected ?FieldMappingCollection $fieldMappings = null;
@@ -218,6 +220,14 @@ final class ConnectionEntity extends Entity
     public function getSalesChannels(): ?SalesChannelCollection
     {
         return $this->salesChannels;
+    }
+
+    /**
+     * Last change of the field mappings that has not been resynchronised or dismissed yet.
+     */
+    public function getFieldMappingChangedAt(): ?\DateTimeInterface
+    {
+        return $this->fieldMappingChangedAt;
     }
 
     public function getFieldMappings(): ?FieldMappingCollection
