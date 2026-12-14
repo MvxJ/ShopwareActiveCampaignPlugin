@@ -11,6 +11,7 @@ import './component/mvx-active-campaign-field-preview-modal';
 import './page/mvx-active-campaign-tags';
 import './component/mvx-active-campaign-tag-card';
 import './extension/sw-settings-rule-detail-assignments';
+import './rule';
 import './rule-awareness';
 
 Shopware.Module.register('mvx-active-campaign', {

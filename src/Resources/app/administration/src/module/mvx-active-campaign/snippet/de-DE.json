@@ -488,6 +488,24 @@
             "actionFailed": "Die Aktion ist fehlgeschlagen.",
             "assignmentLabel": "ActiveCampaign-Tag-Regeln",
             "restrictedAssignment": "ActiveCampaign-Tag-Regeln"
+        },
+        "rule": {
+            "group": "ActiveCampaign",
+            "conditions": {
+                "mvxAcCustomerTag": "ActiveCampaign-Tag",
+                "mvxAcCustomerList": "ActiveCampaign-Liste",
+                "mvxAcCustomerBounced": "ActiveCampaign-Bounce",
+                "mvxAcCustomerLeadScore": "ActiveCampaign-Score"
+            },
+            "connection": "Verbindung",
+            "lists": "Listen",
+            "score": "Score",
+            "status": {
+                "active": "Aktiv",
+                "unsubscribed": "Abgemeldet"
+            },
+            "hint": "Daten aus ActiveCampaign-Webhooks und einem stündlichen Abgleich, nicht live. Nur Kunden (auch Gäste) werden geprüft, keine anonymen Besucher.",
+            "scoreHint": "Score-Werte werden einige Sekunden nach jedem Login aus ActiveCampaign gelesen (höchstens alle 6 Stunden), nicht live. Nur Kunden (auch Gäste) werden geprüft."
         }
     },
     "sw-privileges": {
@@ -497,6 +515,24 @@
             },
             "mvx_active_campaign_connection": {
                 "label": "ActiveCampaign-Verbindungen"
+            }
+        }
+    },
+    "global": {
+        "sw-condition-generic": {
+            "mvxAcCustomerTag": {
+                "tagNames": {
+                    "placeholder": "Tag-Namen (Groß-/Kleinschreibung egal), z. B. vip"
+                }
+            },
+            "mvxAcCustomerBounced": {
+                "bounceType": {
+                    "options": {
+                        "any": "Beliebiger Bounce",
+                        "hard": "Hard Bounce",
+                        "soft": "Soft Bounce"
+                    }
+                }
             }
         }
     }

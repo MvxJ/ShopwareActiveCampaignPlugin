@@ -1,0 +1,44 @@
+{% block sw_condition_value_content %}
+<div class="mvx-ac-condition sw-condition__condition-value">
+    <sw-single-select
+        class="mvx-ac-condition__connection"
+        size="medium"
+        :value="connectionId"
+        :options="connectionOptions"
+        :placeholder="$tc('mvx-active-campaign.rule.connection')"
+        :disabled="disabled || undefined"
+        @update:value="onConnectionChange"
+    />
+
+    <sw-single-select
+        class="mvx-ac-condition__items"
+        size="medium"
+        :value="scoreId"
+        :options="scoreOptions"
+        :is-loading="isLoadingOptions"
+        :placeholder="$tc('mvx-active-campaign.rule.score')"
+        :disabled="disabled || !connectionId || undefined"
+        @update:value="setValue('scoreId', $event)"
+    />
+
+    <sw-condition-operator-select
+        v-bind="{ operators, condition }"
+        :disabled="disabled || undefined"
+    />
+
+    <sw-number-field
+        v-if="!isEmpty"
+        class="mvx-ac-condition__number"
+        size="medium"
+        number-type="float"
+        :value="score"
+        :disabled="disabled || undefined"
+        @update:value="setValue('score', $event)"
+    />
+
+    <sw-help-text
+        class="mvx-ac-condition__hint"
+        :text="$tc('mvx-active-campaign.rule.scoreHint')"
+    />
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+.sw-condition .mvx-ac-condition.sw-condition__condition-value {
+    display: flex;
+    align-items: center;
+    gap: var(--scale-size-4, 4px);
+
+    .sw-condition-operator-select,
+    .mvx-ac-condition__connection,
+    .mvx-ac-condition__status {
+        max-width: max-content;
+        min-width: 128px;
+    }
+
+    .mvx-ac-condition__items {
+        flex: 1;
+        min-width: 160px;
+    }
+
+    .mvx-ac-condition__number {
+        max-width: 140px;
+    }
+
+    .sw-field,
+    .sw-block-field {
+        margin-bottom: 0;
+    }
+}
+
+/* the generic bounce condition has no operator, so core lays its two fields out in a grid of one column */
+.sw-condition .sw-condition__condition-type-mvxAcCustomerBounced {
+    display: flex;
+    gap: var(--scale-size-4, 4px);
+}
