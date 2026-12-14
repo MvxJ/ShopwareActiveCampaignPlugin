@@ -16,4 +16,5 @@ enum LogCategory: string
     case Bulk = 'bulk';
     case Admin = 'admin';
     case Auth = 'auth';
+    case Report = 'report';
 }

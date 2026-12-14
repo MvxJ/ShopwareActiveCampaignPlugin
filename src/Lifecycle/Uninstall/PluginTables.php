@@ -16,6 +16,8 @@ final class PluginTables
      */
     public const ALL = [
         'activecampaign_log',
+        'activecampaign_report_snapshot',
+        'activecampaign_report_state',
         'activecampaign_sync_run',
         'activecampaign_crm_account',
         'activecampaign_remote_metadata',

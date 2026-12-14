@@ -201,4 +201,19 @@
             <defaultValue>30</defaultValue>
         </input-field>
     </card>
+    <card>
+        <title>Reports</title>
+        <title lang="de-DE">Berichte</title>
+        <title lang="pl-PL">Raporty</title>
+        <input-field type="text">
+            <name>reportAttributionPrefix</name>
+            <label>Attribution code prefix</label>
+            <label lang="de-DE">Präfix des Zuordnungscodes</label>
+            <label lang="pl-PL">Prefiks kodu atrybucji</label>
+            <helpText>Orders whose campaign or affiliate code (?campaignCode= in the landing URL) starts with this prefix count as attributed to ActiveCampaign. Use "ac-&lt;campaign id&gt;" in the links of your campaigns to see the revenue per campaign. Empty: no attribution.</helpText>
+            <helpText lang="de-DE">Bestellungen, deren Kampagnen- oder Affiliate-Code (?campaignCode= in der Landing-URL) mit diesem Präfix beginnt, gelten als ActiveCampaign zugeordnet. Verwenden Sie "ac-&lt;Kampagnen-ID&gt;" in den Links Ihrer Kampagnen, um den Umsatz pro Kampagne zu sehen. Leer: keine Zuordnung.</helpText>
+            <helpText lang="pl-PL">Zamówienia, których kod kampanii lub partnera (?campaignCode= w adresie strony docelowej) zaczyna się od tego prefiksu, są przypisywane do ActiveCampaign. Użyj "ac-&lt;id kampanii&gt;" w linkach kampanii, aby zobaczyć przychód na kampanię. Puste: brak atrybucji.</helpText>
+            <defaultValue>ac</defaultValue>
+        </input-field>
+    </card>
 </config>

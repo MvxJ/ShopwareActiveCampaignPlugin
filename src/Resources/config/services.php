@@ -38,6 +38,7 @@ use Mvx\ActiveCampaign\Log\Entity\LogDefinition;
 use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\MailingList\Entity\ListMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\Tag\Entity\TagRuleDefinition;
+use Mvx\ActiveCampaign\Report\ReportSnapshotTask;
 use Mvx\ActiveCampaign\Rule\Condition\CustomerBouncedRule;
 use Mvx\ActiveCampaign\Rule\Condition\CustomerLeadScoreRule;
 use Mvx\ActiveCampaign\Rule\Condition\CustomerListRule;
@@ -124,6 +125,10 @@ return static function (ContainerConfigurator $configurator): void {
     $parameters->set('mvx_active_campaign.flow.dispatch_delay_seconds', 15);
     // Historical contact imports (bulk_import) do not start automations in ActiveCampaign.
     $parameters->set('mvx_active_campaign.contacts.bulk_exclude_automations', true);
+    // Reports: ActiveCampaign requests per connection and snapshot run (shares the account rate
+    // limit with the sync), and the bulk lane depth above which a run is skipped.
+    $parameters->set('mvx_active_campaign.report.max_requests', 25);
+    $parameters->set('mvx_active_campaign.report.max_bulk_backlog', 1000);
 
     $services = $configurator->services()
         ->defaults()
@@ -232,7 +237,7 @@ return static function (ContainerConfigurator $configurator): void {
             ->arg('$inner', service('.inner'));
     }
 
-    foreach ([SyncRetryTask::class, SyncPruneTask::class, MetadataRefreshTask::class, TagRecheckTask::class, CartScanTask::class, RuleDataRefreshTask::class] as $task) {
+    foreach ([SyncRetryTask::class, SyncPruneTask::class, MetadataRefreshTask::class, TagRecheckTask::class, CartScanTask::class, RuleDataRefreshTask::class, ReportSnapshotTask::class] as $task) {
         $services->set($task)->tag('shopware.scheduled.task');
     }
 

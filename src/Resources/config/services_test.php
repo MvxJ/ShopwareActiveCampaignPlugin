@@ -16,6 +16,9 @@ use Mvx\ActiveCampaign\Log\LogStore;
 use Mvx\ActiveCampaign\Mapping\Field\FieldMappingProvider;
 use Mvx\ActiveCampaign\Mapping\MailingList\ListMappingResolver;
 use Mvx\ActiveCampaign\Mapping\Tag\TagRuleProvider;
+use Mvx\ActiveCampaign\Report\RefreshReportHandler;
+use Mvx\ActiveCampaign\Report\ReportRefresher;
+use Mvx\ActiveCampaign\Report\ReportSnapshotStore;
 use Mvx\ActiveCampaign\Sync\Aggregate\CustomerAggregateLoader;
 use Mvx\ActiveCampaign\Sync\Engine\FailedSyncRetrier;
 use Mvx\ActiveCampaign\Sync\Engine\FailureClassifier;
@@ -65,7 +68,7 @@ return static function (ContainerConfigurator $configurator): void {
         SyncRetryPolicy::class, RecordLock::class, RecordChangeProcessor::class, ChannelConnectionMap::class,
         CustomerAggregateLoader::class, ContactSettingsProvider::class, EcomSettingsProvider::class, CartStore::class, CartScanner::class,
         PayloadFactory::class, CatalogSettingsProvider::class, LogStore::class, LogPruner::class, ConnectionResyncHandler::class,
-        ConnectionTestRunner::class,
+        ConnectionTestRunner::class, ReportRefresher::class, RefreshReportHandler::class, ReportSnapshotStore::class,
     ] as $id) {
         $services->get($id)->public();
     }
