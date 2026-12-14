@@ -58,6 +58,9 @@ final class ApiTestEnvironment
 
     private ?MockResponse $fallback = null;
 
+    /** @var (\Closure(mixed): MockResponse)|null */
+    private ?\Closure $responder = null;
+
     public function __construct(bool $debugLogging = false, bool $logPayloads = false)
     {
         $this->clock = new MockClock('2026-12-14 12:00:00');
@@ -67,7 +70,9 @@ final class ApiTestEnvironment
         $this->rateLimiter = new AccountRateLimiter($this->pool, new LockFactory(new InMemoryStore()), $this->clock, $this->cooldowns);
         $this->http = new MockHttpClient(function (string $method, string $url, array $options): ResponseInterface {
             $this->requests[] = ['method' => $method, 'url' => $url, 'options' => $options, 'time' => (float) $this->clock->now()->format('U.u')];
-            $next = array_shift($this->queue) ?? ($this->fallback !== null ? clone $this->fallback : null);
+            $next = array_shift($this->queue)
+                ?? ($this->responder !== null ? ($this->responder)(json_decode(\is_string($options['body'] ?? null) ? $options['body'] : 'null', true)) : null)
+                ?? ($this->fallback !== null ? clone $this->fallback : null);
 
             return $next ?? throw new \LogicException('No mock response left for ' . $method . ' ' . $url);
         });
@@ -82,6 +87,18 @@ final class ApiTestEnvironment
     public function queue(ResponseInterface ...$responses): self
     {
         array_push($this->queue, ...$responses);
+
+        return $this;
+    }
+
+    /**
+     * Answers from the decoded request body once the queue is empty.
+     *
+     * @param \Closure(mixed): MockResponse $responder
+     */
+    public function respondWith(\Closure $responder): self
+    {
+        $this->responder = $responder;
 
         return $this;
     }

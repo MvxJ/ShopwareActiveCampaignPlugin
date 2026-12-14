@@ -43,7 +43,7 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
  * see Lifecycle\Uninstall\UninstallCleanerFactory.
  *
  * Queue transports and routing live in packages/mvx_active_campaign_messenger.php (bundle
- * configuration). Payload builders, writers, bulk writers and metadata refreshers are tagged through
+ * configuration). Payload builders, writers, batch writers, bulk writers and metadata refreshers are tagged through
  * #[AutoconfigureTag] on their interfaces.
  *
  * The Api layer is excluded from the automatic loading because most of its classes are
@@ -78,6 +78,9 @@ return static function (ContainerConfigurator $configurator): void {
     // write above which changes go to the bulk lane (imports, Sync API).
     $parameters->set('mvx_active_campaign.indexer.batch_size', 200);
     $parameters->set('mvx_active_campaign.indexer.bulk_threshold', 500);
+    // Product catalog: products per bulkUpsertProducts request (at most 100; requests are also split
+    // before 400 KB).
+    $parameters->set('mvx_active_campaign.catalog.upsert_batch_size', 50);
     // Historical contact imports (bulk_import) do not start automations in ActiveCampaign.
     $parameters->set('mvx_active_campaign.contacts.bulk_exclude_automations', true);
 

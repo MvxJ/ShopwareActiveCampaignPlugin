@@ -1,0 +1,68 @@
+{
+    "source": "https://developers.activecampaign.com/reference/products",
+    "transcribed": "2026-12-14",
+    "note": "Transcribed from the documentation, not from an introspection of a live account (@todo sandbox). Scalars: String, ID, Int, Boolean, BigDecimal (decimal number), DateTime (ISO 8601 string).",
+    "operations": {
+        "mutation": ["bulkUpsertProducts", "createProduct", "updateProduct", "deleteProduct"],
+        "query": ["productById", "searchProduct"]
+    },
+    "arguments": {
+        "bulkUpsertProducts": {"products": "[ProductInput]"}
+    },
+    "types": {
+        "ProductInput": {
+            "storePrimaryId": "String!",
+            "legacyConnectionId": "Int!",
+            "storeBaseProductId": "String",
+            "baseProductName": "String",
+            "baseProductDescription": "String",
+            "baseProductUrl": "String",
+            "baseProductUrlSlug": "String",
+            "baseProductImages": "[ImageData]",
+            "baseProductStoreCreatedDate": "DateTime",
+            "baseProductStoreModifiedDate": "DateTime",
+            "variantSku": "String",
+            "variantName": "String",
+            "variantDescription": "String",
+            "variantUrl": "String",
+            "variantUrlSlug": "String",
+            "variantPriceAmount": "BigDecimal",
+            "variantPriceCurrency": "String",
+            "variantImages": "[ImageData]",
+            "variantStoreCreatedDate": "DateTime",
+            "variantStoreModifiedDate": "DateTime",
+            "categories": "[String]",
+            "tags": "[String]",
+            "brand": "String",
+            "type": "String",
+            "status": "String",
+            "upc": "String",
+            "stockStatus": "StockStatus",
+            "isDeleted": "Boolean",
+            "isVisible": "Boolean",
+            "isOnSale": "Boolean",
+            "isBackordersAllowed": "Boolean",
+            "isVirtual": "Boolean",
+            "weight": "BigDecimal",
+            "weightUnit": "String",
+            "length": "BigDecimal",
+            "width": "BigDecimal",
+            "height": "BigDecimal",
+            "dimensionUnit": "String"
+        },
+        "ImageData": {
+            "url": "String!",
+            "width": "Int",
+            "height": "Int"
+        },
+        "Product": {
+            "id": "ID",
+            "storePrimaryId": "String",
+            "storeBaseProductId": "String",
+            "legacyConnectionId": "Int"
+        }
+    },
+    "enums": {
+        "StockStatus": ["IN_STOCK", "OUT_OF_STOCK", "BACKORDER"]
+    }
+}

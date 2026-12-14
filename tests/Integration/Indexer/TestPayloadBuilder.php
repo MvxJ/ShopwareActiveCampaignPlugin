@@ -12,6 +12,7 @@ use Mvx\ActiveCampaign\Contact\Builder\CustomerContactBuilder;
 use Mvx\ActiveCampaign\Contact\Builder\NewsletterRecipientContactBuilder;
 use Mvx\ActiveCampaign\Ecom\Customer\EcomCustomerBuilder;
 use Mvx\ActiveCampaign\Ecom\Order\EcomOrderBuilder;
+use Mvx\ActiveCampaign\Ecom\Product\ProductPayloadBuilder;
 use Mvx\ActiveCampaign\Sync\Aggregate\CustomerAggregateLoader;
 use Mvx\ActiveCampaign\Sync\Payload\PayloadBuilderInterface;
 use Mvx\ActiveCampaign\Sync\Payload\PayloadDraft;
@@ -23,9 +24,9 @@ use Shopware\Core\Framework\Uuid\Uuid;
 
 /**
  * Test-only payload builders (registered in services_test.php) that stand in for the builders of
- * task 12: a few mapped fields read with plain SQL, batched. Disabled by default, so the
- * indexers stay no-ops in other tests. The contact and e-commerce ones decorate the production
- * builders and delegate to them while disabled.
+ * the indexer tests: a few mapped fields read with plain SQL, batched. Disabled by default, so the
+ * indexers stay no-ops in other tests. They decorate the production builders and delegate to them
+ * while disabled.
  */
 final class TestPayloadBuilder implements PayloadBuilderInterface
 {
@@ -44,6 +45,7 @@ final class TestPayloadBuilder implements PayloadBuilderInterface
         'newsletter_contact' => NewsletterRecipientContactBuilder::class,
         'customer_ecom_customer' => EcomCustomerBuilder::class,
         'order_ecom_order' => EcomOrderBuilder::class,
+        'product_product' => ProductPayloadBuilder::class,
     ];
 
     public static bool $enabled = false;

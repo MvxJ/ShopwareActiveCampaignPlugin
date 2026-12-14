@@ -24,7 +24,8 @@ use Symfony\Contracts\Service\ResetInterface;
  *  - customer, newsletter recipient and order: their own sales channel (customers go to the
  *    connection of the channel they registered in only),
  *  - product: every sales channel the product (or its parent) is visible in, so a product may go to
- *    several connections.
+ *    several connections, and the channels of connections that already have the product (so a
+ *    product that lost its visibility is still sent there, to be hidden).
  *
  * Connections per (module, channel) come from ConnectionModuleGate and are memoized until a
  * connection or an assignment is written.
@@ -71,7 +72,11 @@ final class ChannelConnectionMap implements EventSubscriberInterface, ResetInter
             SyncEntity::Product => 'SELECT DISTINCT LOWER(HEX(p.`id`)) AS `id`, LOWER(HEX(pv.`sales_channel_id`)) AS `channel`
                 FROM `product` p
                 INNER JOIN `product_visibility` pv ON pv.`product_version_id` = p.`version_id` AND pv.`product_id` IN (p.`id`, p.`parent_id`)
-                WHERE p.`id` IN (:ids) AND p.`version_id` = :live',
+                WHERE p.`id` IN (:ids) AND p.`version_id` = :live
+                UNION SELECT LOWER(HEX(s.`product_id`)), LOWER(HEX(cs.`sales_channel_id`))
+                FROM `activecampaign_sync_state` s
+                INNER JOIN `activecampaign_connection_sales_channel` cs ON cs.`connection_id` = s.`connection_id`
+                WHERE s.`product_id` IN (:ids) AND s.`product_version_id` = :live AND s.`remote_type` = \'product\'',
         };
 
         $channels = [];

@@ -19,7 +19,9 @@ use Shopware\Core\Framework\Uuid\Uuid;
  * Watched: product, product_translation, product_price, product_media, product_category,
  * product_visibility and SEO URLs of the product detail page. A change of a parent product also
  * re-hashes its variants (inherited values). Renaming a category or a media file does not: run
- * `bin/console dal:refresh:index --only=activecampaign.product` afterwards.
+ * `bin/console dal:refresh:index --only=activecampaign.product` afterwards. Stock changes of orders
+ * and removed visibilities come from ProductChangeSubscriber (ProductChangesMessage). A full reindex also visits products that
+ * were synced before but are no longer visible, so they are hidden.
  */
 final class ActiveCampaignProductIndexer extends EntityIndexer
 {
@@ -77,13 +79,19 @@ final class ActiveCampaignProductIndexer extends EntityIndexer
     {
         return [
             self::PRODUCT => [
+                // equality per column, so that MySQL uses the product key of both tables
                 'sql' => 'SELECT p.`id` FROM `product` p
                     WHERE p.`version_id` = :live
-                      AND EXISTS (
+                      AND (EXISTS (
                           SELECT 1 FROM `product_visibility` pv
-                          WHERE pv.`product_version_id` = :live AND pv.`product_id` IN (p.`id`, p.`parent_id`)
-                            AND pv.`sales_channel_id` IN (:channels)
-                      )',
+                          WHERE pv.`product_id` = p.`id` AND pv.`product_version_id` = :live AND pv.`sales_channel_id` IN (:channels)
+                      ) OR EXISTS (
+                          SELECT 1 FROM `product_visibility` pv
+                          WHERE pv.`product_id` = p.`parent_id` AND pv.`product_version_id` = :live AND pv.`sales_channel_id` IN (:channels)
+                      ) OR EXISTS (
+                          SELECT 1 FROM `activecampaign_sync_state` s
+                          WHERE s.`product_id` = p.`id` AND s.`product_version_id` = p.`version_id` AND s.`remote_type` = \'product\'
+                      ))',
                 'idColumn' => 'p.`id`',
                 'targets' => $this->targets(),
                 'parameters' => ['live' => Uuid::fromHexToBytes(Defaults::LIVE_VERSION)],

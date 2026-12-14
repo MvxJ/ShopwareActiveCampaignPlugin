@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Subscriber\Delete;
 
 use Mvx\ActiveCampaign\Indexer\ChannelConnectionMap;
+use Mvx\ActiveCampaign\Indexer\RootIdResolver;
 use Mvx\ActiveCampaign\Sync\State\SyncEntity;
 use Mvx\ActiveCampaign\Sync\State\SyncStateStore;
 use Psr\Log\LoggerInterface;
@@ -28,6 +29,7 @@ final readonly class SyncedRecordDeleteSubscriber implements EventSubscriberInte
     public function __construct(
         private SyncStateStore $store,
         private ChannelConnectionMap $channels,
+        private RootIdResolver $resolver,
         private EventDispatcherInterface $dispatcher,
         #[Autowire(service: 'monolog.logger.activecampaign')]
         private LoggerInterface $logger,
@@ -44,7 +46,12 @@ final readonly class SyncedRecordDeleteSubscriber implements EventSubscriberInte
         try {
             $records = [];
             foreach (SyncEntity::cases() as $entity) {
-                array_push($records, ...$this->capture($entity, self::liveIds($event, $entity)));
+                $ids = self::liveIds($event, $entity);
+                if ($entity === SyncEntity::Product && $ids !== []) {
+                    // variants go with their parent (database cascade), their catalog products too
+                    $ids = array_values(array_unique([...$ids, ...$this->resolver->variantsOf($ids)]));
+                }
+                array_push($records, ...$this->capture($entity, $ids));
             }
         } catch (\Throwable $e) {
             $this->logger->error('Sync state of deleted records could not be read: {message}', ['message' => $e->getMessage(), 'exception' => $e]);

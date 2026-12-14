@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Admin\Controller;
 
+use Mvx\ActiveCampaign\Ecom\Product\CatalogSettingsProvider;
 use Mvx\ActiveCampaign\Indexer\Reindexer;
+use Shopware\Core\Framework\Uuid\Uuid;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,12 +17,14 @@ final readonly class ReindexController
 {
     public function __construct(
         private Reindexer $reindexer,
+        private CatalogSettingsProvider $catalogSettings,
     ) {
     }
 
     /**
      * Full synchronisation of record types: body `{"types": ["contact", "order", "product"]}`,
-     * no types means all. Runs on the message queue.
+     * no types means all. Runs on the message queue. With `connectionId`, a product resync also
+     * clears the catalog resync prompt of that connection.
      */
     #[Route(
         path: '/api/_action/mvx-active-campaign/reindex',
@@ -41,6 +45,11 @@ final readonly class ReindexController
             $indexers = $this->reindexer->reindex($names);
         } catch (\InvalidArgumentException $error) {
             return new JsonResponse(['errors' => [['detail' => $error->getMessage()]]], Response::HTTP_BAD_REQUEST);
+        }
+
+        $connectionId = $request->getPayload()->all()['connectionId'] ?? null;
+        if (\is_string($connectionId) && Uuid::isValid($connectionId) && ($names === [] || \in_array('product', $names, true))) {
+            $this->catalogSettings->clearChanged(strtolower($connectionId));
         }
 
         return new JsonResponse(['indexers' => $indexers], Response::HTTP_ACCEPTED);

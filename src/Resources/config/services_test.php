@@ -6,6 +6,7 @@ use Doctrine\DBAL\Connection;
 use Mvx\ActiveCampaign\Contact\Settings\ContactSettingsProvider;
 use Mvx\ActiveCampaign\Ecom\Cart\CartScanner;
 use Mvx\ActiveCampaign\Ecom\Cart\CartStore;
+use Mvx\ActiveCampaign\Ecom\Product\CatalogSettingsProvider;
 use Mvx\ActiveCampaign\Ecom\Settings\EcomSettingsProvider;
 use Mvx\ActiveCampaign\Indexer\ChannelConnectionMap;
 use Mvx\ActiveCampaign\Indexer\RecordChangeProcessor;
@@ -19,7 +20,6 @@ use Mvx\ActiveCampaign\Sync\Engine\FailureRecorder;
 use Mvx\ActiveCampaign\Sync\Engine\RecordLock;
 use Mvx\ActiveCampaign\Sync\Engine\SyncGate;
 use Mvx\ActiveCampaign\Sync\Engine\SyncRetryPolicy;
-use Mvx\ActiveCampaign\Sync\Payload\PayloadBuilderInterface;
 use Mvx\ActiveCampaign\Sync\Payload\PayloadFactory;
 use Mvx\ActiveCampaign\Sync\Queue\SyncDispatcher;
 use Mvx\ActiveCampaign\Sync\State\PayloadHasher;
@@ -40,8 +40,8 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
  * The indexer tests need payload builders inside the container (most production builders come with
  * later tasks): the test builders of tests/Integration/Indexer are registered when the test classes
  * can be loaded (tests/bootstrap.php registers them before the kernel is built). They are disabled
- * until a test enables them; the contact test builders decorate the production contact builders
- * and delegate to them while disabled.
+ * until a test enables them; they decorate the production builders and delegate to them while
+ * disabled.
  */
 return static function (ContainerConfigurator $configurator): void {
     $configurator->parameters()->set('mvx_active_campaign.rate_limit.intervals_ms', [
@@ -60,7 +60,7 @@ return static function (ContainerConfigurator $configurator): void {
         SyncDispatcher::class, FailedSyncRetrier::class, FailureClassifier::class, FailureRecorder::class, SyncGate::class,
         SyncRetryPolicy::class, RecordLock::class, RecordChangeProcessor::class, ChannelConnectionMap::class,
         CustomerAggregateLoader::class, ContactSettingsProvider::class, EcomSettingsProvider::class, CartStore::class, CartScanner::class,
-        PayloadFactory::class,
+        PayloadFactory::class, CatalogSettingsProvider::class,
     ] as $id) {
         $services->get($id)->public();
     }
@@ -69,16 +69,9 @@ return static function (ContainerConfigurator $configurator): void {
         foreach (TestPayloadBuilder::DEFINITIONS as $suffix => [$entity, $remoteType]) {
             $definition = $services->set('mvx_active_campaign.test.payload_builder.' . $suffix, TestPayloadBuilder::class)
                 ->public();
-            $production = TestPayloadBuilder::PRODUCTION_BUILDERS[$suffix] ?? null;
-            if ($production === null) {
-                $definition->args([$entity, $remoteType, service(Connection::class), service(CustomerAggregateLoader::class)])
-                    ->tag(PayloadBuilderInterface::TAG);
-
-                continue;
-            }
-            // Production builders exist for contacts: the test builder decorates them (and takes over
-            // their tag) and delegates to them while it is disabled.
-            $definition->decorate($production)
+            // The test builder decorates the production builder (and takes over its tag) and
+            // delegates to it while it is disabled.
+            $definition->decorate(TestPayloadBuilder::PRODUCTION_BUILDERS[$suffix])
                 ->args([$entity, $remoteType, service(Connection::class), service(CustomerAggregateLoader::class), service('.inner')]);
         }
     }
