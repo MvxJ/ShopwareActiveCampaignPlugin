@@ -17,6 +17,8 @@ use Mvx\ActiveCampaign\Tracking\Event\EventTracker;
 use Mvx\ActiveCampaign\Tracking\Event\TrackEventMessage;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Content\Flow\Dispatching\StorableFlow;
+use Shopware\Core\Framework\Event\OrderAware;
+use Shopware\Core\Framework\Uuid\Uuid;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -79,6 +81,21 @@ final readonly class FlowActionDispatcher
             $this->logger->info('Flow action skipped: no newsletter consent', $context);
 
             return false;
+        }
+
+        if ($type->isCrm()) {
+            $orderId = $flow->getStore(OrderAware::ORDER_ID);
+            if (!\is_string($orderId) || !Uuid::isValid($orderId)) {
+                $this->logger->debug('Flow action skipped: CRM actions need an order', $context);
+
+                return false;
+            }
+            if (!$this->moduleConfig->isEnabled(Module::Crm, $target->salesChannelId) || !ConnectionModuleGate::allows($connection, Module::Crm)) {
+                $this->logger->debug('Flow action skipped: the crm module is off for the connection', $context);
+
+                return false;
+            }
+            $config['orderId'] = strtolower($orderId);
         }
 
         $now = $this->clock->now()->getTimestamp();

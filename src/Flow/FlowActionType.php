@@ -8,7 +8,7 @@ namespace Mvx\ActiveCampaign\Flow;
  * The plugin's Flow Builder actions. The action name is action.mvx_active_campaign.<value>. Ids of
  * lists, automations and custom fields belong to one ActiveCampaign account, so their configs carry
  * the connection id (connection bound); tag and event names work on every connection. Deal, note
- * and task actions are reserved for the CRM module.
+ * and task actions belong to the CRM module.
  */
 enum FlowActionType: string
 {
@@ -22,6 +22,9 @@ enum FlowActionType: string
     case RemoveAutomation = 'remove_automation';
     case TrackEvent = 'track_event';
     case UpdateField = 'update_field';
+    case CreateDeal = 'create_deal';
+    case AddNote = 'add_note';
+    case CreateTask = 'create_task';
 
     public function actionName(): string
     {
@@ -36,9 +39,17 @@ enum FlowActionType: string
     public function isConnectionBound(): bool
     {
         return match ($this) {
-            self::AddTag, self::RemoveTag, self::TrackEvent => false,
+            self::AddTag, self::RemoveTag, self::TrackEvent, self::AddNote => false,
             default => true,
         };
+    }
+
+    /**
+     * CRM actions: they work on the deal of the flow's order and need the CRM module.
+     */
+    public function isCrm(): bool
+    {
+        return \in_array($this, [self::CreateDeal, self::AddNote, self::CreateTask], true);
     }
 
     /**

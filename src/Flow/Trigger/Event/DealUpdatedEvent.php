@@ -15,7 +15,7 @@ final class DealUpdatedEvent extends AbstractWebhookFlowEvent
 
     public static function scalarNames(): array
     {
-        return ['dealId', 'dealTitle', 'stageId', 'previousStageId', 'pipelineId', 'status', 'source'];
+        return ['dealId', 'dealTitle', 'stageId', 'previousStageId', 'pipelineId', 'status', 'source', 'orderId'];
     }
 
     public function getName(): string

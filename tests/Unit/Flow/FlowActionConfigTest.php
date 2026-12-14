@@ -71,4 +71,24 @@ final class FlowActionConfigTest extends TestCase
         static::assertNotSame([], FlowActionConfig::normalize(FlowActionType::UpdateField, ['connectionId' => self::CONNECTION, 'field' => 'field:0', 'value' => 'x'])['errors']);
         static::assertNotSame([], FlowActionConfig::normalize(FlowActionType::UpdateField, ['connectionId' => self::CONNECTION, 'field' => 'firstName', 'value' => str_repeat('x', 1001)])['errors']);
     }
+
+    public function testCrmActions(): void
+    {
+        $connectionId = '0190a1b2c3d4e5f60718293a4b5c6d7e';
+        static::assertSame(
+            ['config' => ['connectionId' => $connectionId, 'pipelineId' => '3', 'pipelineName' => 'Sales', 'stageId' => null, 'stageName' => null], 'errors' => []],
+            FlowActionConfig::normalize(FlowActionType::CreateDeal, ['connectionId' => $connectionId, 'pipelineId' => 3, 'pipelineName' => 'Sales']),
+        );
+        static::assertSame(['config' => ['text' => 'Call back'], 'errors' => []], FlowActionConfig::normalize(FlowActionType::AddNote, ['text' => ' Call back ']));
+        static::assertSame(['text: enter the note.'], FlowActionConfig::normalize(FlowActionType::AddNote, ['text' => ''])['errors']);
+        $task = FlowActionConfig::normalize(FlowActionType::CreateTask, ['connectionId' => $connectionId, 'title' => 'Call', 'assigneeId' => '4']);
+        static::assertSame([], $task['errors']);
+        static::assertSame([2, '4', null], [$task['config']['dueDays'], $task['config']['assigneeId'], $task['config']['taskTypeId']]);
+        static::assertSame(
+            ['title: enter the task title.', 'dueDays: a number from 0 to 365.'],
+            FlowActionConfig::normalize(FlowActionType::CreateTask, ['connectionId' => $connectionId, 'dueDays' => 400])['errors'],
+        );
+        static::assertTrue(FlowActionType::CreateTask->isCrm());
+        static::assertFalse(FlowActionType::AddNote->isConnectionBound());
+    }
 }

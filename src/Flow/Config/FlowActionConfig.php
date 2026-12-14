@@ -18,13 +18,17 @@ use Shopware\Core\Framework\Uuid\Uuid;
  *  - add_automation, remove_automation: connectionId, automationId, automationName
  *  - track_event: eventName, eventData (optional, static text), otherLegalBasis
  *  - update_field: connectionId, field (firstName, lastName, phone or field:<id>), fieldLabel, value
+ *  - create_deal: connectionId, pipelineId, pipelineName, stageId, stageName (all optional but the connection)
+ *  - add_note: text (static text, no Twig)
+ *  - create_task: connectionId, title, dueDays (0-365, default 2), assigneeId, assigneeName, taskTypeId, taskTypeName
  *
- * Names (listName, automationName, fieldLabel) are only shown in the administration.
+ * Names (listName, automationName, fieldLabel, pipelineName, ...) are only shown in the administration.
  */
 final class FlowActionConfig
 {
     public const MAX_TAGS = 20;
     public const MAX_VALUE_LENGTH = 1000;
+    public const MAX_NOTE_LENGTH = 5000;
     public const STANDARD_FIELDS = ['firstName', 'lastName', 'phone'];
 
     private function __construct()
@@ -116,6 +120,39 @@ final class FlowActionConfig
                     $errors[] = 'value: at most ' . self::MAX_VALUE_LENGTH . ' characters.';
                 }
                 $result['value'] = $value;
+                break;
+            case FlowActionType::CreateDeal:
+                $result['pipelineId'] = self::id($config['pipelineId'] ?? null);
+                $result['pipelineName'] = self::text($config['pipelineName'] ?? null);
+                $result['stageId'] = self::id($config['stageId'] ?? null);
+                $result['stageName'] = self::text($config['stageName'] ?? null);
+                break;
+            case FlowActionType::AddNote:
+                $text = \is_string($config['text'] ?? null) ? trim($config['text']) : '';
+                if ($text === '') {
+                    $errors[] = 'text: enter the note.';
+                }
+                if (mb_strlen($text) > self::MAX_NOTE_LENGTH) {
+                    $errors[] = 'text: at most ' . self::MAX_NOTE_LENGTH . ' characters.';
+                }
+                $result['text'] = $text;
+                break;
+            case FlowActionType::CreateTask:
+                $title = self::text($config['title'] ?? null);
+                if ($title === null) {
+                    $errors[] = 'title: enter the task title.';
+                }
+                $result['title'] = $title ?? '';
+                $dueDays = filter_var($config['dueDays'] ?? 2, \FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 365]]);
+                if ($dueDays === false) {
+                    $errors[] = 'dueDays: a number from 0 to 365.';
+                    $dueDays = 2;
+                }
+                $result['dueDays'] = $dueDays;
+                $result['assigneeId'] = self::id($config['assigneeId'] ?? null);
+                $result['assigneeName'] = self::text($config['assigneeName'] ?? null);
+                $result['taskTypeId'] = self::id($config['taskTypeId'] ?? null);
+                $result['taskTypeName'] = self::text($config['taskTypeName'] ?? null);
                 break;
         }
 

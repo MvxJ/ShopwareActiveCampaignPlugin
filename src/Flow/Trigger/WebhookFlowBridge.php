@@ -10,6 +10,9 @@ use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Config\ModuleConfig;
 use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
 use Mvx\ActiveCampaign\Connection\ConnectionResolver;
+use Mvx\ActiveCampaign\Sync\State\RemoteType;
+use Mvx\ActiveCampaign\Sync\State\SyncEntity;
+use Mvx\ActiveCampaign\Sync\State\SyncStateStore;
 use Mvx\ActiveCampaign\Webhook\Event\ActiveCampaignWebhookReceivedEvent;
 use Mvx\ActiveCampaign\Webhook\Inbound\ContactRecordFinder;
 use Mvx\ActiveCampaign\Webhook\Inbox\WebhookPayload;
@@ -37,6 +40,7 @@ final readonly class WebhookFlowBridge implements EventSubscriberInterface
         private ModuleConfig $moduleConfig,
         private Connection $db,
         private EventDispatcherInterface $dispatcher,
+        private SyncStateStore $syncStates,
         #[Autowire(service: 'monolog.logger.activecampaign')]
         private LoggerInterface $logger,
     ) {
@@ -81,6 +85,7 @@ final readonly class WebhookFlowBridge implements EventSubscriberInterface
             'previousStageId' => self::str($deal, 'old_stage') ?? self::str($deal, 'previous_stage'),
             'pipelineId' => self::str($deal, 'pipeline') ?? self::str($deal, 'pipelineid'),
             'status' => self::str($deal, 'status'),
+            'orderId' => $this->orderOfDeal($event->connectionId, self::str($deal, 'id')),
         ];
 
         foreach ($this->customersPerChannel($contact->customerIds) as $customer) {
@@ -99,6 +104,20 @@ final readonly class WebhookFlowBridge implements EventSubscriberInterface
             );
             $this->dispatcher->dispatch($flowEvent, $flowEvent->getName());
         }
+    }
+
+    private function orderOfDeal(string $connectionId, ?string $dealId): ?string
+    {
+        if ($dealId === null) {
+            return null;
+        }
+        foreach ($this->syncStates->findByRemoteId($connectionId, RemoteType::Deal, $dealId) as $state) {
+            if ($state->entity === SyncEntity::Order) {
+                return $state->entityId;
+            }
+        }
+
+        return null;
     }
 
     /**
