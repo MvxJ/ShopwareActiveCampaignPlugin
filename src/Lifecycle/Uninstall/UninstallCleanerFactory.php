@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Lifecycle\Uninstall;
 
 use Doctrine\DBAL\Connection;
+use Monolog\Handler\ErrorLogHandler;
+use Monolog\Logger;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -40,10 +41,16 @@ final class UninstallCleanerFactory
         );
     }
 
+    /**
+     * The application logger is a private service, so it is used only when a project exposes it;
+     * otherwise warnings go to the PHP error log (stderr on the command line).
+     */
     private static function logger(ContainerInterface $container): LoggerInterface
     {
         $logger = $container->has('logger') ? $container->get('logger') : null;
 
-        return $logger instanceof LoggerInterface ? $logger : new NullLogger();
+        return $logger instanceof LoggerInterface
+            ? $logger
+            : new Logger('mvx_active_campaign', [new ErrorLogHandler()]);
     }
 }
