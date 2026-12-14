@@ -169,6 +169,12 @@ final readonly class ConnectionResyncHandler
                 'r.`version_id` = :live AND pv.`sales_channel_id` IN (:channels)',
                 ['channels' => $channels, 'live' => $live],
             ],
+            SyncEntity::WishlistProduct => [
+                '`customer_wishlist_product` r INNER JOIN `customer_wishlist` w ON w.`id` = r.`customer_wishlist_id`',
+                'w.`sales_channel_id` IN (:channels)',
+                ['channels' => $channels],
+            ],
+            SyncEntity::ProductReview => ['`product_review` r', 'r.`customer_id` IS NOT NULL AND r.`sales_channel_id` IN (:channels)', ['channels' => $channels]],
         };
     }
 

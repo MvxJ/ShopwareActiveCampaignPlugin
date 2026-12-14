@@ -21,7 +21,7 @@ use Symfony\Contracts\Service\ResetInterface;
 /**
  * Sales channels of records and the connection a module uses in a sales channel.
  *
- *  - customer, newsletter recipient and order: their own sales channel (customers go to the
+ *  - customer, newsletter recipient, order, wishlist item (its wishlist's) and product review: their own sales channel (customers go to the
  *    connection of the channel they registered in only),
  *  - product: every sales channel the product (or its parent) is visible in, so a product may go to
  *    several connections, and the channels of connections that already have the product (so a
@@ -77,6 +77,9 @@ final class ChannelConnectionMap implements EventSubscriberInterface, ResetInter
                 FROM `activecampaign_sync_state` s
                 INNER JOIN `activecampaign_connection_sales_channel` cs ON cs.`connection_id` = s.`connection_id`
                 WHERE s.`product_id` IN (:ids) AND s.`product_version_id` = :live AND s.`remote_type` = \'product\'',
+            SyncEntity::WishlistProduct => 'SELECT LOWER(HEX(wp.`id`)) AS `id`, LOWER(HEX(w.`sales_channel_id`)) AS `channel`
+                FROM `customer_wishlist_product` wp INNER JOIN `customer_wishlist` w ON w.`id` = wp.`customer_wishlist_id` WHERE wp.`id` IN (:ids)',
+            SyncEntity::ProductReview => 'SELECT LOWER(HEX(`id`)) AS `id`, LOWER(HEX(`sales_channel_id`)) AS `channel` FROM `product_review` WHERE `id` IN (:ids)',
         };
 
         $channels = [];

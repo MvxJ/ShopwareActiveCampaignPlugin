@@ -19,6 +19,7 @@ final readonly class Reindexer
         'contact' => ActiveCampaignContactIndexer::NAME,
         'order' => ActiveCampaignOrderIndexer::NAME,
         'product' => ActiveCampaignProductIndexer::NAME,
+        'custom-object' => ActiveCampaignCustomObjectIndexer::NAME,
     ];
 
     public function __construct(

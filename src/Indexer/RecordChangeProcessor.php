@@ -40,6 +40,8 @@ final readonly class RecordChangeProcessor
         SyncEntity::NewsletterRecipient->value => [RemoteType::Contact],
         SyncEntity::Order->value => [RemoteType::EcomOrder, RemoteType::Deal],
         SyncEntity::Product->value => [RemoteType::Product],
+        SyncEntity::WishlistProduct->value => [RemoteType::CustomObjectRecord],
+        SyncEntity::ProductReview->value => [RemoteType::CustomObjectRecord],
     ];
 
     public function __construct(

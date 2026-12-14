@@ -14,7 +14,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
  * Keeps erased people out of ActiveCampaign: every payload (contact, e-commerce customer, order,
- * abandoned cart, CRM account and deal) whose e-mail address is on the erasure list of the connection
+ * abandoned cart, CRM account and deal, custom object record) whose e-mail address is on the erasure list of the connection
  * is skipped with the code "erased", unless the relationship is new: the record was created after the
  * erasure, or the address gave newsletter consent after it.
  *
@@ -26,6 +26,8 @@ final readonly class ErasureGuard implements EventSubscriberInterface
         'customer' => 'customer',
         'newsletter_recipient' => 'newsletter_recipient',
         'order' => 'order',
+        'customer_wishlist_product' => 'customer_wishlist_product',
+        'product_review' => 'product_review',
     ];
 
     public function __construct(

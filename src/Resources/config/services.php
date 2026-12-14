@@ -32,6 +32,7 @@ use Mvx\ActiveCampaign\Flow\Action\TrackEventAction;
 use Mvx\ActiveCampaign\Flow\Action\UnsubscribeListAction;
 use Mvx\ActiveCampaign\Flow\Action\UpdateFieldAction;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignContactIndexer;
+use Mvx\ActiveCampaign\Indexer\ActiveCampaignCustomObjectIndexer;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignOrderIndexer;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignProductIndexer;
 use Mvx\ActiveCampaign\Log\Entity\LogDefinition;
@@ -245,7 +246,7 @@ return static function (ContainerConfigurator $configurator): void {
     }
 
     // After the core indexers (priority 0), so inherited values and core aggregates are up to date.
-    foreach ([ActiveCampaignContactIndexer::class, ActiveCampaignOrderIndexer::class, ActiveCampaignProductIndexer::class] as $indexer) {
+    foreach ([ActiveCampaignContactIndexer::class, ActiveCampaignOrderIndexer::class, ActiveCampaignProductIndexer::class, ActiveCampaignCustomObjectIndexer::class] as $indexer) {
         $services->set($indexer)
             ->arg('$logger', service('monolog.logger.activecampaign'))
             ->arg('$batchSize', param('mvx_active_campaign.indexer.batch_size'))

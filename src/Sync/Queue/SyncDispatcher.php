@@ -29,6 +29,7 @@ final readonly class SyncDispatcher
         RemoteType::Product->value => SyncProductMessage::class,
         RemoteType::Account->value => SyncAccountMessage::class,
         RemoteType::Deal->value => SyncDealMessage::class,
+        RemoteType::CustomObjectRecord->value => SyncCustomObjectMessage::class,
     ];
 
     public function __construct(
