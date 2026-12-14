@@ -51,7 +51,7 @@ Shopware.Component.register('mvx-active-campaign-field-mapping', {
         },
 
         canEdit() {
-            return this.acl.can('mvx_active_campaign_connection.editor');
+            return this.acl.can('activecampaign.editor');
         },
 
         isContact() {

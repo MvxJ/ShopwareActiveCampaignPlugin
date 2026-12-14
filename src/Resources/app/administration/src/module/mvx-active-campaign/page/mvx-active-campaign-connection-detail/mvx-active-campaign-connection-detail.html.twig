@@ -9,7 +9,7 @@
     {% block mvx_active_campaign_connection_detail_smart_bar_actions %}
     <template #smart-bar-actions>
         <sw-button
-            v-if="!isCreate && acl.can('mvx_active_campaign_connection.deleter')"
+            v-if="!isCreate && acl.can('activecampaign.deleter')"
             variant="danger"
             :disabled="isLoading"
             @click="showDeleteModal = true"

@@ -29,7 +29,7 @@ Shopware.Module.register('mvx-active-campaign', {
             path: 'overview',
             meta: {
                 parentPath: 'sw.settings.index.plugins',
-                privilege: 'mvx_active_campaign.viewer',
+                privilege: 'activecampaign.viewer',
             },
         },
         connectionList: {
@@ -37,7 +37,7 @@ Shopware.Module.register('mvx-active-campaign', {
             path: 'connection',
             meta: {
                 parentPath: 'mvx.active.campaign.overview',
-                privilege: 'mvx_active_campaign_connection.viewer',
+                privilege: 'activecampaign.viewer',
             },
         },
         connectionCreate: {
@@ -45,7 +45,7 @@ Shopware.Module.register('mvx-active-campaign', {
             path: 'connection/create',
             meta: {
                 parentPath: 'mvx.active.campaign.connectionList',
-                privilege: 'mvx_active_campaign_connection.creator',
+                privilege: 'activecampaign.creator',
             },
         },
         connectionDetail: {
@@ -56,7 +56,7 @@ Shopware.Module.register('mvx-active-campaign', {
             },
             meta: {
                 parentPath: 'mvx.active.campaign.connectionList',
-                privilege: 'mvx_active_campaign_connection.viewer',
+                privilege: 'activecampaign.viewer',
             },
         },
         fieldMapping: {
@@ -67,7 +67,7 @@ Shopware.Module.register('mvx-active-campaign', {
             },
             meta: {
                 parentPath: 'mvx.active.campaign.connectionList',
-                privilege: 'mvx_active_campaign_connection.viewer',
+                privilege: 'activecampaign.viewer',
             },
         },
         tags: {
@@ -78,7 +78,7 @@ Shopware.Module.register('mvx-active-campaign', {
             },
             meta: {
                 parentPath: 'mvx.active.campaign.connectionList',
-                privilege: 'mvx_active_campaign_connection.viewer',
+                privilege: 'activecampaign.viewer',
             },
         },
     },
@@ -88,7 +88,7 @@ Shopware.Module.register('mvx-active-campaign', {
             group: 'plugins',
             to: 'mvx.active.campaign.overview',
             icon: 'regular-envelope',
-            privilege: 'mvx_active_campaign.viewer',
+            privilege: 'activecampaign.viewer',
         },
     ],
 });

@@ -197,7 +197,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
         },
 
         canEdit() {
-            return this.acl.can(this.isCreate ? 'mvx_active_campaign_connection.creator' : 'mvx_active_campaign_connection.editor');
+            return this.acl.can(this.isCreate ? 'activecampaign.creator' : 'activecampaign.editor');
         },
 
         salesChannelCriteria() {

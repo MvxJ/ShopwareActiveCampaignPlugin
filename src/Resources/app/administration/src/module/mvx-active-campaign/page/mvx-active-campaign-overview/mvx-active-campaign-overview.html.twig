@@ -52,7 +52,7 @@
                 </router-link>
 
                 <router-link
-                    v-if="acl.can('mvx_active_campaign_connection.viewer')"
+                    v-if="acl.can('activecampaign.viewer')"
                     class="mvx-active-campaign-overview__connections-link"
                     :to="{ name: 'mvx.active.campaign.connectionList' }"
                 >
@@ -62,7 +62,7 @@
 
             {% block mvx_active_campaign_overview_reindex %}
             <sw-card
-                v-if="acl.can('mvx_active_campaign_connection.editor')"
+                v-if="acl.can('activecampaign.editor')"
                 class="mvx-active-campaign-overview__reindex"
                 :title="$tc('mvx-active-campaign.overview.reindexCard')"
                 position-identifier="mvx-active-campaign-overview-reindex"

@@ -57,7 +57,7 @@ Shopware.Component.register('mvx-active-campaign-tags', {
         },
 
         canEdit() {
-            return this.acl.can('mvx_active_campaign_connection.editor');
+            return this.acl.can('activecampaign.editor');
         },
 
         prefix() {

@@ -41,7 +41,7 @@ Shopware.Component.register('mvx-active-campaign-contact-report', {
         },
 
         canRetry() {
-            return this.acl.can('mvx_active_campaign_connection.editor') && (this.report?.failedTotal || 0) > 0;
+            return this.acl.can('activecampaign.editor') && (this.report?.failedTotal || 0) > 0;
         },
     },
 

@@ -1,19 +1,10 @@
+// One key for the whole ActiveCampaign module (Marketing > ActiveCampaign). Viewers see the dashboard,
+// connections, mappings, sync records and the log; editors change configuration and start syncs.
+// The admin routes check the entity privileges below (e.g. activecampaign_connection:update).
 Shopware.Service('privileges').addPrivilegeMappingEntry({
     category: 'permissions',
-    parent: 'settings',
-    key: 'mvx_active_campaign',
-    roles: {
-        viewer: {
-            privileges: ['system_config:read'],
-            dependencies: [],
-        },
-    },
-});
-
-Shopware.Service('privileges').addPrivilegeMappingEntry({
-    category: 'permissions',
-    parent: 'settings',
-    key: 'mvx_active_campaign_connection',
+    parent: 'marketing',
+    key: 'activecampaign',
     roles: {
         viewer: {
             privileges: [
@@ -22,11 +13,18 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
                 'activecampaign_field_mapping:read',
                 'activecampaign_list_mapping:read',
                 'activecampaign_tag_rule:read',
+                'activecampaign_sync_state:read',
+                'activecampaign_log:read',
+                'customer:read',
+                'order:read',
+                'product:read',
+                'newsletter_recipient:read',
                 'rule:read',
                 'rule_condition:read',
-                'activecampaign_sync_state:read',
                 'sales_channel:read',
                 'sales_channel_domain:read',
+                'language:read',
+                'customer_group:read',
                 'system_config:read',
             ],
             dependencies: [],
@@ -46,15 +44,15 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
                 'activecampaign_tag_rule:update',
                 'activecampaign_tag_rule:delete',
             ],
-            dependencies: ['mvx_active_campaign_connection.viewer'],
+            dependencies: ['activecampaign.viewer'],
         },
         creator: {
             privileges: ['activecampaign_connection:create'],
-            dependencies: ['mvx_active_campaign_connection.viewer', 'mvx_active_campaign_connection.editor'],
+            dependencies: ['activecampaign.viewer', 'activecampaign.editor'],
         },
         deleter: {
             privileges: ['activecampaign_connection:delete'],
-            dependencies: ['mvx_active_campaign_connection.viewer'],
+            dependencies: ['activecampaign.viewer'],
         },
     },
 });

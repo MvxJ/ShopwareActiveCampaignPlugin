@@ -12,9 +12,9 @@
     {% block mvx_active_campaign_connection_list_smart_bar_actions %}
     <template #smart-bar-actions>
         <sw-button
-            v-tooltip="{ message: $tc('sw-privileges.tooltip.warning'), disabled: acl.can('mvx_active_campaign_connection.creator'), showOnDisabledElements: true }"
+            v-tooltip="{ message: $tc('sw-privileges.tooltip.warning'), disabled: acl.can('activecampaign.creator'), showOnDisabledElements: true }"
             variant="primary"
-            :disabled="!acl.can('mvx_active_campaign_connection.creator')"
+            :disabled="!acl.can('activecampaign.creator')"
             :router-link="{ name: 'mvx.active.campaign.connectionCreate' }"
         >
             {{ $tc('mvx-active-campaign.connection.list.add') }}
@@ -71,7 +71,7 @@
 
                     <sw-context-menu-item
                         variant="danger"
-                        :disabled="!acl.can('mvx_active_campaign_connection.deleter')"
+                        :disabled="!acl.can('activecampaign.deleter')"
                         @click="deleteConnection = item"
                     >
                         {{ $tc('global.default.delete') }}
