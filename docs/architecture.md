@@ -30,7 +30,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.1.0: `Admin`, `Command`, `Config`, `Lifecycle`.
+Present in 0.2.0: `Admin`, `Api`, `Command`, `Config`, `Lifecycle`.
 
 ### Dependency direction
 
@@ -43,6 +43,39 @@ Admin, Storefront, StoreApi, Command ──► Sync, Config
 - `Api` depends on nothing else in the plugin; `Mapping` depends only on Shopware entities.
 - Nothing depends on `Admin`, `Storefront` or `StoreApi`; they are entry points only.
 - Every layer may read `Config`.
+
+## API layer
+
+```
+ActiveCampaignClientFactory::create(ConnectionCredentials) -> ActiveCampaignClient
+    contacts(), lists(), tags(), ...   typed resource clients and DTOs (Api\Resource\<Name>)
+    resource(CrudResourceType)          generic access to the other v3 resources
+    graphQl()                           Ecom GraphQL API
+        -> RestClient -> Transport      rate limit, send, map errors, retry, log
+```
+
+- `Transport` is the only class that sends HTTP requests (Symfony HttpClient).
+- `RateLimit\AccountRateLimiter` reserves a time slot per account (API host) under a lock, stored
+  in the cache pool `cache.mvx_active_campaign.rate_limiter` (child of `cache.app`).
+  `RateLimit\CooldownRegistry` stores the pause after a 429 in the same pool.
+- Exceptions (`Api\Exception`) decide about retries; the API layer does not depend on Messenger.
+  The sync layer requeues `RetryableApiException`s with `retryAfterSeconds()` as delay and fails
+  permanently on `PermanentApiException`.
+- `ConnectionTest\ConnectionTester` checks a token (`/users/me`), reads `/settings/account` and
+  probes DeepData (`/connections`) and Custom Objects (`/customObjects/schemas`).
+
+The Api classes are not loaded automatically by `services.php`: most of them are per-connection
+objects or DTOs. Only the factory, connection tester, rate limiter, cooldown registry, logger and
+redactor are services.
+
+### Not verified against a live account
+
+No ActiveCampaign account was available while writing the client. These assumptions are marked
+`@todo sandbox` in the code and must be checked with `mvx-active-campaign:api:test` on a sandbox:
+the GraphQL error format (HTTP 200 with `errors[]`, `extensions.code`), the answer of the feature
+probes on plans without DeepData or Custom Objects (assumed 402/403/404), the account name field of
+`/settings/account`, the response of `/import/info`, the paths of goals and conversions, and API
+hosts other than `api-us1`.
 
 ## Module flags
 

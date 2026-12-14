@@ -51,6 +51,48 @@ A disabled module does nothing.
 
 Diagnostics: `debugLogging` and `logPayloads` (payloads may contain personal data).
 
+## ActiveCampaign API client
+
+`Mvx\ActiveCampaign\Api` is the only code that talks to ActiveCampaign. A client is created per
+connection (several accounts per shop are possible):
+
+```php
+$client = $clientFactory->create(ConnectionCredentials::fromStrings($apiUrl, $apiToken));
+$contact = $client->contacts()->sync(new ContactPayload('john@example.com', 'John'));
+```
+
+- **API URL**: the address from *Settings > Developer* in ActiveCampaign, e.g.
+  `https://<account>.api-us1.com`. The application address `*.activehosted.com` is rejected.
+- **Errors**: every failure is an `ActiveCampaignApiException`. `isRetryable()` is true for 429,
+  5xx/408 and network errors (`RateLimitedException`, `ServerErrorException`, `TransportException`);
+  `retryAfterSeconds()` gives the delay for the queue. 4xx errors are permanent.
+- **Retries**: 5xx and network errors are retried in-process up to 3 attempts (500 ms, 1 s backoff with
+  jitter) for idempotent requests only (GET, PUT, DELETE and upserts such as `contact/sync`). A 429
+  with `Retry-After` of at most 5 s is retried once; longer waits throw so the message goes back to
+  the queue.
+- **Rate limit**: ActiveCampaign allows 5 requests per second per account. The plugin keeps at least
+  250 ms between two requests of one account (4 req/s, never more than 5 in a rolling second),
+  across all workers that share `cache.app` and the lock store. A 429 pauses the account for all
+  workers until `Retry-After`. Bulk imports additionally keep 600 ms (several contacts) or 3 s (one
+  contact) between requests. Tunable with the container parameters `mvx_active_campaign.rate_limit.*`.
+  **Several hosts** (more than one server running workers) must use a shared cache and lock store,
+  e.g. Redis for `cache.app` and `LOCK_DSN`; otherwise each host has its own budget and the account
+  limit can be exceeded.
+- **Logging**: Monolog channel `activecampaign` (method, path, status, duration, attempt). Request and
+  response bodies are logged only when both `debugLogging` and `logPayloads` are on. E-mail addresses,
+  phone numbers, names, addresses and the API token are masked; headers are never logged.
+- **Resources**: typed clients for contacts, lists, tags, fields, field values, e-commerce connections,
+  customers and orders, bulk import, webhooks, custom object schemas, users and account information;
+  deals, pipelines, stages, CRM accounts, notes, tasks, automations, forms, campaigns, segments,
+  scores, goals and conversions through the generic `CrudResource` (arrays). The Ecom GraphQL API is
+  available through `graphQl()->execute()`.
+
+Test a connection from the command line (the token is read from `AC_API_TOKEN` or asked for):
+
+```bash
+bin/console mvx-active-campaign:api:test --url=https://<account>.api-us1.com
+```
+
 ## Development
 
 ### Standalone quality checks
@@ -104,6 +146,9 @@ docker compose -p ac67 exec shop bash -c \
 ```
 
 (`APP_SECRET` must be at least 256 bits long for the admin API token; the dockware default is shorter.)
+
+`RateLimitConcurrencyTest` starts five worker processes and takes about 10 seconds; it does not need
+a shop and also runs standalone: `vendor/bin/phpunit tests/Integration/Api/RateLimitConcurrencyTest.php`.
 
 ### Lifecycle smoke test
 
