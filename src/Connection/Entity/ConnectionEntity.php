@@ -117,6 +117,9 @@ final class ConnectionEntity extends Entity
     /** @var array<string, mixed>|null */
     protected ?array $crmSettings = null;
 
+    /** @var array<string, mixed>|null */
+    protected ?array $customObjectSettings = null;
+
     protected ?string $tagPrefix = null;
 
     /**
@@ -406,6 +409,16 @@ final class ConnectionEntity extends Entity
     public function getCrmSettings(): array
     {
         return $this->crmSettings ?? [];
+    }
+
+    /**
+     * Custom object type switches as stored (read them through CustomObject\Settings\CustomObjectSettingsProvider).
+     *
+     * @return array<string, mixed>
+     */
+    public function getCustomObjectSettings(): array
+    {
+        return $this->customObjectSettings ?? [];
     }
 
     /**

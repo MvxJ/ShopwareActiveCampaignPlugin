@@ -16,6 +16,7 @@ use Mvx\ActiveCampaign\Connection\Entity\PersonalDataOptions;
 use Mvx\ActiveCampaign\Connection\Entity\WebhookBounceAction;
 use Mvx\ActiveCampaign\Connection\Exception\ConnectionException;
 use Mvx\ActiveCampaign\Crm\Settings\CrmSettings;
+use Mvx\ActiveCampaign\CustomObject\Settings\CustomObjectSettings;
 use Mvx\ActiveCampaign\Tracking\Event\CustomEventName;
 use Shopware\Core\Framework\Uuid\Uuid;
 
@@ -74,6 +75,7 @@ final readonly class ConnectionInput
         public bool $contactFormSync = false,
         public ?string $contactFormTag = null,
         public ?CrmSettings $crmSettings = null,
+        public ?CustomObjectSettings $customObjectSettings = null,
     ) {
     }
 
@@ -177,6 +179,13 @@ final readonly class ConnectionInput
                 throw ConnectionException::invalidInput('crmSettings', implode(' ', $crmErrors));
             }
         }
+        $customObjectSettings = null;
+        if (\is_array($data['customObjectSettings'] ?? null)) {
+            ['settings' => $customObjectSettings, 'errors' => $customObjectErrors] = CustomObjectSettings::fromArray($data['customObjectSettings']);
+            if ($customObjectErrors !== []) {
+                throw ConnectionException::invalidInput('customObjectSettings', implode(' ', $customObjectErrors));
+            }
+        }
         $logoUrl = self::optionalString($data, 'logoUrl');
         if ($logoUrl !== null && (filter_var($logoUrl, \FILTER_VALIDATE_URL) === false || !str_starts_with($logoUrl, 'https://'))) {
             throw ConnectionException::invalidInput('logoUrl', 'must be an https URL');
@@ -216,6 +225,7 @@ final readonly class ConnectionInput
             self::bool($data, 'contactFormSync', false),
             $contactFormTag,
             $crmSettings,
+            $customObjectSettings,
         );
     }
 

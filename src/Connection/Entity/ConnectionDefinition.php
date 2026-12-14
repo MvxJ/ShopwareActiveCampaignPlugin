@@ -150,6 +150,7 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(new BoolField('contact_form_sync', 'contactFormSync')),
             self::api(new StringField('contact_form_tag', 'contactFormTag')),
             self::api(new JsonField('crm_settings', 'crmSettings')),
+            self::api(new JsonField('custom_object_settings', 'customObjectSettings')),
             self::api((new ManyToManyAssociationField(
                 'salesChannels',
                 SalesChannelDefinition::class,

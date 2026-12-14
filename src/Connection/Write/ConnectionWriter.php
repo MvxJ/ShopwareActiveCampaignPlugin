@@ -107,6 +107,10 @@ final readonly class ConnectionWriter
             // absent in the request: the stored CRM options stay
             $data['crmSettings'] = $input->crmSettings->toArray();
         }
+        if ($input->customObjectSettings !== null) {
+            // absent in the request: the stored switches stay
+            $data['customObjectSettings'] = $input->customObjectSettings->toArray();
+        }
         $features = $existing['features'] ?? [];
         $deepDataConnectionId = $existing['deepDataConnectionId'] ?? null;
 
