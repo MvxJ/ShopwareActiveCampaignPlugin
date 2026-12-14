@@ -75,6 +75,12 @@ final class FakeActiveCampaign
         'dealCustomFieldMeta' => 'dealCustomFieldMetum', 'accountCustomFieldMeta' => 'accountCustomFieldMetum',
     ];
 
+    /** @var array<string, array<mixed>> custom object schemas of every account: id => schema */
+    public array $schemas = [];
+
+    /** @var array<string, array<string, array<mixed>>> custom object records: schema id => external id => record */
+    public array $customObjectRecords = [];
+
     /** @var array<string, array<int, array<mixed>>> CRM objects of every account: resource => id => attributes */
     public array $crm = ['dealTasktypes' => [1 => ['title' => 'Call']]];
 
@@ -157,7 +163,7 @@ final class FakeActiveCampaign
             $method === 'GET' && $path === 'users/me' => self::json(['user' => ['id' => '1', 'username' => 'admin', 'email' => 'admin@' . $host]]),
             $method === 'GET' && $path === 'settings/account' => self::json(['account' => ['account' => 'shop.activehosted.com', 'name' => 'Account ' . $host]]),
             $method === 'GET' && $path === 'connections' => self::json(['connections' => [], 'meta' => ['total' => '0']]),
-            $method === 'GET' && $path === 'customObjects/schemas' => self::json(['schemas' => [], 'meta' => ['total' => 0]]),
+            str_starts_with($path, 'customObjects/') => $this->customObjectEndpoint($method, $path, self::decode($body)),
             $method === 'POST' && $path === 'connections' => $this->createdConnection($body),
             $method === 'DELETE' && str_starts_with($path, 'connections/') => self::json([]),
             $method === 'POST' && $path === 'ecom/graphql' => $this->graphQl(self::decode($body)),
@@ -169,6 +175,60 @@ final class FakeActiveCampaign
             preg_match('#^(' . implode('|', array_keys(self::CRM_RESOURCES)) . ')(?:/(\d+))?$#', $path, $crm) === 1 => $this->crmEndpoint($method, $crm[1], isset($crm[2]) ? (int) $crm[2] : null, $query, self::decode($body)),
             default => $this->contactEndpoint($method, $path, $query, self::decode($body)),
         };
+    }
+
+    /**
+     * Custom object schemas (create, read, full replace) and records (upsert by external id, delete
+     * by external id). Records of an unknown schema answer 404.
+     *
+     * @param array<mixed> $body
+     */
+    private function customObjectEndpoint(string $method, string $path, array $body): MockResponse
+    {
+        $schema = \is_array($body['schema'] ?? null) ? $body['schema'] : [];
+        if ($path === 'customObjects/schemas') {
+            if ($method === 'GET') {
+                return self::json(['schemas' => array_values($this->schemas), 'meta' => ['total' => \count($this->schemas)]]);
+            }
+            $id = 'schema-' . ++$this->nextId;
+            $this->schemas[$id] = ['id' => $id, 'visibility' => 'private'] + $schema;
+
+            return self::json(['schema' => $this->schemas[$id]], 201);
+        }
+        if (preg_match('#^customObjects/schemas/([^/]+)$#', $path, $match) === 1) {
+            $id = $match[1];
+            if (!isset($this->schemas[$id])) {
+                return self::json(['message' => 'No Result found for Schema'], 404);
+            }
+            if ($method === 'PUT') {
+                $this->schemas[$id] = ['id' => $id, 'visibility' => 'private'] + $schema;
+            }
+
+            return self::json(['schema' => $this->schemas[$id]]);
+        }
+        if (preg_match('#^customObjects/records/([^/]+)(?:/external/([^/]+))?$#', $path, $match) === 1) {
+            $schemaId = $match[1];
+            if (!isset($this->schemas[$schemaId])) {
+                return self::json(['message' => 'No Result found for Schema'], 404);
+            }
+            $externalId = $match[2] ?? null;
+            if ($method === 'DELETE' && $externalId !== null) {
+                if (!isset($this->customObjectRecords[$schemaId][$externalId])) {
+                    return self::json(['message' => 'No Result found for Record'], 404);
+                }
+                unset($this->customObjectRecords[$schemaId][$externalId]);
+
+                return self::json([], 202);
+            }
+            $record = \is_array($body['record'] ?? null) ? $body['record'] : [];
+            $externalId = \is_string($record['externalId'] ?? null) ? $record['externalId'] : '';
+            $existing = $this->customObjectRecords[$schemaId][$externalId]['id'] ?? 'record-' . ++$this->nextId;
+            $this->customObjectRecords[$schemaId][$externalId] = ['id' => $existing] + $record;
+
+            return self::json(['record' => $this->customObjectRecords[$schemaId][$externalId]], 201);
+        }
+
+        return self::json(['message' => 'Not found'], 404);
     }
 
     /**
