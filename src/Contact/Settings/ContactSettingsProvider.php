@@ -37,7 +37,7 @@ final class ContactSettingsProvider implements EventSubscriberInterface, ResetIn
         }
 
         $row = $this->connection->fetchAssociative(
-            'SELECT `sync_guests`, `contact_note`, `contact_delete_mode` FROM `activecampaign_connection` WHERE `id` = :id',
+            'SELECT `sync_guests`, `contact_note`, `contact_delete_mode`, `tag_prefix`, `default_tags`, `event_tags` FROM `activecampaign_connection` WHERE `id` = :id',
             ['id' => Uuid::fromHexToBytes($connectionId)],
         );
         if ($row === false) {
@@ -48,7 +48,20 @@ final class ContactSettingsProvider implements EventSubscriberInterface, ResetIn
             (bool) $row['sync_guests'],
             (bool) $row['contact_note'],
             ContactDeleteMode::tryFrom(\is_string($row['contact_delete_mode']) ? $row['contact_delete_mode'] : '') ?? ContactDeleteMode::Delete,
+            \is_string($row['tag_prefix']) ? $row['tag_prefix'] : '',
+            array_values(array_filter(self::json($row['default_tags']), static fn (mixed $tag): bool => \is_string($tag) && trim($tag) !== '')),
+            self::json($row['event_tags']),
         );
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function json(mixed $value): array
+    {
+        $decoded = \is_string($value) ? json_decode($value, true) : null;
+
+        return \is_array($decoded) ? $decoded : [];
     }
 
     public function reset(): void

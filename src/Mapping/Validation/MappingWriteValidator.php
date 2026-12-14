@@ -6,6 +6,7 @@ namespace Mvx\ActiveCampaign\Mapping\Validation;
 
 use Doctrine\DBAL\Connection;
 use Mvx\ActiveCampaign\Api\Resource\Field\FieldType;
+use Mvx\ActiveCampaign\Config\TagName;
 use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\Field\MappingDirection;
 use Mvx\ActiveCampaign\Mapping\Field\Source\SourceCatalog;
@@ -118,6 +119,13 @@ final readonly class MappingWriteValidator implements EventSubscriberInterface
 
         if ($entityName === FieldMappingDefinition::ENTITY_NAME) {
             self::validateSourceAndTarget($payload, $violations);
+        }
+
+        if ($entityName === TagRuleDefinition::ENTITY_NAME && \array_key_exists('tag_name', $payload)) {
+            $error = TagName::error($payload['tag_name']);
+            if ($error !== null) {
+                $violations->add(self::violation($error, '/tagName', $payload['tag_name']));
+            }
         }
 
         return $violations;

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Connection\Validation;
 
 use Mvx\ActiveCampaign\Config\BusinessEvent;
+use Mvx\ActiveCampaign\Config\EventTag;
 use Mvx\ActiveCampaign\Config\Module;
+use Mvx\ActiveCampaign\Config\TagName;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
@@ -48,6 +50,12 @@ final readonly class ConnectionWriteValidator implements EventSubscriberInterfac
             self::validateToggles($payload['module_toggles'] ?? null, '/moduleToggles', static fn (string $name): bool => Module::tryFrom($name) !== null, $violations);
             self::validateToggles($payload['event_toggles'] ?? null, '/eventToggles', static fn (string $name): bool => BusinessEvent::tryFrom($name) !== null, $violations);
 
+            $prefix = $payload['tag_prefix'] ?? null;
+            if ($prefix !== null && (!\is_string($prefix) || mb_strlen($prefix) > 32 || str_contains($prefix, ',') || ltrim($prefix) !== $prefix)) {
+                $violations->add(self::violation('The tag prefix has at most 32 characters, no commas and no leading spaces.', '/tagPrefix', $prefix));
+            }
+            self::validateEventTags($payload['event_tags'] ?? null, $violations);
+
             if ($violations->count() > 0) {
                 $event->getExceptions()->add(new WriteConstraintViolationException($violations, $command->getPath()));
             }
@@ -67,6 +75,23 @@ final readonly class ConnectionWriteValidator implements EventSubscriberInterfac
         foreach (\is_array($decoded) ? $decoded : [] as $name => $enabled) {
             if (!\is_string($name) || !$known($name) || !\is_bool($enabled)) {
                 $violations->add(self::violation('Unknown name or non-boolean switch.', $path, $name));
+            }
+        }
+    }
+
+    private static function validateEventTags(mixed $eventTags, ConstraintViolationList $violations): void
+    {
+        if (!\is_string($eventTags)) {
+            return;
+        }
+
+        $decoded = json_decode($eventTags, true);
+        foreach (\is_array($decoded) ? $decoded : [] as $key => $option) {
+            $valid = \is_string($key) && EventTag::tryFrom($key) !== null && \is_array($option)
+                && \is_bool($option['enabled'] ?? true)
+                && (!isset($option['name']) || TagName::error($option['name']) === null);
+            if (!$valid) {
+                $violations->add(self::violation('Unknown event tag or invalid option (enabled: bool, name: tag name).', '/eventTags', $key));
             }
         }
     }

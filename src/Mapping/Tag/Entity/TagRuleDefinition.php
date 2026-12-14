@@ -22,8 +22,10 @@ use Shopware\Core\Framework\DataAbstractionLayer\Field\StringField;
 use Shopware\Core\Framework\DataAbstractionLayer\FieldCollection;
 
 /**
- * "When the Rule Builder rule matches, add (or remove) this tag." The rule is a plain foreign key
- * (database cascade on delete) without an association, so the core rule definition is not extended.
+ * "When the Rule Builder rule matches, add (or remove) this tag." The rule is extended with the
+ * reverse association (RuleTagRuleExtension) for the rule assignments in the administration; the
+ * database foreign key cascades on delete as well. The tag name is stored without the
+ * connection's prefix.
  */
 final class TagRuleDefinition extends EntityDefinition
 {
@@ -64,6 +66,7 @@ final class TagRuleDefinition extends EntityDefinition
             new BoolField('active', 'active'),
             new IntField('position', 'position'),
             new ManyToOneAssociationField('connection', 'connection_id', ConnectionDefinition::class, 'id', false),
+            new ManyToOneAssociationField('rule', 'rule_id', RuleDefinition::class, 'id', false),
         ]));
     }
 

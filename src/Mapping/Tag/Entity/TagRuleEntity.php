@@ -6,6 +6,7 @@ namespace Mvx\ActiveCampaign\Mapping\Tag\Entity;
 
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
 use Mvx\ActiveCampaign\Mapping\Tag\TagAction;
+use Shopware\Core\Content\Rule\RuleEntity;
 use Shopware\Core\Framework\DataAbstractionLayer\Entity;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityIdTrait;
 
@@ -28,6 +29,8 @@ final class TagRuleEntity extends Entity
     protected int $position = 0;
 
     protected ?ConnectionEntity $connection = null;
+
+    protected ?RuleEntity $rule = null;
 
     public function getConnectionId(): string
     {
@@ -67,5 +70,10 @@ final class TagRuleEntity extends Entity
     public function getConnection(): ?ConnectionEntity
     {
         return $this->connection;
+    }
+
+    public function getRule(): ?RuleEntity
+    {
+        return $this->rule;
     }
 }

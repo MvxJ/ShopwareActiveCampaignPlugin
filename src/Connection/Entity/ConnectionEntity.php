@@ -68,6 +68,15 @@ final class ConnectionEntity extends Entity
 
     protected ?\DateTimeInterface $fieldMappingChangedAt = null;
 
+    protected ?\DateTimeInterface $tagRulesChangedAt = null;
+
+    protected ?string $tagPrefix = null;
+
+    /**
+     * @var array<string, mixed>|null
+     */
+    protected ?array $eventTags = null;
+
     protected ?SalesChannelCollection $salesChannels = null;
 
     protected ?FieldMappingCollection $fieldMappings = null;
@@ -228,6 +237,27 @@ final class ConnectionEntity extends Entity
     public function getFieldMappingChangedAt(): ?\DateTimeInterface
     {
         return $this->fieldMappingChangedAt;
+    }
+
+    public function getTagPrefix(): string
+    {
+        return $this->tagPrefix ?? '';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getEventTags(): array
+    {
+        return $this->eventTags ?? [];
+    }
+
+    /**
+     * Last change of the tag rules or tag options that has not been re-checked or dismissed yet.
+     */
+    public function getTagRulesChangedAt(): ?\DateTimeInterface
+    {
+        return $this->tagRulesChangedAt;
     }
 
     public function getFieldMappings(): ?FieldMappingCollection

@@ -41,6 +41,8 @@ final class ConnectionDefinition extends EntityDefinition
 {
     public const ENTITY_NAME = 'activecampaign_connection';
 
+    public const DEFAULT_TAG_PREFIX = 'shopware:';
+
     public function getEntityName(): string
     {
         return self::ENTITY_NAME;
@@ -68,6 +70,7 @@ final class ConnectionDefinition extends EntityDefinition
             'syncGuests' => false,
             'contactNote' => true,
             'contactDeleteMode' => ContactDeleteMode::Delete->value,
+            'tagPrefix' => self::DEFAULT_TAG_PREFIX,
         ];
     }
 
@@ -90,6 +93,8 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(self::system(new JsonField('features', 'features'))),
             self::api(new StringField('default_list_id', 'defaultListId', 64)),
             self::api(new JsonField('default_tags', 'defaultTags')),
+            self::api(new StringField('tag_prefix', 'tagPrefix', 32)),
+            self::api(new JsonField('event_tags', 'eventTags')),
             self::api(new StringField('double_opt_in_mode', 'doubleOptInMode', 16)),
             self::api(new JsonField('module_toggles', 'moduleToggles')),
             self::api(new JsonField('event_toggles', 'eventToggles')),
@@ -97,6 +102,7 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(new BoolField('contact_note', 'contactNote')),
             self::api(new StringField('contact_delete_mode', 'contactDeleteMode', 16)),
             self::api(self::system(new DateTimeField('field_mapping_changed_at', 'fieldMappingChangedAt'))),
+            self::api(self::system(new DateTimeField('tag_rules_changed_at', 'tagRulesChangedAt'))),
             self::api((new ManyToManyAssociationField(
                 'salesChannels',
                 SalesChannelDefinition::class,
