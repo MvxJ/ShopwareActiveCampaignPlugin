@@ -31,8 +31,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.5.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Lifecycle`, `Mapping`, `Migration`,
-`Sync`.
+Present in 0.6.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Indexer`, `Lifecycle`, `Mapping`,
+`Migration`, `Sync`.
 
 ### Dependency direction
 
@@ -129,8 +129,9 @@ hosts other than `api-us1`.
 ## Sync engine (queue)
 
 ```
-06 indexers ─ PayloadFactory + SyncStateStore::markPending ─┐
-07 subscribers, 19 admin, 24 CLI, retry task ───────────────┴► Queue\SyncDispatcher
+Indexer\*Indexer ─► Indexer\RecordChangeProcessor ─ PayloadFactory + SyncStateStore::markPendingMany ─┐
+07 subscribers (record re-sync), 19 admin, 24 CLI ─► RecordChangeProcessor                           │
+retry task, operation messages ──────────────────────────────────────────────────────────────────────┴► Queue\SyncDispatcher
    ─► Messenger (routing overwrite) ─► activecampaign | activecampaign_bulk
    ─► Engine\SyncRecordsHandler ─ PayloadFactory ─ SyncGate ─ RecordLock ─ RemoteWriterInterface ─► Api
 ```
@@ -174,6 +175,66 @@ hosts other than `api-us1`.
 Configuration of the transports is bundle configuration in
 `Resources/config/packages/mvx_active_campaign_messenger.php`; `MvxActiveCampaign::build()` loads the
 plugin's `packages` directory, which Shopware does not do for plugins by itself.
+
+## Indexers
+
+`Indexer` holds three Shopware entity indexers (tag `shopware.entity_indexer`, priority -100, after
+the core indexers). They extend `EntityIndexer` directly (required by Shopware's extension checks) and
+share their code through the trait `SyncIndexerBehaviour`:
+
+| Indexer (name)                                     | Root records (kinds)                     | Remote types |
+|----------------------------------------------------|------------------------------------------|--------------|
+| `ActiveCampaignContactIndexer` (`activecampaign.contact`) | customer, newsletter recipient without customer, customer group (fan-out), order customer (aggregates) | contact, ecom_customer |
+| `ActiveCampaignOrderIndexer` (`activecampaign.order`)     | order (live)                             | ecom_order |
+| `ActiveCampaignProductIndexer` (`activecampaign.product`) | product (live, with variants of written parents) | product |
+
+- **Boundary to subscribers (07)**: indexers sync the *state* of records; subscribers dispatch
+  *events in time* (tracking, deletes, carts, automations) as operation messages. Deletes of root
+  records are not handled by indexers. Code that needs a record re-synced calls
+  `RecordChangeProcessor::process(SyncEntity, ids, Lane, ?remoteTypes)` (public service, returns an
+  `IndexingOutcome`), never `SyncDispatcher::dispatchRecords()` for record data.
+- **update()**: `WrittenIds` reads ids of insert/update results (live version only; whole event
+  dropped for a draft context; updates of noise fields such as `lastLogin`, `password`, `updatedAt`
+  dropped; deletes only for children with the parent in the key), `RootIdResolver` maps children to
+  roots with one query per child entity. Returns `null` when no target has a payload builder or no sales
+  channel is assigned to a connection (the module gate is asked in handle() only, so a write of a
+  connection never memoizes its half-written state), or when the Sync API header `indexing-skip` names the indexer (Shopware itself
+  filters only options by it). The message is queued (`forceQueue`) for more than 50 ids and Store
+  API writes. Message data are `kind:id` strings.
+- **handle()**: checks `$message->allow()` for the indexer name and the options
+  (`activecampaign.contact.{contact,ecom-customer,order-aggregates}`), chooses the lane (bulk for full
+  indexing and more than `mvx_active_campaign.indexer.bulk_threshold` = 500 ids) and logs one line
+  with counts (channel `activecampaign`, no payloads).
+- **RecordChangeProcessor**, per chunk of `mvx_active_campaign.indexer.batch_size` (200) and remote
+  type: sales channels of the records (`ChannelConnectionMap`, one query: customer, newsletter
+  recipient and order by their channel; product by its and its parent's visibilities), connection per
+  (module, channel) through `ConnectionModuleGate` (memoized, reset on connection writes), payloads
+  through `PayloadFactory` with `Context::createCLIContext()` (the queue handler uses the same, so the
+  hashes are equal), `markPendingMany()`, then `dispatchRecords()` for `Enqueue` only. Gated records
+  and remote types without a builder leave no state and no message. Queries per chunk are constant:
+  channels 1, per target builder queries, state read 1 and write <= 2 per 500 records.
+- **iterate()**: own keyset query per kind (ordered by id, `batch_size` rows) over the sales channels
+  where one of the indexer's modules is enabled; `null` when there is none (and `getTotal()` 0).
+  Offsets are `{kind, lastId}`. Messages carry `isFullIndexing`, so they use the bulk lane.
+  `Reindexer::reindex(types)` (admin route `POST /api/_action/mvx-active-campaign/reindex`, ACL
+  `activecampaign_connection:update`) dispatches core `IterateEntityIndexerMessage`s.
+- **Payload builders** must build only from the record ids and the connection id: the indexer and
+  the handler may pass differently loaded connection entities (the handler loads the sales channels,
+  the indexer does not).
+- **Customer aggregates** (`Sync\Aggregate\CustomerAggregateLoader`, two queries per batch): order
+  count, lifetime and average value (integer cents, default currency), last order date (UTC) and
+  favourite category, for orders of the connection's channels, live version, not cancelled. Builders
+  (08, 11) expose them as `aggregate.*` sources, so they are part of the hash; that is why order
+  writes re-hash their customers.
+- Verified on 6.6 and 6.7: `EntityIndexer` and `EntityIndexingMessage` (`forceQueue`,
+  `isFullIndexing`) have the same API; `dal:refresh:index --only/--skip` take comma-separated names
+  (no wildcards); `IterateEntityIndexerMessage(name, offset, skip)`.
+
+## Dates
+
+All dates the plugin writes with plain SQL are UTC, like DAL dates: `SyncStateStore` converts every
+`DateTimeImmutable` to UTC before formatting and `SyncStateRecord` reads stored values as UTC. SQL
+`NOW()` is not used (MySQL may run in local time, e.g. Europe/Berlin in the dockware shops).
 
 ## Module flags
 

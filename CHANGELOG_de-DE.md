@@ -1,3 +1,8 @@
+# 0.6.0
+
+* Entity-Indexer für Kontakte, Bestellungen und Produkte: geänderte Datensätze werden mit einer Nachricht pro tatsächlicher Änderung eingereiht, unveränderte Speichervorgänge, Entwürfe und deaktivierte Kanäle erzeugen keine, Importe und die Sync-API werden gebündelt über die Bulk-Spur indexiert, vollständige historische Synchronisierung mit `dal:refresh:index` und aus der Administration, Bestellstatistiken der Kunden für Payloads
+* Datumswerte des Sync-Status werden unabhängig von der Zeitzone von PHP und Datenbank in UTC gespeichert
+
 # 0.5.0
 
 * Warteschlange und Sync-Engine: eigene Messenger-Transporte für Live- und Massen-Synchronisation, entprellte und zusammengefasste Änderungen, Payload-Builder und Writer pro Datensatztyp mit einem Event zum Ändern der Payloads, Wiederholungen mit Backoff per geplanter Aufgabe, Bulk-Import-Spur, Aufgaben zum Aktualisieren der Metadaten und zum Aufräumen sowie Entfernen wartender Nachrichten bei der Deinstallation

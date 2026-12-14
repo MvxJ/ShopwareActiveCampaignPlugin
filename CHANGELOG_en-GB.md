@@ -1,3 +1,8 @@
+# 0.6.0
+
+* Entity indexers for contacts, orders and products: changed records are queued with one message per real change and none for unchanged saves, drafts or disabled channels, imports and the Sync API are indexed in batches on the bulk lane, full historical synchronisation with `dal:refresh:index` and from the administration, customer order statistics for payloads
+* Sync state dates are stored in UTC regardless of the PHP and database time zone
+
 # 0.5.0
 
 * Queue and sync engine: own Messenger transports for live and bulk syncs, debounced and coalesced changes, payload builders and writers per record type with an event to change payloads, retries with backoff by a scheduled task, bulk import lane, metadata refresh and pruning tasks, and removal of queued messages on uninstall

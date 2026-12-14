@@ -175,6 +175,58 @@ and sent by a Messenger worker.
   in the `failed` transport from `messenger_messages`. Messages on Redis or AMQP are not reachable;
   workers drop them after the uninstall.
 
+## Record synchronisation (indexers)
+
+Shopware entity indexers detect changes of contacts, orders and products and queue them; they never
+call ActiveCampaign. Every write through the DAL counts: administration, Admin and Store API, Sync
+API, imports and state transitions (order, payment and delivery states are part of the order).
+
+| Indexer                  | Records                                                | Watched changes |
+|--------------------------|--------------------------------------------------------|-----------------|
+| `activecampaign.contact` | customers, newsletter recipients without customer account | customer, address, tags, newsletter recipient, customer group (all its customers), orders (order statistics) |
+| `activecampaign.order`   | orders (live version)                                  | order, line items, transactions, deliveries, addresses, order customer |
+| `activecampaign.product` | products visible in a connected sales channel          | product, translations, prices, media, categories, visibilities, SEO URLs; a parent change includes its variants |
+
+- **Only real changes are sent**: the indexer builds the payload of the changed records, compares its
+  hash with the sync state and queues only changed ones. Saving a record without changes, changing a
+  field that is not mapped, logging in or changing the password queues nothing.
+- **Drafts**: changes of an order (or product) in a draft version, e.g. while an order is edited in
+  the administration, are ignored until the version is merged.
+- **Sales channels**: a customer goes to the connection of the sales channel it registered in; a
+  product to the connection of every sales channel it is visible in. Records of channels without an
+  active connection or with the module switched off get no sync state and no message.
+- **Imports**: writes of more than 50 records, Store API writes (checkout, registration) and writes
+  with the header `indexing-behavior: use-queue-indexing` are indexed by the worker (core `async`
+  transport); more than 500
+  records in one write go to the bulk lane (`mvx_active_campaign.indexer.bulk_threshold`).
+  The header `indexing-skip` of the Sync API also accepts our indexer and option names. Writes with
+  `indexing-behavior: disable-indexing` are not seen at all: run a reindex afterwards.
+- **Full (historical) synchronisation**: queues all records of the connected sales channels, including
+  orders placed before the installation, on the bulk lane. Records already sent unchanged are skipped,
+  so a repeated run is cheap.
+
+  ```bash
+  bin/console dal:refresh:index --only=activecampaign.contact,activecampaign.order,activecampaign.product
+  bin/console dal:refresh:index --only=activecampaign.product --use-queue       # products only, on the queue
+  bin/console dal:refresh:index --skip=activecampaign.contact                  # everything except contacts
+  bin/console dal:refresh:index --only=activecampaign.contact --skip=activecampaign.contact.ecom-customer
+  ```
+
+  `--only` takes a comma-separated list of indexer names (no wildcards). Options of the contact
+  indexer: `activecampaign.contact.contact`, `activecampaign.contact.ecom-customer` and
+  `activecampaign.contact.order-aggregates` (re-hash customers when their orders change). In the
+  administration: *Settings > Extensions > ActiveCampaign > Full synchronisation* (needs the
+  connection editor permission), or `POST /api/_action/mvx-active-campaign/reindex` with
+  `{"types": ["contact", "order", "product"]}` (no types: all). Both run on the message queue.
+- **Not automatic**: changing a mapping or a module switch does not resend existing records; start a
+  full synchronisation afterwards. Renaming a category or a media file does not re-send its products:
+  run the product reindex.
+- **Customer statistics** for payloads (`aggregate.*` sources: `orderCount`, `lifetimeValue`,
+  `averageOrderValue`, `lastOrderDate`, `favouriteCategoryId`, `favouriteCategoryName`) count the
+  orders of the connection's sales channels in the default currency, without cancelled orders.
+- Until the payload builders of the following releases are installed, the indexers find nothing to
+  build and do nothing.
+
 ## ActiveCampaign API client
 
 `Mvx\ActiveCampaign\Api` is the only code that talks to ActiveCampaign. A client is created per
