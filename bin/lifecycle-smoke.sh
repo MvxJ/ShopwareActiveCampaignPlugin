@@ -66,6 +66,16 @@ seed_task() {
              3600, 3600, 'scheduled', NOW(3), NOW(3))"
 }
 
+# Messages of the plugin queues and a plugin message in the failure transport (JSON serializer headers).
+seed_messages() {
+    local queue
+    for queue in activecampaign activecampaign_bulk failed; do
+        sql "INSERT INTO messenger_messages (body, headers, queue_name, created_at, available_at)
+             VALUES ('{}', CONCAT('{\"type\":\"Mvx', CHAR(92), CHAR(92), 'ActiveCampaign', CHAR(92), CHAR(92), 'Sync\"}'),
+                 '${queue}', NOW(), NOW())"
+    done
+}
+
 plugin_tables() {
     php -r 'require $argv[1]; echo implode(" ", Mvx\ActiveCampaign\Lifecycle\Uninstall\PluginTables::ALL);' \
         "${PLUGIN_DIR}/src/Lifecycle/Uninstall/PluginTables.php"
@@ -83,6 +93,8 @@ assert_clean() {
         'no plugin scheduled tasks left'
     assert_count 0 "SELECT COUNT(*) FROM migration WHERE class LIKE 'Mvx\\\\\\\\ActiveCampaign%'" \
         'no plugin migrations left'
+    assert_count 0 "SELECT COUNT(*) FROM messenger_messages WHERE queue_name IN ('activecampaign', 'activecampaign_bulk')
+        OR (queue_name = 'failed' AND headers LIKE '%Mvx%ActiveCampaign%')" 'no plugin messages left'
 
     local table
     for table in $(plugin_tables); do
@@ -129,6 +141,7 @@ assert_seeds_remain
 
 step 'Full uninstall'
 seed_task
+seed_messages
 $CONSOLE plugin:uninstall "$PLUGIN"
 assert_clean
 

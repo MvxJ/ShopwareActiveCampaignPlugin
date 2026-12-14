@@ -15,8 +15,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *
  * During uninstall the plugin is already deactivated, so none of its own services exist in the
  * container and a tagged iterator cannot be used. The cleaners are therefore built by hand from
- * public core services. Add new cleaners here, for example a cleaner for the message queue or
- * a best-effort cleaner that removes the webhooks registered in ActiveCampaign
+ * public core services. Add new cleaners here, for example a best-effort cleaner that removes the webhooks registered in ActiveCampaign
  * (remote, priority >= UninstallCleanerInterface::REMOTE_PRIORITY).
  */
 final class UninstallCleanerFactory
@@ -35,6 +34,7 @@ final class UninstallCleanerFactory
             [
                 new ScheduledTaskCleaner($connection),
                 new SystemConfigCleaner($connection),
+                new MessengerQueueCleaner($connection),
                 new DropTablesCleaner($connection, $tables),
             ],
             self::logger($container),
