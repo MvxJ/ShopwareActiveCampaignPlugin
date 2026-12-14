@@ -43,7 +43,7 @@ final readonly class LogStore
             'category' => $category->value,
             'code' => $code === null ? null : mb_substr($code, 0, 64),
             'message' => mb_substr($message, 0, 1024),
-            'context' => $context === [] ? null : json_encode($context, \JSON_THROW_ON_ERROR | \JSON_PARTIAL_OUTPUT_ON_ERROR | \JSON_INVALID_UTF8_SUBSTITUTE),
+            'context' => $context === [] ? null : json_encode($context, \JSON_PARTIAL_OUTPUT_ON_ERROR | \JSON_INVALID_UTF8_SUBSTITUTE),
             'entity_name' => $entityName,
             'entity_id' => $entityId === null ? null : Uuid::fromHexToBytes($entityId),
             'created_at' => self::date($at),
@@ -72,15 +72,20 @@ final readonly class LogStore
      */
     public function countRateLimited(string $accountKey, \DateTimeImmutable $since): int
     {
-        return (int) $this->connection->fetchOne(
+        return self::toInt($this->connection->fetchOne(
             'SELECT COUNT(*) FROM `' . self::TABLE . '`
              WHERE `created_at` >= :since AND `code` = :code AND JSON_UNQUOTE(JSON_EXTRACT(`context`, \'$.account\')) = :account',
             ['since' => self::date($since), 'code' => 'http_429', 'account' => $accountKey],
-        );
+        ));
     }
 
     private static function date(\DateTimeImmutable $date): string
     {
         return $date->setTimezone(new \DateTimeZone('UTC'))->format(Defaults::STORAGE_DATE_TIME_FORMAT);
+    }
+
+    private static function toInt(mixed $value): int
+    {
+        return is_numeric($value) ? (int) $value : 0;
     }
 }

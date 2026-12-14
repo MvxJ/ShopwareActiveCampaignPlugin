@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Sync\Engine;
 
-use Mvx\ActiveCampaign\Connection\Write\ConnectionStatusRecorder;
 use Doctrine\DBAL\Exception as DbalException;
+use Mvx\ActiveCampaign\Connection\Write\ConnectionStatusRecorder;
 use Mvx\ActiveCampaign\Sync\Queue\AbstractOperationMessage;
 use Mvx\ActiveCampaign\Sync\Queue\SyncDispatcher;
 use Psr\Log\LoggerInterface;

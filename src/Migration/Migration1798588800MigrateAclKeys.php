@@ -42,7 +42,7 @@ final class Migration1798588800MigrateAclKeys extends MigrationStep
         $roles = $connection->fetchAllKeyValue('SELECT `id`, `privileges` FROM `acl_role` WHERE `privileges` LIKE :pattern', ['pattern' => '%mvx_active_campaign%']);
 
         foreach ($roles as $id => $json) {
-            $privileges = json_decode((string) $json, true);
+            $privileges = json_decode(self::toString($json), true);
             if (!\is_array($privileges)) {
                 continue;
             }
@@ -77,5 +77,10 @@ final class Migration1798588800MigrateAclKeys extends MigrationStep
         }
 
         return array_values(array_unique($result));
+    }
+
+    private static function toString(mixed $value): string
+    {
+        return \is_scalar($value) ? (string) $value : '';
     }
 }
