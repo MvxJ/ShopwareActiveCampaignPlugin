@@ -12,6 +12,9 @@ use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionSalesChannelDefinition;
 use Mvx\ActiveCampaign\Connection\Secret\SecretKey;
 use Mvx\ActiveCampaign\Contact\Request\ContactRequestFactory;
+use Mvx\ActiveCampaign\Contact\Tag\Change\TagRecheckTask;
+use Mvx\ActiveCampaign\Contact\Tag\Remote\RemoteTagStore;
+use Mvx\ActiveCampaign\Contact\Tag\Remote\TagIdStoreInterface;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignContactIndexer;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignOrderIndexer;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignProductIndexer;
@@ -143,7 +146,7 @@ return static function (ContainerConfigurator $configurator): void {
             ->tag('shopware.entity.definition', ['entity' => $definition::ENTITY_NAME]);
     }
 
-    foreach ([SyncRetryTask::class, SyncPruneTask::class, MetadataRefreshTask::class] as $task) {
+    foreach ([SyncRetryTask::class, SyncPruneTask::class, MetadataRefreshTask::class, TagRecheckTask::class] as $task) {
         $services->set($task)->tag('shopware.scheduled.task');
     }
 
@@ -155,6 +158,8 @@ return static function (ContainerConfigurator $configurator): void {
             ->arg('$bulkThreshold', param('mvx_active_campaign.indexer.bulk_threshold'))
             ->tag('shopware.entity_indexer', ['priority' => -100]);
     }
+
+    $services->alias(TagIdStoreInterface::class, RemoteTagStore::class);
 
     $services->set(SecretKey::class)
         ->factory([SecretKey::class, 'fromConfiguration'])
