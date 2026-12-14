@@ -6,6 +6,9 @@ namespace Mvx\ActiveCampaign\Command;
 
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Config\ModuleConfig;
+use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
+use Mvx\ActiveCampaign\Connection\ConnectionResolver;
+use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -19,6 +22,8 @@ final class StatusCommand extends Command
 {
     public function __construct(
         private readonly ModuleConfig $moduleConfig,
+        private readonly ConnectionResolver $connectionResolver,
+        private readonly ConnectionModuleGate $moduleGate,
     ) {
         parent::__construct();
     }
@@ -44,15 +49,24 @@ final class StatusCommand extends Command
             return self::INVALID;
         }
 
+        $context = Context::createDefaultContext();
+        $connection = $salesChannelId !== null ? $this->connectionResolver->forSalesChannel($salesChannelId, $context) : null;
+
         $rows = array_map(
-            fn (Module $module): array => [
-                $module->value,
-                $this->moduleConfig->isEnabled($module, $salesChannelId) ? 'enabled' : 'disabled',
-            ],
+            fn (Module $module): array => array_merge(
+                [$module->value, $this->moduleConfig->isEnabled($module, $salesChannelId) ? 'enabled' : 'disabled'],
+                $salesChannelId !== null ? [$this->moduleGate->isEnabled($module, $salesChannelId, $context) ? 'enabled' : 'disabled'] : [],
+            ),
             Module::cases(),
         );
 
-        $io->table(['Module', 'Status'], $rows);
+        if ($salesChannelId !== null) {
+            $io->text($connection === null
+                ? 'No usable ActiveCampaign connection is assigned to this sales channel.'
+                : \sprintf('Connection: %s (%s, status %s)', $connection->getName(), $connection->getApiUrl(), $connection->getStatus()->value));
+        }
+
+        $io->table($salesChannelId !== null ? ['Module', 'Configuration', 'Effective'] : ['Module', 'Status'], $rows);
         $io->definitionList(
             ['Debug logging' => $this->moduleConfig->isDebugLogging() ? 'on' : 'off'],
             ['Payload logging' => $this->moduleConfig->isPayloadLogging() ? 'on' : 'off'],

@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mvx\ActiveCampaign\Connection\Write;
+
+use Mvx\ActiveCampaign\Config\Module;
+use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
+use Mvx\ActiveCampaign\Connection\Exception\ConnectionException;
+use Shopware\Core\Framework\Uuid\Uuid;
+
+/**
+ * Data of the "save connection" action. A null API key or event key keeps the stored value.
+ */
+final readonly class ConnectionInput
+{
+    /**
+     * @param list<string> $salesChannelIds
+     * @param list<string> $defaultTags
+     * @param array<string, bool> $moduleToggles
+     */
+    public function __construct(
+        public ?string $id,
+        public string $name,
+        public bool $active,
+        public string $apiUrl,
+        #[\SensitiveParameter]
+        public ?string $apiKey = null,
+        #[\SensitiveParameter]
+        public ?string $eventKey = null,
+        public ?string $trackingAccountId = null,
+        public array $salesChannelIds = [],
+        public ?string $defaultListId = null,
+        public array $defaultTags = [],
+        public DoubleOptInMode $doubleOptInMode = DoubleOptInMode::Shopware,
+        public array $moduleToggles = [],
+        public ?string $logoUrl = null,
+    ) {
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    public static function fromArray(array $data): self
+    {
+        $id = self::optionalString($data, 'id');
+        $id = $id === null ? null : strtolower($id);
+        if ($id !== null && !Uuid::isValid($id)) {
+            throw ConnectionException::invalidInput('id', 'not a valid id');
+        }
+
+        $name = self::optionalString($data, 'name');
+        if ($name === null) {
+            throw ConnectionException::invalidInput('name', 'must not be empty');
+        }
+
+        $salesChannelIds = array_map(strtolower(...), self::stringList($data, 'salesChannelIds'));
+        foreach ($salesChannelIds as $salesChannelId) {
+            if (!Uuid::isValid($salesChannelId)) {
+                throw ConnectionException::invalidInput('salesChannelIds', 'contains an invalid id');
+            }
+        }
+
+        $mode = DoubleOptInMode::tryFrom(self::optionalString($data, 'doubleOptInMode') ?? DoubleOptInMode::Shopware->value)
+            ?? throw ConnectionException::invalidInput('doubleOptInMode', 'unknown mode');
+
+        $logoUrl = self::optionalString($data, 'logoUrl');
+        if ($logoUrl !== null && (filter_var($logoUrl, \FILTER_VALIDATE_URL) === false || !str_starts_with($logoUrl, 'https://'))) {
+            throw ConnectionException::invalidInput('logoUrl', 'must be an https URL');
+        }
+
+        return new self(
+            $id,
+            mb_substr($name, 0, 255),
+            !\array_key_exists('active', $data) || filter_var($data['active'], \FILTER_VALIDATE_BOOL),
+            self::optionalString($data, 'apiUrl') ?? '',
+            self::optionalString($data, 'apiKey'),
+            self::optionalString($data, 'eventKey'),
+            self::optionalString($data, 'trackingAccountId'),
+            array_values(array_unique($salesChannelIds)),
+            self::optionalString($data, 'defaultListId'),
+            array_values(array_unique(self::stringList($data, 'defaultTags'))),
+            $mode,
+            self::moduleToggles($data),
+            $logoUrl,
+        );
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    private static function optionalString(array $data, string $key): ?string
+    {
+        $value = $data[$key] ?? null;
+        if ($value === null) {
+            return null;
+        }
+
+        if (!\is_string($value) && !\is_int($value)) {
+            throw ConnectionException::invalidInput($key, 'must be a string');
+        }
+
+        $value = trim((string) $value);
+
+        return $value === '' ? null : $value;
+    }
+
+    /**
+     * @param array<mixed> $data
+     *
+     * @return list<string>
+     */
+    private static function stringList(array $data, string $key): array
+    {
+        $value = $data[$key] ?? [];
+        if (!\is_array($value)) {
+            throw ConnectionException::invalidInput($key, 'must be a list');
+        }
+
+        $list = [];
+        foreach ($value as $item) {
+            if (!\is_string($item) || trim($item) === '') {
+                throw ConnectionException::invalidInput($key, 'must contain strings only');
+            }
+            $list[] = trim($item);
+        }
+
+        return $list;
+    }
+
+    /**
+     * @param array<mixed> $data
+     *
+     * @return array<string, bool>
+     */
+    private static function moduleToggles(array $data): array
+    {
+        $value = $data['moduleToggles'] ?? [];
+        if (!\is_array($value)) {
+            throw ConnectionException::invalidInput('moduleToggles', 'must be an object');
+        }
+
+        $toggles = [];
+        foreach ($value as $module => $enabled) {
+            if (!\is_string($module) || Module::tryFrom($module) === null || !\is_bool($enabled)) {
+                throw ConnectionException::invalidInput('moduleToggles', 'unknown module or non-boolean value');
+            }
+            $toggles[$module] = $enabled;
+        }
+
+        return $toggles;
+    }
+}

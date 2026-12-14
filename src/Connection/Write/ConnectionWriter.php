@@ -1,0 +1,283 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mvx\ActiveCampaign\Connection\Write;
+
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
+use Mvx\ActiveCampaign\Api\ConnectionCredentials;
+use Mvx\ActiveCampaign\Api\ConnectionTest\AccountFeature;
+use Mvx\ActiveCampaign\Api\ConnectionTest\ConnectionTester;
+use Mvx\ActiveCampaign\Api\ConnectionTest\FeatureAvailability;
+use Mvx\ActiveCampaign\Api\Exception\ActiveCampaignApiException;
+use Mvx\ActiveCampaign\Config\Module;
+use Mvx\ActiveCampaign\Connection\ConnectionClientProvider;
+use Mvx\ActiveCampaign\Connection\Credentials\ConnectionUnavailableException;
+use Mvx\ActiveCampaign\Connection\DeepData\DeepDataConnectionSynchronizer;
+use Mvx\ActiveCampaign\Connection\Entity\ConnectionCollection;
+use Mvx\ActiveCampaign\Connection\Exception\ConnectionException;
+use Mvx\ActiveCampaign\Connection\Secret\ConnectionSecretStore;
+use Mvx\ActiveCampaign\Connection\Secret\SecretField;
+use Shopware\Core\Defaults;
+use Shopware\Core\Framework\Context;
+use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
+use Shopware\Core\Framework\Uuid\Uuid;
+use Symfony\Component\Clock\ClockInterface;
+
+/**
+ * Creates and updates connections. This is the only way to set credentials:
+ *
+ *  - new credentials (new connection, entered API key or changed URL) are tested first and the
+ *    save is blocked when the test fails;
+ *  - other fields (name, active, channels, defaults, module switches) are saved without calling
+ *    ActiveCampaign;
+ *  - secrets are encrypted and written next to the DAL data in the same transaction;
+ *  - afterwards the DeepData connection is created when the module is on and the plan offers it.
+ *    A failure there does not undo the save; it is returned as a warning and retried on the next
+ *    save.
+ */
+final readonly class ConnectionWriter
+{
+    /**
+     * @param EntityRepository<ConnectionCollection> $activecampaignConnectionRepository
+     * @param EntityRepository<\Shopware\Core\Framework\DataAbstractionLayer\EntityCollection<\Shopware\Core\Framework\DataAbstractionLayer\Entity>> $activecampaignConnectionSalesChannelRepository
+     */
+    public function __construct(
+        private Connection $connection,
+        private EntityRepository $activecampaignConnectionRepository,
+        private EntityRepository $activecampaignConnectionSalesChannelRepository,
+        private ConnectionTester $tester,
+        private ConnectionTestRunner $testRunner,
+        private ConnectionSecretStore $secrets,
+        private ConnectionClientProvider $clientProvider,
+        private DeepDataConnectionSynchronizer $deepData,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    public function save(ConnectionInput $input, Context $context): SaveResult
+    {
+        $existing = $input->id !== null ? $this->existing($input->id) : null;
+        $id = $input->id ?? Uuid::randomHex();
+        $baseUrl = ConnectionTestRunner::baseUrl($input->apiUrl);
+        $urlChanged = $existing === null || $existing['apiUrl'] !== $baseUrl->toString();
+
+        if ($existing === null && $input->apiKey === null) {
+            throw ConnectionException::apiKeyRequired();
+        }
+
+        $this->assertSalesChannelsFree($id, $input->salesChannelIds);
+
+        $data = [
+            'id' => $id,
+            'name' => $input->name,
+            'active' => $input->active,
+            'apiUrl' => $baseUrl->toString(),
+            'trackingAccountId' => $input->trackingAccountId,
+            'defaultListId' => $input->defaultListId,
+            'defaultTags' => $input->defaultTags,
+            'doubleOptInMode' => $input->doubleOptInMode->value,
+            'moduleToggles' => $input->moduleToggles === [] ? null : $input->moduleToggles,
+            'logoUrl' => $input->logoUrl,
+            'salesChannels' => array_map(static fn (string $salesChannelId): array => ['id' => $salesChannelId], $input->salesChannelIds),
+        ];
+
+        $features = $existing['features'] ?? [];
+        $deepDataConnectionId = $existing['deepDataConnectionId'] ?? null;
+
+        if ($input->apiKey !== null || $urlChanged) {
+            $token = $input->apiKey ?? $this->testRunner->storedKey($id) ?? throw ConnectionException::apiKeyRequired();
+            $result = $this->tester->test(new ConnectionCredentials($baseUrl, $token));
+            ConnectionTestRunner::assertSuccessful($result);
+
+            $features = ConnectionTestRunner::features($result);
+            $data += [
+                'status' => ConnectionTestRunner::status($result)->value,
+                'accountName' => $result->accountName,
+                'features' => $features,
+                'lastTestedAt' => $this->clock->now()->format(Defaults::STORAGE_DATE_TIME_FORMAT),
+                'lastTestError' => null,
+            ];
+
+            if ($urlChanged) {
+                // a DeepData connection belongs to the previous account
+                $data['deepDataConnectionId'] = $deepDataConnectionId = null;
+            }
+        }
+
+        $this->connection->transactional(function () use ($id, $data, $input, $context): void {
+            $context->scope(Context::SYSTEM_SCOPE, function (Context $systemContext) use ($id, $data, $input): void {
+                $this->activecampaignConnectionRepository->upsert([$data], $systemContext);
+                $this->removeOtherSalesChannels($id, $input->salesChannelIds, $systemContext);
+            });
+
+            if ($input->apiKey !== null) {
+                $this->secrets->store($id, SecretField::ApiKey, $input->apiKey);
+            }
+
+            if ($input->eventKey !== null) {
+                $this->secrets->store($id, SecretField::EventKey, $input->eventKey);
+            }
+        });
+
+        $warnings = $this->sharedApiUrlWarnings($id, $baseUrl->toString());
+
+        $deepDataOn = $input->moduleToggles[Module::DeepData->value] ?? Module::DeepData->isEnabledByDefault();
+        $deepDataAvailable = ($features[AccountFeature::DeepData->value] ?? null) === FeatureAvailability::Available->value;
+        if ($deepDataOn && $deepDataAvailable && $deepDataConnectionId === null) {
+            $warning = $this->createDeepDataConnection($id, $input);
+            if ($warning !== null) {
+                $warnings[] = $warning;
+            }
+        }
+
+        return new SaveResult($id, $warnings);
+    }
+
+    /**
+     * @return array{code: string, message: string}|null
+     */
+    private function createDeepDataConnection(string $id, ConnectionInput $input): ?array
+    {
+        $shop = $this->shopUrl($input->salesChannelIds);
+        if ($shop === null) {
+            return ['code' => 'DEEP_DATA_NO_DOMAIN', 'message' => 'Assign a sales channel with a domain to create the DeepData connection.'];
+        }
+
+        try {
+            $deepDataId = $this->deepData->ensure(
+                $this->clientProvider->forConnection($id),
+                $id,
+                (string) (parse_url($shop, \PHP_URL_HOST) ?: $input->name),
+                $shop,
+                $input->logoUrl ?? '',
+            );
+        } catch (ActiveCampaignApiException|ConnectionUnavailableException $e) {
+            return ['code' => 'DEEP_DATA_FAILED', 'message' => $e->getMessage()];
+        }
+
+        $this->connection->update(
+            'activecampaign_connection',
+            ['deep_data_connection_id' => $deepDataId],
+            ['id' => Uuid::fromHexToBytes($id)],
+        );
+
+        return null;
+    }
+
+    /**
+     * @return array{apiUrl: string, features: array<string, string>, deepDataConnectionId: ?string}|null
+     */
+    private function existing(string $id): ?array
+    {
+        $row = $this->connection->fetchAssociative(
+            'SELECT `api_url`, `features`, `deep_data_connection_id` FROM `activecampaign_connection` WHERE `id` = :id',
+            ['id' => Uuid::fromHexToBytes($id)],
+        );
+
+        if ($row === false || !\is_string($row['api_url'])) {
+            return null;
+        }
+
+        $decoded = \is_string($row['features']) ? json_decode($row['features'], true) : null;
+        $features = [];
+        foreach (\is_array($decoded) ? $decoded : [] as $feature => $availability) {
+            if (\is_string($feature) && \is_string($availability)) {
+                $features[$feature] = $availability;
+            }
+        }
+
+        return [
+            'apiUrl' => $row['api_url'],
+            'features' => $features,
+            'deepDataConnectionId' => \is_string($row['deep_data_connection_id']) ? $row['deep_data_connection_id'] : null,
+        ];
+    }
+
+    /**
+     * @param list<string> $salesChannelIds
+     */
+    private function assertSalesChannelsFree(string $id, array $salesChannelIds): void
+    {
+        if ($salesChannelIds === []) {
+            return;
+        }
+
+        $taken = $this->connection->fetchFirstColumn(
+            'SELECT LOWER(HEX(`sales_channel_id`)) FROM `activecampaign_connection_sales_channel`
+             WHERE `sales_channel_id` IN (:salesChannelIds) AND `connection_id` <> :id',
+            ['salesChannelIds' => Uuid::fromHexToBytesList($salesChannelIds), 'id' => Uuid::fromHexToBytes($id)],
+            ['salesChannelIds' => ArrayParameterType::BINARY],
+        );
+
+        if ($taken !== []) {
+            throw ConnectionException::salesChannelAlreadyAssigned(self::strings($taken));
+        }
+    }
+
+    /**
+     * @param list<string> $keep
+     */
+    private function removeOtherSalesChannels(string $id, array $keep, Context $context): void
+    {
+        $assigned = $this->connection->fetchFirstColumn(
+            'SELECT LOWER(HEX(`sales_channel_id`)) FROM `activecampaign_connection_sales_channel` WHERE `connection_id` = :id',
+            ['id' => Uuid::fromHexToBytes($id)],
+        );
+
+        $remove = array_diff(self::strings($assigned), $keep);
+        if ($remove === []) {
+            return;
+        }
+
+        $this->activecampaignConnectionSalesChannelRepository->delete(
+            array_values(array_map(static fn (string $salesChannelId): array => ['connectionId' => $id, 'salesChannelId' => $salesChannelId], $remove)),
+            $context,
+        );
+    }
+
+    /**
+     * @return list<array{code: string, message: string}>
+     */
+    private function sharedApiUrlWarnings(string $id, string $apiUrl): array
+    {
+        $others = $this->connection->fetchOne(
+            'SELECT COUNT(*) FROM `activecampaign_connection` WHERE `api_url` = :url AND `id` <> :id',
+            ['url' => $apiUrl, 'id' => Uuid::fromHexToBytes($id)],
+        );
+
+        return is_numeric($others) && (int) $others > 0
+            ? [['code' => 'API_URL_SHARED', 'message' => 'Another connection uses the same ActiveCampaign account; they share its rate limit.']]
+            : [];
+    }
+
+    /**
+     * URL of the first domain of the first assigned sales channel.
+     *
+     * @param list<string> $salesChannelIds
+     */
+    private function shopUrl(array $salesChannelIds): ?string
+    {
+        if ($salesChannelIds === []) {
+            return null;
+        }
+
+        $url = $this->connection->fetchOne(
+            'SELECT `url` FROM `sales_channel_domain` WHERE `sales_channel_id` = :salesChannelId ORDER BY `created_at` LIMIT 1',
+            ['salesChannelId' => Uuid::fromHexToBytes($salesChannelIds[0])],
+        );
+
+        return \is_string($url) && $url !== '' ? $url : null;
+    }
+
+    /**
+     * @param array<mixed> $values
+     *
+     * @return list<string>
+     */
+    private static function strings(array $values): array
+    {
+        return array_values(array_filter($values, 'is_string'));
+    }
+}

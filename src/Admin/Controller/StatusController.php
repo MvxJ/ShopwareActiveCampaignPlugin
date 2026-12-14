@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Admin\Controller;
 
+use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Config\ModuleConfig;
+use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
+use Mvx\ActiveCampaign\Connection\ConnectionResolver;
 use Mvx\ActiveCampaign\MvxActiveCampaign;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
@@ -24,6 +27,8 @@ final readonly class StatusController
     public function __construct(
         private ModuleConfig $moduleConfig,
         private EntityRepository $pluginRepository,
+        private ConnectionResolver $connectionResolver,
+        private ConnectionModuleGate $moduleGate,
     ) {
     }
 
@@ -38,10 +43,27 @@ final readonly class StatusController
         $salesChannelId = $request->query->get('salesChannelId');
         $salesChannelId = \is_string($salesChannelId) && $salesChannelId !== '' ? $salesChannelId : null;
 
-        return new JsonResponse([
+        $status = [
             'version' => $this->pluginVersion($context),
             'modules' => $this->moduleConfig->moduleStates($salesChannelId),
-        ]);
+        ];
+
+        if ($salesChannelId !== null) {
+            $connection = $this->connectionResolver->forSalesChannel($salesChannelId, $context);
+            $status['connection'] = $connection === null ? null : [
+                'id' => $connection->getId(),
+                'name' => $connection->getName(),
+                'status' => $connection->getStatus()->value,
+            ];
+
+            $effective = [];
+            foreach (Module::cases() as $module) {
+                $effective[$module->value] = $this->moduleGate->isEnabled($module, $salesChannelId, $context);
+            }
+            $status['effectiveModules'] = $effective;
+        }
+
+        return new JsonResponse($status);
     }
 
     private function pluginVersion(Context $context): ?string

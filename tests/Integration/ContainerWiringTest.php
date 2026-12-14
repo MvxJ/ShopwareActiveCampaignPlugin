@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Tests\Integration;
 
 use Monolog\Logger;
+use Mvx\ActiveCampaign\Admin\Controller\ConnectionController;
 use Mvx\ActiveCampaign\Admin\Controller\StatusController;
 use Mvx\ActiveCampaign\Api\ActiveCampaignClientFactory;
 use Mvx\ActiveCampaign\Api\ConnectionCredentials;
@@ -14,6 +15,12 @@ use Mvx\ActiveCampaign\Api\RateLimit\AccountRateLimiter;
 use Mvx\ActiveCampaign\Command\ApiTestCommand;
 use Mvx\ActiveCampaign\Command\StatusCommand;
 use Mvx\ActiveCampaign\Config\ModuleConfig;
+use Mvx\ActiveCampaign\Connection\ConnectionClientProvider;
+use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
+use Mvx\ActiveCampaign\Connection\ConnectionResolver;
+use Mvx\ActiveCampaign\Connection\Removal\ConnectionRemover;
+use Mvx\ActiveCampaign\Connection\Removal\DeepDataConnectionCleanup;
+use Mvx\ActiveCampaign\Connection\Write\ConnectionWriter;
 use Mvx\ActiveCampaign\Lifecycle\Uninstall\DropTablesCleaner;
 use Mvx\ActiveCampaign\Lifecycle\Uninstall\UninstallCleanerFactory;
 use Mvx\ActiveCampaign\MvxActiveCampaign;
@@ -103,7 +110,8 @@ final class ContainerWiringTest extends TestCase
 
         static::assertInstanceOf(AccountRateLimiter::class, $container->get(AccountRateLimiter::class));
         static::assertTrue($container->has('cache.mvx_active_campaign.rate_limiter'));
-        static::assertSame(250, $container->getParameter('mvx_active_campaign.rate_limit.intervals_ms')['default'] ?? null);
+        // services_test.php disables the spacing in the test environment (250 ms in production)
+        static::assertSame(0, $container->getParameter('mvx_active_campaign.rate_limit.intervals_ms')['default'] ?? null);
         static::assertSame(5.0, $container->getParameter('mvx_active_campaign.rate_limit.max_wait_seconds'));
     }
 
@@ -115,6 +123,38 @@ final class ContainerWiringTest extends TestCase
         }
 
         static::assertInstanceOf(ApiTestCommand::class, $command);
+    }
+
+    public function testConnectionServicesAndRoutesAreWired(): void
+    {
+        $container = static::getContainer();
+
+        foreach ([ConnectionResolver::class, ConnectionModuleGate::class, ConnectionClientProvider::class, ConnectionWriter::class, ConnectionRemover::class] as $id) {
+            static::assertInstanceOf($id, $container->get($id));
+        }
+
+        static::assertInstanceOf(ConnectionController::class, static::getKernel()->getContainer()->get(ConnectionController::class));
+        static::assertTrue($container->has('activecampaign_connection.repository'));
+        static::assertTrue($container->has('activecampaign_connection_sales_channel.repository'));
+
+        $remover = $container->get(ConnectionRemover::class);
+        $iterable = (new \ReflectionProperty(ConnectionRemover::class, 'cleanups'))->getValue($remover);
+        static::assertIsIterable($iterable);
+        $cleanups = [];
+        foreach ($iterable as $cleanup) {
+            static::assertIsObject($cleanup);
+            $cleanups[] = $cleanup;
+        }
+        static::assertContainsOnlyInstancesOf(\Mvx\ActiveCampaign\Connection\Removal\ConnectionRemoteCleanupInterface::class, $cleanups);
+        static::assertCount(1, array_filter($cleanups, static fn (object $cleanup): bool => $cleanup instanceof DeepDataConnectionCleanup));
+
+        $router = $container->get('router');
+        static::assertInstanceOf(RouterInterface::class, $router);
+        foreach (['save' => 'activecampaign_connection:update', 'test' => 'activecampaign_connection:update', 'delete' => 'activecampaign_connection:delete'] as $name => $privilege) {
+            $route = $router->getRouteCollection()->get('api.action.mvx-active-campaign.connection.' . $name);
+            static::assertNotNull($route);
+            static::assertSame([$privilege], $route->getDefault('_acl'));
+        }
     }
 
     public function testLifecycleClassesAreNotServices(): void
