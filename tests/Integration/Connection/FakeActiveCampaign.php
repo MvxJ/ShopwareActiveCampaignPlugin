@@ -358,6 +358,11 @@ final class FakeActiveCampaign
 
             return self::json(['tags' => $tags, 'meta' => ['total' => (string) \count($tags)]]);
         }
+        if ($method === 'GET' && preg_match('#^tags/(\d+)$#', $path, $match) === 1) {
+            return isset($this->tags[(int) $match[1]])
+                ? self::json(['tag' => ['id' => $match[1], 'tag' => $this->tags[(int) $match[1]], 'tagType' => 'contact']])
+                : self::json(['message' => 'No Result found'], 404);
+        }
         if ($method === 'POST' && $path === 'tags') {
             $tag = \is_array($body['tag'] ?? null) ? $body['tag'] : [];
             $id = $this->nextId++;
