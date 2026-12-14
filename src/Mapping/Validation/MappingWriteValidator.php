@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Mapping\Validation;
 
 use Doctrine\DBAL\Connection;
+use Mvx\ActiveCampaign\Api\Resource\Field\FieldType;
 use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\Field\MappingDirection;
+use Mvx\ActiveCampaign\Mapping\Field\Source\SourceCatalog;
 use Mvx\ActiveCampaign\Mapping\Field\SourceType;
 use Mvx\ActiveCampaign\Mapping\Field\TargetObject;
+use Mvx\ActiveCampaign\Mapping\Field\Transform\TransformationType;
 use Mvx\ActiveCampaign\Mapping\MailingList\Entity\ListMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\MailingList\ListAudience;
 use Mvx\ActiveCampaign\Mapping\Tag\Entity\TagRuleDefinition;
@@ -37,6 +40,7 @@ final readonly class MappingWriteValidator implements EventSubscriberInterface
             'target_object' => [TargetObject::class, '/targetObject'],
             'source_type' => [SourceType::class, '/sourceType'],
             'direction' => [MappingDirection::class, '/direction'],
+            'target_field_type' => [FieldType::class, '/targetFieldType'],
         ],
         ListMappingDefinition::ENTITY_NAME => [
             'audience' => [ListAudience::class, '/audience'],
@@ -45,6 +49,8 @@ final readonly class MappingWriteValidator implements EventSubscriberInterface
             'action' => [TagAction::class, '/action'],
         ],
     ];
+
+    public const CONTACT_STANDARD_FIELDS = ['email', 'firstName', 'lastName', 'phone'];
 
     public function __construct(private Connection $connection)
     {
@@ -99,10 +105,43 @@ final readonly class MappingWriteValidator implements EventSubscriberInterface
                     '/transformations',
                     null,
                 ));
+            } else {
+                foreach (Transformations::decode($payload['transformations']) as $index => $transformation) {
+                    $type = TransformationType::tryFrom($transformation['type']);
+                    $error = $type === null ? 'Unknown transformation.' : $type->validate($transformation['options'] ?? []);
+                    if ($error !== null) {
+                        $violations->add(self::violation($error, '/transformations/' . $index, $transformation['type']));
+                    }
+                }
             }
         }
 
+        if ($entityName === FieldMappingDefinition::ENTITY_NAME) {
+            self::validateSourceAndTarget($payload, $violations);
+        }
+
         return $violations;
+    }
+
+    /**
+     * Source path matching the source type (when both are written) and the target field of a
+     * contact mapping: a standard key or `field:<ActiveCampaign field id>`.
+     *
+     * @param array<string, mixed> $payload
+     */
+    private static function validateSourceAndTarget(array $payload, ConstraintViolationList $violations): void
+    {
+        $sourceType = SourceType::tryFrom(\is_string($payload['source_type'] ?? null) ? $payload['source_type'] : '');
+        $sourcePath = $payload['source_path'] ?? null;
+        if ($sourceType !== null && \is_string($sourcePath) && !SourceCatalog::isValidPath($sourceType, $sourcePath)) {
+            $violations->add(self::violation('Unknown source path for the source type.', '/sourcePath', $sourcePath));
+        }
+
+        $targetField = $payload['target_field'] ?? null;
+        if (($payload['target_object'] ?? null) === TargetObject::Contact->value && \is_string($targetField)
+            && !\in_array($targetField, self::CONTACT_STANDARD_FIELDS, true) && preg_match('/^field:[1-9]\\d*$/', $targetField) !== 1) {
+            $violations->add(self::violation('A contact target is a standard field or "field:<id>".', '/targetField', $targetField));
+        }
     }
 
     /**

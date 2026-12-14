@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Mapping\Field;
 
 use Doctrine\DBAL\Connection;
+use Mvx\ActiveCampaign\Api\Resource\Field\FieldType;
 use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\Validation\Transformations;
 use Shopware\Core\Framework\Uuid\Uuid;
@@ -59,7 +60,7 @@ final class FieldMappingProvider implements EventSubscriberInterface, ResetInter
         }
 
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT LOWER(HEX(`id`)) AS `id`, `target_object`, `target_field`, `source_type`, `source_path`,
+            'SELECT LOWER(HEX(`id`)) AS `id`, `target_object`, `target_field`, `target_field_type`, `source_type`, `source_path`,
                     `transformations`, `direction`, `position`
              FROM `' . FieldMappingDefinition::ENTITY_NAME . '`
              WHERE `connection_id` = :connectionId AND `active` = 1
@@ -85,6 +86,7 @@ final class FieldMappingProvider implements EventSubscriberInterface, ResetInter
                 Transformations::decode($row['transformations']),
                 $direction,
                 is_numeric($row['position']) ? (int) $row['position'] : 0,
+                FieldType::tryFrom(self::string($row['target_field_type'])),
             );
         }
 

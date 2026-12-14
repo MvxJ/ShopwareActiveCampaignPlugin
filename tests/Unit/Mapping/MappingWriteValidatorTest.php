@@ -62,6 +62,26 @@ final class MappingWriteValidatorTest extends TestCase
         yield 'scalar entry' => [['upper']];
     }
 
+    public function testFieldMappingsNeedKnownTransformationsSourcesAndTargets(): void
+    {
+        static::assertCount(0, MappingWriteValidator::validatePayload('activecampaign_field_mapping', [
+            'target_object' => 'contact',
+            'target_field' => 'field:12',
+            'target_field_type' => 'multiselect',
+            'source_type' => 'field',
+            'source_path' => 'customer.tags',
+            'transformations' => '[{"type":"truncate","options":{"length":10}}]',
+        ]));
+        static::assertCount(5, MappingWriteValidator::validatePayload('activecampaign_field_mapping', [
+            'target_object' => 'contact',
+            'target_field' => 'field:abc',
+            'target_field_type' => 'blob',
+            'source_type' => 'aggregate',
+            'source_path' => 'customer.tags',
+            'transformations' => '[{"type":"upper"},{"type":"truncate"}]',
+        ]));
+    }
+
     public function testDirectionIncludes(): void
     {
         static::assertTrue(MappingDirection::Both->includes(MappingDirection::Out));
