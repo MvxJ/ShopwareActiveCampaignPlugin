@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Doctrine\DBAL\Connection;
+use Mvx\ActiveCampaign\Connection\Write\ConnectionTestRunner;
 use Mvx\ActiveCampaign\Contact\Settings\ContactSettingsProvider;
 use Mvx\ActiveCampaign\Ecom\Cart\CartScanner;
 use Mvx\ActiveCampaign\Ecom\Cart\CartStore;
@@ -10,6 +11,8 @@ use Mvx\ActiveCampaign\Ecom\Product\CatalogSettingsProvider;
 use Mvx\ActiveCampaign\Ecom\Settings\EcomSettingsProvider;
 use Mvx\ActiveCampaign\Indexer\ChannelConnectionMap;
 use Mvx\ActiveCampaign\Indexer\RecordChangeProcessor;
+use Mvx\ActiveCampaign\Log\LogPruner;
+use Mvx\ActiveCampaign\Log\LogStore;
 use Mvx\ActiveCampaign\Mapping\Field\FieldMappingProvider;
 use Mvx\ActiveCampaign\Mapping\MailingList\ListMappingResolver;
 use Mvx\ActiveCampaign\Mapping\Tag\TagRuleProvider;
@@ -22,6 +25,7 @@ use Mvx\ActiveCampaign\Sync\Engine\SyncGate;
 use Mvx\ActiveCampaign\Sync\Engine\SyncRetryPolicy;
 use Mvx\ActiveCampaign\Sync\Payload\PayloadFactory;
 use Mvx\ActiveCampaign\Sync\Queue\SyncDispatcher;
+use Mvx\ActiveCampaign\Sync\Resync\ConnectionResyncHandler;
 use Mvx\ActiveCampaign\Sync\State\PayloadHasher;
 use Mvx\ActiveCampaign\Sync\State\SyncStateStore;
 use Mvx\ActiveCampaign\Tests\Integration\Indexer\TestPayloadBuilder;
@@ -60,7 +64,8 @@ return static function (ContainerConfigurator $configurator): void {
         SyncDispatcher::class, FailedSyncRetrier::class, FailureClassifier::class, FailureRecorder::class, SyncGate::class,
         SyncRetryPolicy::class, RecordLock::class, RecordChangeProcessor::class, ChannelConnectionMap::class,
         CustomerAggregateLoader::class, ContactSettingsProvider::class, EcomSettingsProvider::class, CartStore::class, CartScanner::class,
-        PayloadFactory::class, CatalogSettingsProvider::class,
+        PayloadFactory::class, CatalogSettingsProvider::class, LogStore::class, LogPruner::class, ConnectionResyncHandler::class,
+        ConnectionTestRunner::class,
     ] as $id) {
         $services->get($id)->public();
     }
