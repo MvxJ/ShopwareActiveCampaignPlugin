@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Tests\Integration\Sync\Engine;
 
 use Doctrine\DBAL\Connection;
+use Mvx\ActiveCampaign\Contact\Tag\Change\TagRecheckTask;
 use Mvx\ActiveCampaign\Sync\Engine\BulkImportStatusHandler;
 use Mvx\ActiveCampaign\Sync\Engine\BulkSyncHandler;
 use Mvx\ActiveCampaign\Sync\Engine\SyncRecordsHandler;
@@ -112,6 +113,7 @@ final class QueueRoutingTest extends TestCase
             MetadataRefreshTask::getTaskName() => 3600,
             SyncPruneTask::getTaskName() => 86400,
             SyncRetryTask::getTaskName() => 300,
+            TagRecheckTask::getTaskName() => 86400,
         ], $tasks);
     }
 }

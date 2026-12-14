@@ -16,6 +16,7 @@ use Mvx\ActiveCampaign\Sync\State\SyncStateKey;
 use Mvx\ActiveCampaign\Sync\State\SyncStateRecord;
 use Mvx\ActiveCampaign\Sync\State\SyncStatus;
 use Mvx\ActiveCampaign\Tests\Unit\Api\ApiTestEnvironment;
+use Mvx\ActiveCampaign\Tests\Unit\Contact\Tag\ContactTagWriterTest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -146,7 +147,7 @@ final class ContactWriterTest extends TestCase
 
     private function writer(): CustomerContactWriter
     {
-        return new CustomerContactWriter(new ContactRequestFactory(), new NullLogger());
+        return new CustomerContactWriter(new ContactRequestFactory(), ContactTagWriterTest::tagWriter(), new NullLogger());
     }
 
     /**

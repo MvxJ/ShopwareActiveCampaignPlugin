@@ -36,6 +36,12 @@ final class FakeActiveCampaign
 
     private int $nextId = 1000;
 
+    /** @var array<int, string> tags of every account: id => name */
+    public array $tags = [];
+
+    /** @var array<int, array{contact: int, tag: int}> contactTag id => contact and tag */
+    public array $contactTags = [];
+
     /** @var array<int, array{title: string, type: string, perstag: string, options: array<string, string>, lists: list<int>}> custom fields of every account */
     public array $fields = [];
 
@@ -105,6 +111,7 @@ final class FakeActiveCampaign
             $method === 'POST' && $path === 'connections' => $this->createdConnection($body),
             $method === 'DELETE' && str_starts_with($path, 'connections/') => self::json([]),
             str_starts_with($path, 'field') => $this->fieldEndpoint($method, $path, self::decode($body)),
+            str_starts_with($path, 'tags') || str_starts_with($path, 'contactTags') || preg_match('#^contacts/\d+/contactTags$#', $path) === 1 => $this->tagEndpoint($method, $path, $query, self::decode($body)),
             default => $this->contactEndpoint($method, $path, $query, self::decode($body)),
         };
     }
@@ -137,6 +144,104 @@ final class FakeActiveCampaign
             ]),
             default => self::json(['message' => 'No Result found'], 404),
         };
+    }
+
+    /**
+     * Tags (search matches substrings, case-insensitively) and tags of contacts.
+     *
+     * @param array<mixed> $query
+     * @param array<mixed> $body
+     */
+    private function tagEndpoint(string $method, string $path, array $query, array $body): MockResponse
+    {
+        if ($method === 'GET' && $path === 'tags') {
+            $search = \is_string($query['search'] ?? null) ? mb_strtolower($query['search']) : '';
+            $tags = [];
+            foreach ($this->tags as $id => $name) {
+                if ($search === '' || str_contains(mb_strtolower($name), $search)) {
+                    $tags[] = ['id' => (string) $id, 'tag' => $name, 'tagType' => 'contact'];
+                }
+            }
+
+            return self::json(['tags' => $tags, 'meta' => ['total' => (string) \count($tags)]]);
+        }
+        if ($method === 'POST' && $path === 'tags') {
+            $tag = \is_array($body['tag'] ?? null) ? $body['tag'] : [];
+            $id = $this->nextId++;
+            $this->tags[$id] = \is_string($tag['tag'] ?? null) ? $tag['tag'] : '';
+
+            return self::json(['tag' => ['id' => (string) $id, 'tag' => $this->tags[$id], 'tagType' => 'contact']], 201);
+        }
+        if ($method === 'GET' && preg_match('#^contacts/(\d+)/contactTags$#', $path, $match) === 1) {
+            $list = [];
+            foreach ($this->contactTags as $id => $contactTag) {
+                if ($contactTag['contact'] === (int) $match[1]) {
+                    $list[] = ['id' => (string) $id, 'contact' => (string) $contactTag['contact'], 'tag' => (string) $contactTag['tag']];
+                }
+            }
+
+            return self::json(['contactTags' => $list]);
+        }
+        if ($method === 'POST' && $path === 'contactTags') {
+            $contactTag = \is_array($body['contactTag'] ?? null) ? $body['contactTag'] : [];
+            $contact = \is_int($contactTag['contact'] ?? null) ? $contactTag['contact'] : 0;
+            $tag = \is_int($contactTag['tag'] ?? null) ? $contactTag['tag'] : 0;
+            if (!isset($this->tags[$tag])) {
+                return self::json(['message' => 'No Result found for Tag with id ' . $tag], 404);
+            }
+
+            return self::json(['contactTag' => ['id' => (string) $this->tagContact($contact, $tag), 'contact' => (string) $contact, 'tag' => (string) $tag]], 201);
+        }
+        if ($method === 'DELETE' && preg_match('#^contactTags/(\d+)$#', $path, $match) === 1) {
+            if (!isset($this->contactTags[(int) $match[1]])) {
+                return self::json(['message' => 'No Result found'], 404);
+            }
+            unset($this->contactTags[(int) $match[1]]);
+
+            return self::json([]);
+        }
+
+        return self::json(['message' => 'No Result found'], 404);
+    }
+
+    /**
+     * Adds a tag to a contact (as a marketer would by hand); returns the contactTag id.
+     */
+    public function tagContact(int $contactId, int $tagId): int
+    {
+        foreach ($this->contactTags as $id => $contactTag) {
+            if ($contactTag === ['contact' => $contactId, 'tag' => $tagId]) {
+                return $id;
+            }
+        }
+        $id = $this->nextId++;
+        $this->contactTags[$id] = ['contact' => $contactId, 'tag' => $tagId];
+
+        return $id;
+    }
+
+    /**
+     * @return list<string> tag names of a contact, sorted
+     */
+    public function tagNamesOf(int $contactId): array
+    {
+        $names = [];
+        foreach ($this->contactTags as $contactTag) {
+            if ($contactTag['contact'] === $contactId) {
+                $names[] = $this->tags[$contactTag['tag']] ?? '?';
+            }
+        }
+        sort($names);
+
+        return $names;
+    }
+
+    public function createTag(string $name): int
+    {
+        $id = $this->nextId++;
+        $this->tags[$id] = $name;
+
+        return $id;
     }
 
     /**
@@ -288,7 +393,14 @@ final class FakeActiveCampaign
             if (isset($this->failingImportEmails[$email])) {
                 $failed[] = $email;
             } else {
-                $this->upsert($email);
+                $contactId = $this->upsert($email);
+                // @todo sandbox: bulk_import assumed to create unknown tags by name
+                foreach (\is_array($contact) && \is_array($contact['tags'] ?? null) ? $contact['tags'] : [] as $name) {
+                    $tagId = \is_string($name) ? array_search($name, $this->tags, true) : false;
+                    if (\is_string($name)) {
+                        $this->tagContact($contactId, \is_int($tagId) ? $tagId : $this->createTag($name));
+                    }
+                }
             }
         }
         $batchId = 'batch-' . $this->nextId++;

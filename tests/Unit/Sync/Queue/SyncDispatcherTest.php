@@ -121,7 +121,7 @@ final class SyncDispatcherTest extends TestCase
                 return [];
             }
 
-            public function resolve(ActiveCampaignClient $client, string $batchId, array $entityIds): ?BulkOutcome
+            public function resolve(ActiveCampaignClient $client, string $connectionId, string $batchId, array $entityIds): ?BulkOutcome
             {
                 return null;
             }
