@@ -89,6 +89,7 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(new JsonField('default_tags', 'defaultTags')),
             self::api(new StringField('double_opt_in_mode', 'doubleOptInMode', 16)),
             self::api(new JsonField('module_toggles', 'moduleToggles')),
+            self::api(new JsonField('event_toggles', 'eventToggles')),
             self::api((new ManyToManyAssociationField(
                 'salesChannels',
                 SalesChannelDefinition::class,

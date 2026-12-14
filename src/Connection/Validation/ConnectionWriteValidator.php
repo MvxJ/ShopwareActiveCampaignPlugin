@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Connection\Validation;
 
+use Mvx\ActiveCampaign\Config\BusinessEvent;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
@@ -39,18 +40,28 @@ final readonly class ConnectionWriteValidator implements EventSubscriberInterfac
                 $violations->add(self::violation('Unknown double opt-in mode.', '/doubleOptInMode', $mode));
             }
 
-            $toggles = $payload['module_toggles'] ?? null;
-            if (\is_string($toggles)) {
-                $decoded = json_decode($toggles, true);
-                foreach (\is_array($decoded) ? $decoded : [] as $module => $enabled) {
-                    if (!\is_string($module) || Module::tryFrom($module) === null || !\is_bool($enabled)) {
-                        $violations->add(self::violation('Unknown module or non-boolean switch.', '/moduleToggles', $module));
-                    }
-                }
-            }
+            self::validateToggles($payload['module_toggles'] ?? null, '/moduleToggles', static fn (string $name): bool => Module::tryFrom($name) !== null, $violations);
+            self::validateToggles($payload['event_toggles'] ?? null, '/eventToggles', static fn (string $name): bool => BusinessEvent::tryFrom($name) !== null, $violations);
 
             if ($violations->count() > 0) {
                 $event->getExceptions()->add(new WriteConstraintViolationException($violations, $command->getPath()));
+            }
+        }
+    }
+
+    /**
+     * @param \Closure(string): bool $known
+     */
+    private static function validateToggles(mixed $toggles, string $path, \Closure $known, ConstraintViolationList $violations): void
+    {
+        if (!\is_string($toggles)) {
+            return;
+        }
+
+        $decoded = json_decode($toggles, true);
+        foreach (\is_array($decoded) ? $decoded : [] as $name => $enabled) {
+            if (!\is_string($name) || !$known($name) || !\is_bool($enabled)) {
+                $violations->add(self::violation('Unknown name or non-boolean switch.', $path, $name));
             }
         }
     }

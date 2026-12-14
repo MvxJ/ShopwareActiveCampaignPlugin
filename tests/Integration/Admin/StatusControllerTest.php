@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Tests\Integration\Admin;
 
 use Mvx\ActiveCampaign\Admin\Controller\StatusController;
+use Mvx\ActiveCampaign\Config\BusinessEvent;
 use Mvx\ActiveCampaign\Config\Module;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -39,5 +40,8 @@ final class StatusControllerTest extends TestCase
         static::assertCount(\count(Module::cases()), $body['modules']);
         static::assertFalse($body['modules']['contacts']);
         static::assertTrue($body['modules']['deepData']);
+        static::assertIsArray($body['businessEvents']);
+        static::assertCount(\count(BusinessEvent::cases()), $body['businessEvents']);
+        static::assertSame(['name' => 'customer_registered', 'group' => 'customer', 'enabledByDefault' => true], $body['businessEvents'][0]);
     }
 }

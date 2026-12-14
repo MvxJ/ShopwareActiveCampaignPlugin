@@ -6,6 +6,7 @@ namespace Mvx\ActiveCampaign\Connection\Entity;
 
 use Mvx\ActiveCampaign\Api\ConnectionTest\AccountFeature;
 use Mvx\ActiveCampaign\Api\ConnectionTest\FeatureAvailability;
+use Mvx\ActiveCampaign\Config\BusinessEvent;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingCollection;
 use Mvx\ActiveCampaign\Mapping\MailingList\Entity\ListMappingCollection;
@@ -55,6 +56,9 @@ final class ConnectionEntity extends Entity
 
     /** @var array<string, bool>|null */
     protected ?array $moduleToggles = null;
+
+    /** @var array<string, bool>|null */
+    protected ?array $eventToggles = null;
 
     protected ?SalesChannelCollection $salesChannels = null;
 
@@ -170,6 +174,24 @@ final class ConnectionEntity extends Entity
     public function getModuleToggles(): array
     {
         return $this->moduleToggles ?? [];
+    }
+
+    /**
+     * Per-connection switch of a business event; an event without a stored value uses its default.
+     */
+    public function isEventToggled(BusinessEvent $event): bool
+    {
+        $value = $this->eventToggles[$event->value] ?? null;
+
+        return \is_bool($value) ? $value : $event->isEnabledByDefault();
+    }
+
+    /**
+     * @return array<string, bool>
+     */
+    public function getEventToggles(): array
+    {
+        return $this->eventToggles ?? [];
     }
 
     public function getSalesChannels(): ?SalesChannelCollection

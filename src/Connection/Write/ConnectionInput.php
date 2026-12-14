@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Connection\Write;
 
+use Mvx\ActiveCampaign\Config\BusinessEvent;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
 use Mvx\ActiveCampaign\Connection\Exception\ConnectionException;
@@ -18,6 +19,7 @@ final readonly class ConnectionInput
      * @param list<string> $salesChannelIds
      * @param list<string> $defaultTags
      * @param array<string, bool> $moduleToggles
+     * @param array<string, bool> $eventToggles
      */
     public function __construct(
         public ?string $id,
@@ -35,6 +37,7 @@ final readonly class ConnectionInput
         public DoubleOptInMode $doubleOptInMode = DoubleOptInMode::Shopware,
         public array $moduleToggles = [],
         public ?string $logoUrl = null,
+        public array $eventToggles = [],
     ) {
     }
 
@@ -81,8 +84,9 @@ final readonly class ConnectionInput
             self::optionalString($data, 'defaultListId'),
             array_values(array_unique(self::stringList($data, 'defaultTags'))),
             $mode,
-            self::moduleToggles($data),
+            self::toggles($data, 'moduleToggles', static fn (string $name): bool => Module::tryFrom($name) !== null),
             $logoUrl,
+            self::toggles($data, 'eventToggles', static fn (string $name): bool => BusinessEvent::tryFrom($name) !== null),
         );
     }
 
@@ -129,23 +133,24 @@ final readonly class ConnectionInput
     }
 
     /**
-     * @param array<mixed> $data
+     * @param array<mixed>           $data
+     * @param \Closure(string): bool $known
      *
      * @return array<string, bool>
      */
-    private static function moduleToggles(array $data): array
+    private static function toggles(array $data, string $key, \Closure $known): array
     {
-        $value = $data['moduleToggles'] ?? [];
+        $value = $data[$key] ?? [];
         if (!\is_array($value)) {
-            throw ConnectionException::invalidInput('moduleToggles', 'must be an object');
+            throw ConnectionException::invalidInput($key, 'must be an object');
         }
 
         $toggles = [];
-        foreach ($value as $module => $enabled) {
-            if (!\is_string($module) || Module::tryFrom($module) === null || !\is_bool($enabled)) {
-                throw ConnectionException::invalidInput('moduleToggles', 'unknown module or non-boolean value');
+        foreach ($value as $name => $enabled) {
+            if (!\is_string($name) || !$known($name) || !\is_bool($enabled)) {
+                throw ConnectionException::invalidInput($key, 'unknown name or non-boolean value');
             }
-            $toggles[$module] = $enabled;
+            $toggles[$name] = $enabled;
         }
 
         return $toggles;

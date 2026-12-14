@@ -78,6 +78,7 @@ final readonly class ConnectionWriter
             'defaultTags' => $input->defaultTags === [] ? null : $input->defaultTags,
             'doubleOptInMode' => $input->doubleOptInMode->value,
             'moduleToggles' => $input->moduleToggles === [] ? null : $input->moduleToggles,
+            'eventToggles' => $input->eventToggles === [] ? null : $input->eventToggles,
             'logoUrl' => $input->logoUrl,
             'salesChannels' => array_map(static fn (string $salesChannelId): array => ['id' => $salesChannelId], $input->salesChannelIds),
         ];

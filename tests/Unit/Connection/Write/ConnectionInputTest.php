@@ -28,6 +28,7 @@ final class ConnectionInputTest extends TestCase
             'defaultTags' => ['shop', 'shop', 'b2c'],
             'doubleOptInMode' => 'activecampaign',
             'moduleToggles' => ['deepData' => true],
+            'eventToggles' => ['order_placed' => false],
         ]);
 
         static::assertSame('Shop', $input->name);
@@ -37,6 +38,7 @@ final class ConnectionInputTest extends TestCase
         static::assertSame(['shop', 'b2c'], $input->defaultTags);
         static::assertSame(DoubleOptInMode::ActiveCampaign, $input->doubleOptInMode);
         static::assertSame(['deepData' => true], $input->moduleToggles);
+        static::assertSame(['order_placed' => false], $input->eventToggles);
     }
 
     /**
@@ -48,6 +50,9 @@ final class ConnectionInputTest extends TestCase
         yield 'bad id' => [['name' => 'n', 'id' => 'nope']];
         yield 'bad channel' => [['name' => 'n', 'salesChannelIds' => ['x']]];
         yield 'unknown module' => [['name' => 'n', 'moduleToggles' => ['fax' => true]]];
+        yield 'unknown event' => [['name' => 'n', 'eventToggles' => ['customer_login' => true]]];
+        yield 'non-boolean event switch' => [['name' => 'n', 'eventToggles' => ['order_placed' => 'yes']]];
+        yield 'event toggles not an object' => [['name' => 'n', 'eventToggles' => 'all']];
         yield 'unknown mode' => [['name' => 'n', 'doubleOptInMode' => 'maybe']];
         yield 'http logo' => [['name' => 'n', 'logoUrl' => 'http://shop.example.com/logo.png']];
     }

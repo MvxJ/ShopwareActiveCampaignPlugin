@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Admin\Controller;
 
+use Mvx\ActiveCampaign\Config\BusinessEvent;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Config\ModuleConfig;
 use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
@@ -46,6 +47,11 @@ final readonly class StatusController
         $status = [
             'version' => $this->pluginVersion($context),
             'modules' => $this->moduleConfig->moduleStates($salesChannelId),
+            'businessEvents' => array_map(static fn (BusinessEvent $event): array => [
+                'name' => $event->value,
+                'group' => $event->group(),
+                'enabledByDefault' => $event->isEnabledByDefault(),
+            ], BusinessEvent::cases()),
         ];
 
         if ($salesChannelId !== null) {
