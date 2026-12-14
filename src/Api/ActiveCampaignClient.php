@@ -9,6 +9,7 @@ use Mvx\ActiveCampaign\Api\Http\RestClient;
 use Mvx\ActiveCampaign\Api\Resource\Account\AccountClient;
 use Mvx\ActiveCampaign\Api\Resource\BulkImport\BulkImportClient;
 use Mvx\ActiveCampaign\Api\Resource\Contact\ContactClient;
+use Mvx\ActiveCampaign\Api\Resource\ContactAutomation\ContactAutomationClient;
 use Mvx\ActiveCampaign\Api\Resource\Crud\CrudResource;
 use Mvx\ActiveCampaign\Api\Resource\Crud\CrudResourceType;
 use Mvx\ActiveCampaign\Api\Resource\CustomObject\CustomObjectClient;
@@ -36,6 +37,11 @@ final readonly class ActiveCampaignClient
     public function contacts(): ContactClient
     {
         return new ContactClient($this->rest);
+    }
+
+    public function contactAutomations(): ContactAutomationClient
+    {
+        return new ContactAutomationClient($this->rest);
     }
 
     public function lists(): MailingListClient
