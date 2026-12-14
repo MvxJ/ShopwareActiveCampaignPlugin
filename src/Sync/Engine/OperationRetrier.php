@@ -27,11 +27,13 @@ final readonly class OperationRetrier
     }
 
     /**
-     * @param callable(): void $operation
+     * @param callable(): void                    $operation
+     * @param (callable(\Throwable): void)|null      $onGiveUp called when the operation is dropped
+     * @param (callable(int, \Throwable): void)|null $onRetry  called with the delay (seconds) of the next attempt
      *
      * @return bool true when the operation succeeded
      */
-    public function run(AbstractOperationMessage $message, callable $operation): bool
+    public function run(AbstractOperationMessage $message, callable $operation, ?callable $onGiveUp = null, ?callable $onRetry = null): bool
     {
         try {
             $operation();
@@ -49,7 +51,11 @@ final readonly class OperationRetrier
             ];
 
             if ($failure->outcome === FailureOutcome::RateLimited) {
-                $this->dispatcher->dispatch($message, $this->policy->rateLimitDelayMs($failure->retryAfterSeconds ?? 1));
+                $delayMs = $this->policy->rateLimitDelayMs($failure->retryAfterSeconds ?? 1);
+                $this->dispatcher->dispatch($message, $delayMs);
+                if ($onRetry !== null) {
+                    $onRetry((int) ceil($delayMs / 1000), $error);
+                }
 
                 return false;
             }
@@ -57,12 +63,18 @@ final readonly class OperationRetrier
             $delay = $failure->outcome === FailureOutcome::GiveUp ? null : $this->policy->delaySeconds($message->attempt);
             if ($delay === null) {
                 $this->logger->error('ActiveCampaign operation gave up: ' . $failure->message, $context + ['exception' => $error]);
+                if ($onGiveUp !== null) {
+                    $onGiveUp($error);
+                }
 
                 return false;
             }
 
             $this->dispatcher->dispatch($message->withAttempt($message->attempt + 1), $delay * 1000);
             $this->logger->warning('ActiveCampaign operation failed, retry scheduled', $context + ['delaySeconds' => $delay]);
+            if ($onRetry !== null) {
+                $onRetry($delay, $error);
+            }
 
             return false;
         }

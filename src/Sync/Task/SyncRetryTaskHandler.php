@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Sync\Task;
 
+use Mvx\ActiveCampaign\Form\Queue\SubmissionRequeuer;
 use Mvx\ActiveCampaign\Sync\Engine\FailedSyncRetrier;
 use Mvx\ActiveCampaign\Webhook\Queue\WebhookEventRequeuer;
 use Psr\Log\LoggerInterface;
@@ -23,6 +24,7 @@ final class SyncRetryTaskHandler extends ScheduledTaskHandler
         LoggerInterface $exceptionLogger,
         private readonly FailedSyncRetrier $retrier,
         private readonly WebhookEventRequeuer $webhookEvents,
+        private readonly SubmissionRequeuer $formSubmissions,
     ) {
         parent::__construct($scheduledTaskRepository, $exceptionLogger);
     }
@@ -32,5 +34,6 @@ final class SyncRetryTaskHandler extends ScheduledTaskHandler
         $now = new \DateTimeImmutable();
         $this->retrier->run($now);
         $this->webhookEvents->run($now);
+        $this->formSubmissions->run($now);
     }
 }

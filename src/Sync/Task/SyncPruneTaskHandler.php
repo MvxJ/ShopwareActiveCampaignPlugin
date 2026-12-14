@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Sync\Task;
 
+use Mvx\ActiveCampaign\Form\Submission\SubmissionPruner;
 use Mvx\ActiveCampaign\Sync\State\SyncStateStore;
 use Mvx\ActiveCampaign\Webhook\Inbox\WebhookEventStore;
 use Psr\Log\LoggerInterface;
@@ -25,6 +26,7 @@ final class SyncPruneTaskHandler extends ScheduledTaskHandler
         LoggerInterface $exceptionLogger,
         private readonly SyncStateStore $store,
         private readonly WebhookEventStore $webhookEvents,
+        private readonly SubmissionPruner $formSubmissions,
     ) {
         parent::__construct($scheduledTaskRepository, $exceptionLogger);
     }
@@ -33,5 +35,6 @@ final class SyncPruneTaskHandler extends ScheduledTaskHandler
     {
         $this->store->pruneSkipped(new \DateTimeImmutable('-' . self::KEEP_SKIPPED_DAYS . ' days'));
         $this->webhookEvents->prune(new \DateTimeImmutable());
+        $this->formSubmissions->run(new \DateTimeImmutable());
     }
 }
