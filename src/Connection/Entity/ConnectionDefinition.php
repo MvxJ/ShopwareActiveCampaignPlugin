@@ -129,6 +129,7 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(new BoolField('sync_guests', 'syncGuests')),
             self::api(new BoolField('contact_note', 'contactNote')),
             self::api(new StringField('contact_delete_mode', 'contactDeleteMode', 16)),
+            self::api(new JsonField('personal_data', 'personalData')),
             self::api(new StringField('ecom_cancelled_mode', 'ecomCancelledMode', 16)),
             self::api(new IntField('ecom_import_months', 'ecomImportMonths', 0, 240)),
             self::api(new IntField('abandoned_cart_delay_minutes', 'abandonedCartDelayMinutes', 15, 1440)),

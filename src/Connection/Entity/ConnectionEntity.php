@@ -66,6 +66,9 @@ final class ConnectionEntity extends Entity
 
     protected string $contactDeleteMode = 'delete';
 
+    /** @var array<string, bool>|null */
+    protected ?array $personalData = null;
+
     protected ?\DateTimeInterface $deepDataSince = null;
 
     protected string $ecomCancelledMode = 'zero';
@@ -268,6 +271,11 @@ final class ConnectionEntity extends Entity
     public function getContactDeleteMode(): ContactDeleteMode
     {
         return ContactDeleteMode::tryFrom($this->contactDeleteMode) ?? ContactDeleteMode::Delete;
+    }
+
+    public function getPersonalData(): PersonalDataOptions
+    {
+        return PersonalDataOptions::fromArray($this->personalData);
     }
 
     /**

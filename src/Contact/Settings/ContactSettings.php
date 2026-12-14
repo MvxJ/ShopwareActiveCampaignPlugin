@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Contact\Settings;
 
 use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
+use Mvx\ActiveCampaign\Connection\Entity\PersonalDataOptions;
 
 /**
  * Contact options of one connection, including the tag options (prefix, default tags, event tag
@@ -23,6 +24,7 @@ final readonly class ContactSettings
         public string $tagPrefix = '',
         public array $defaultTags = [],
         public array $eventTags = [],
+        public PersonalDataOptions $personalData = new PersonalDataOptions(),
     ) {
     }
 }

@@ -13,6 +13,7 @@ use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
 use Mvx\ActiveCampaign\Connection\Entity\EcomCancelledMode;
+use Mvx\ActiveCampaign\Connection\Entity\PersonalDataOptions;
 use Mvx\ActiveCampaign\Connection\Entity\WebhookBounceAction;
 use Mvx\ActiveCampaign\Connection\Write\ConnectionInput;
 use Mvx\ActiveCampaign\Tracking\Event\CustomEventName;
@@ -51,6 +52,10 @@ final readonly class ConnectionWriteValidator implements EventSubscriberInterfac
             $deleteMode = $payload['contact_delete_mode'] ?? null;
             if ($deleteMode !== null && (!\is_string($deleteMode) || ContactDeleteMode::tryFrom($deleteMode) === null)) {
                 $violations->add(self::violation('Unknown contact delete mode.', '/contactDeleteMode', $deleteMode));
+            }
+            $personalData = \is_string($payload['personal_data'] ?? null) ? json_decode($payload['personal_data'], true) : [];
+            if (!\is_array($personalData) || array_diff(array_keys($personalData), PersonalDataOptions::KEYS) !== [] || array_filter($personalData, static fn (mixed $value): bool => !\is_bool($value)) !== []) {
+                $violations->add(self::violation('Personal data options: true or false for ' . implode(', ', PersonalDataOptions::KEYS) . '.', '/personalData', null));
             }
             $cancelledMode = $payload['ecom_cancelled_mode'] ?? null;
             if ($cancelledMode !== null && (!\is_string($cancelledMode) || EcomCancelledMode::tryFrom($cancelledMode) === null)) {

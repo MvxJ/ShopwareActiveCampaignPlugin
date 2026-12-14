@@ -85,6 +85,7 @@ final readonly class ConnectionWriter
             'syncGuests' => $input->syncGuests,
             'contactNote' => $input->contactNote,
             'contactDeleteMode' => $input->contactDeleteMode->value,
+            'personalData' => $input->personalData->toArray(),
             'ecomCancelledMode' => $input->ecomCancelledMode->value,
             'ecomImportMonths' => $input->ecomImportMonths,
             'abandonedCartDelayMinutes' => $input->abandonedCartDelayMinutes,

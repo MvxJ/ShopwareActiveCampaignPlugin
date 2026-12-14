@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Mvx\ActiveCampaign\Config\BusinessEvent;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
+use Mvx\ActiveCampaign\Connection\ConnectionResolver;
 use Mvx\ActiveCampaign\Subscriber\BusinessEvent\BusinessEventPublisher;
 use Mvx\ActiveCampaign\Sync\State\SyncEntity;
 use Mvx\ActiveCampaign\Tracking\Consent\TrackingConsentInterface;
@@ -39,6 +40,7 @@ final class TrackingController extends StorefrontController
         private readonly BusinessEventPublisher $publisher,
         private readonly EventTracker $tracker,
         private readonly Connection $connection,
+        private readonly ConnectionResolver $resolver,
     ) {
     }
 
@@ -62,8 +64,10 @@ final class TrackingController extends StorefrontController
         }
 
         $site = $this->gate->isEnabled(Module::SiteTracking, $context->getSalesChannelId(), $context->getContext());
+        // data minimisation: without identifyVisitors site tracking stays anonymous (setEmail is never called)
+        $identify = $site && ($this->resolver->forSalesChannel($context->getSalesChannelId(), $context->getContext())?->getPersonalData()->identifyVisitors ?? true);
 
-        return self::answer($site ? $customer->getEmail() : null);
+        return self::answer($identify ? $customer->getEmail() : null);
     }
 
     #[Route(

@@ -7,6 +7,7 @@ namespace Mvx\ActiveCampaign\Contact\Settings;
 use Doctrine\DBAL\Connection;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
+use Mvx\ActiveCampaign\Connection\Entity\PersonalDataOptions;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\Service\ResetInterface;
@@ -37,7 +38,7 @@ final class ContactSettingsProvider implements EventSubscriberInterface, ResetIn
         }
 
         $row = $this->connection->fetchAssociative(
-            'SELECT `sync_guests`, `contact_note`, `contact_delete_mode`, `tag_prefix`, `default_tags`, `event_tags` FROM `activecampaign_connection` WHERE `id` = :id',
+            'SELECT `sync_guests`, `contact_note`, `contact_delete_mode`, `tag_prefix`, `default_tags`, `event_tags`, `personal_data` FROM `activecampaign_connection` WHERE `id` = :id',
             ['id' => Uuid::fromHexToBytes($connectionId)],
         );
         if ($row === false) {
@@ -51,6 +52,7 @@ final class ContactSettingsProvider implements EventSubscriberInterface, ResetIn
             \is_string($row['tag_prefix']) ? $row['tag_prefix'] : '',
             array_values(array_filter(self::json($row['default_tags']), static fn (mixed $tag): bool => \is_string($tag) && trim($tag) !== '')),
             self::json($row['event_tags']),
+            PersonalDataOptions::fromArray(self::json($row['personal_data'])),
         );
     }
 

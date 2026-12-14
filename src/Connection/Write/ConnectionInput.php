@@ -12,6 +12,7 @@ use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
 use Mvx\ActiveCampaign\Connection\Entity\EcomCancelledMode;
+use Mvx\ActiveCampaign\Connection\Entity\PersonalDataOptions;
 use Mvx\ActiveCampaign\Connection\Entity\WebhookBounceAction;
 use Mvx\ActiveCampaign\Connection\Exception\ConnectionException;
 use Mvx\ActiveCampaign\Crm\Settings\CrmSettings;
@@ -57,6 +58,7 @@ final readonly class ConnectionInput
         public bool $syncGuests = false,
         public bool $contactNote = true,
         public ContactDeleteMode $contactDeleteMode = ContactDeleteMode::Delete,
+        public PersonalDataOptions $personalData = new PersonalDataOptions(),
         public EcomCancelledMode $ecomCancelledMode = EcomCancelledMode::Zero,
         public int $ecomImportMonths = ConnectionDefinition::DEFAULT_IMPORT_MONTHS,
         public int $abandonedCartDelayMinutes = ConnectionDefinition::DEFAULT_CART_DELAY_MINUTES,
@@ -198,6 +200,7 @@ final readonly class ConnectionInput
             self::bool($data, 'syncGuests', false),
             self::bool($data, 'contactNote', true),
             $deleteMode,
+            PersonalDataOptions::fromArray(\is_array($data['personalData'] ?? null) ? $data['personalData'] : null),
             $cancelledMode,
             self::int($data, 'ecomImportMonths', ConnectionDefinition::DEFAULT_IMPORT_MONTHS),
             self::int($data, 'abandonedCartDelayMinutes', ConnectionDefinition::DEFAULT_CART_DELAY_MINUTES),

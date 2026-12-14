@@ -82,9 +82,9 @@ abstract class AbstractContactBuilder implements PayloadBuilderInterface
         foreach ($eligible as $entityId => $record) {
             $results[$entityId] = new PayloadDraft($record->salesChannelId, $this->requests->payload(
                 $record->email,
-                $record->firstName,
-                $record->lastName,
-                $record->phone,
+                $settings->personalData->names ? $record->firstName : null,
+                $settings->personalData->names ? $record->lastName : null,
+                $settings->personalData->phone ? $record->phone : null,
                 $fieldValues[$entityId] ?? [],
                 $this->planner->plan($record, $connectionId, $blocked[$entityId] ?? []),
                 NewsletterConsent::fromStatus($record->newsletterStatus),
