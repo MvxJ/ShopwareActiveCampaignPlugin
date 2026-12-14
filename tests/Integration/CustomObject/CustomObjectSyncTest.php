@@ -144,6 +144,32 @@ final class CustomObjectSyncTest extends TestCase
         static::assertSame([], array_filter($this->calls(), static fn (string $call): bool => str_starts_with($call, 'DELETE')));
     }
 
+    public function testSavingTheConnectionQueuesTheProvisioningAndTheAdminRouteRunsIt(): void
+    {
+        $this->repo('activecampaign_connection')->update(
+            [['id' => $this->connectionId, 'customObjectSettings' => ['wishlist_item' => ['enabled' => true]]]],
+            Context::createDefaultContext(),
+        );
+        $this->runAll();
+        static::assertContains('POST customObjects/schemas', $this->calls());
+        static::assertSame('ready', $this->schemaRow('wishlist_item')['status']);
+        static::assertSame(0, $this->countRows('SELECT COUNT(*) FROM `activecampaign_custom_object_schema` WHERE `type_key` = \'product_review\''), 'switched off: no schema');
+
+        $this->resetConnections();
+        $status = $this->adminJson('POST', '/api/_action/mvx-active-campaign/connection/' . $this->connectionId . '/custom-objects/provision');
+        static::assertSame('available', $status['availability']);
+        $types = [];
+        foreach (\is_array($status['types']) ? $status['types'] : [] as $type) {
+            if (\is_array($type) && \is_string($type['key'] ?? null)) {
+                $types[$type['key']] = $type;
+            }
+        }
+        $schema = $types['wishlist_item']['schema'] ?? null;
+        static::assertIsArray($schema);
+        static::assertSame('ready', $schema['status'] ?? null);
+        static::assertFalse($types['product_review']['enabled'] ?? null);
+    }
+
     public function testWishlistItemsAreUpsertedWithTheContactAndDeletedByExternalId(): void
     {
         $this->provision();
