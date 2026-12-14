@@ -29,6 +29,15 @@
         @update:value="targetField = $event"
     />
 
+    <sw-single-select
+        class="mvx-active-campaign-field-mapping-modal__direction"
+        :value="canReadFromActiveCampaign ? direction : 'out'"
+        :options="directionOptions"
+        :label="$tc('mvx-active-campaign.fieldMapping.directionLabel')"
+        :help-text="$tc('mvx-active-campaign.fieldMapping.directionHelp')"
+        @update:value="direction = $event"
+    />
+
     <h4>{{ $tc('mvx-active-campaign.fieldMapping.columnTransformations') }}</h4>
     <div
         v-for="(transformation, index) in transformations"

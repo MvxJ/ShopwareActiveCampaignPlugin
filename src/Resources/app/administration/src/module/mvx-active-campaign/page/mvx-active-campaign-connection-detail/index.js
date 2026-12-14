@@ -41,6 +41,8 @@ function emptyForm() {
         catalogCategoryIds: [],
         catalogOnlyAvailable: false,
         customTrackingEvents: [],
+        webhookSubscribeSources: ['public'],
+        webhookBounceAction: 'record',
     };
 }
 
@@ -74,6 +76,8 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
             globalModules: {},
             businessEvents: [],
             isTrackingSetupRunning: false,
+            webhookStatus: null,
+            isWebhookActionRunning: false,
             takenSalesChannelIds: [],
             testResult: null,
             isLoading: false,
@@ -98,6 +102,30 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
     computed: {
         trackingOn() {
             return this.isModuleOn('siteTracking') || this.isModuleOn('eventTracking');
+        },
+
+        webhooksOn() {
+            return this.isModuleOn('webhooks');
+        },
+
+        webhookSourceOptions() {
+            return ['public', 'admin', 'system'].map((value) => ({
+                value,
+                label: this.$tc(`mvx-active-campaign.connection.detail.webhooks.source.${value}`),
+            }));
+        },
+
+        webhookBounceOptions() {
+            return ['record', 'unsubscribe'].map((value) => ({
+                value,
+                label: this.$tc(`mvx-active-campaign.connection.detail.webhooks.bounce.${value}`),
+            }));
+        },
+
+        webhookEventCounts() {
+            const counts = this.webhookStatus?.events24h || {};
+
+            return Object.keys(counts).map((status) => `${this.$tc(`mvx-active-campaign.connection.detail.webhooks.status.${status}`)}: ${counts[status]}`).join(', ');
         },
 
         trackingSetup() {
@@ -326,8 +354,46 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                     catalogCategoryIds: Array.isArray(connection.catalogCategoryIds) ? connection.catalogCategoryIds : [],
                     catalogOnlyAvailable: !!connection.catalogOnlyAvailable,
                     customTrackingEvents: Array.isArray(connection.customTrackingEvents) ? connection.customTrackingEvents : [],
+                    webhookSubscribeSources: Array.isArray(connection.webhookSubscribeSources) ? connection.webhookSubscribeSources : ['public'],
+                    webhookBounceAction: connection.webhookBounceAction || 'record',
                 };
+
+                return this.loadWebhookStatus();
             });
+        },
+
+        loadWebhookStatus() {
+            if (this.isCreate) {
+                this.webhookStatus = null;
+
+                return Promise.resolve();
+            }
+
+            return this.mvxActiveCampaignConnectionService
+                .webhookStatus(this.connectionId)
+                .then((status) => {
+                    this.webhookStatus = status;
+                })
+                .catch(() => {
+                    this.webhookStatus = null;
+                });
+        },
+
+        onWebhookAction(action) {
+            this.isWebhookActionRunning = true;
+
+            return this.mvxActiveCampaignConnectionService
+                .webhookAction(this.connectionId, action)
+                .then((status) => {
+                    this.webhookStatus = status;
+                    this.createNotificationSuccess({ message: this.$tc(`mvx-active-campaign.connection.detail.webhooks.done.${action}`) });
+                })
+                .catch((error) => {
+                    this.createNotificationError({ message: this.errorMessage(error) });
+                })
+                .finally(() => {
+                    this.isWebhookActionRunning = false;
+                });
         },
 
         loadTakenSalesChannels() {

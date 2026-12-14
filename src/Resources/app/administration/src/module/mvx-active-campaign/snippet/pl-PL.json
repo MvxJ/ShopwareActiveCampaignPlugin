@@ -198,6 +198,46 @@
                         "forbidden": "odrzucona przez ActiveCampaign",
                         "failed": "błąd"
                     }
+                },
+                "webhooks": {
+                    "card": "Webhooki (synchronizacja dwukierunkowa)",
+                    "text": "ActiveCampaign zgłasza do Shopware wypisania, zapisy, zmiany pól, tagi i odbicia (bounce). Zmiany integracji API (źródło \"api\") nie są zgłaszane, więc własne zapisy wtyczki nigdy nie wracają.",
+                    "subscribeSources": "Zapisy nadające zgodę na newsletter",
+                    "subscribeSourcesHelp": "Zdarzenie subscribe ustawia odbiorcę newslettera na \"optIn\" tylko z tych źródeł. Domyślnie: kontakt zapisał się przez formularz ActiveCampaign (public).",
+                    "source": {
+                        "public": "Kontakt (formularze, linki wypisania)",
+                        "admin": "Użytkownik ActiveCampaign",
+                        "system": "Automatyzacje"
+                    },
+                    "bounceAction": "Odbicia (bounce)",
+                    "bounce": {
+                        "record": "Tylko zapisz odbicie",
+                        "unsubscribe": "Wypisz z newslettera przy twardym odbiciu"
+                    },
+                    "baseUrlWarning": {
+                        "missing": "Brak bazowego adresu URL: ustaw APP_URL lub \"Bazowy adres URL webhooków\" w konfiguracji wtyczki.",
+                        "not_https": "ActiveCampaign wywołuje tylko adresy https na porcie 443. Ustaw adres https w polu \"Bazowy adres URL webhooków\" w konfiguracji wtyczki.",
+                        "local": "Bazowy adres URL wskazuje na adres lokalny, którego ActiveCampaign nie osiągnie. Użyj publicznego adresu lub tunelu."
+                    },
+                    "registration": "Rejestracja",
+                    "registered": "Zarejestrowany webhook",
+                    "notRegistered": "Brak zarejestrowanego webhooka",
+                    "events": "Zdarzenia",
+                    "error": "Błąd",
+                    "checkedAt": "Sprawdzono",
+                    "events24h": "Zdarzenia z ostatnich 24 godzin",
+                    "status": {
+                        "received": "w kolejce",
+                        "processed": "przetworzone",
+                        "ignored": "pominięte",
+                        "failed": "nieudane"
+                    },
+                    "refresh": "Zarejestruj teraz",
+                    "rotateToken": "Wygeneruj nowy token",
+                    "done": {
+                        "refresh": "Webhook został sprawdzony.",
+                        "rotate-token": "Utworzono nowy token, webhook został zaktualizowany."
+                    }
                 }
             },
             "delete": {
@@ -370,7 +410,14 @@
             "warning": {
                 "unknown_field": "Pola {field} nie ma w zapisanych polach ActiveCampaign.",
                 "unknown_option": "\"{value}\" nie jest opcją pola {field}."
-            }
+            },
+            "direction": {
+                "out": "Shopware → ActiveCampaign",
+                "in": "ActiveCampaign → Shopware",
+                "both": "Oba kierunki"
+            },
+            "directionLabel": "Kierunek",
+            "directionHelp": "Webhooki zapisują wartości z powrotem tylko w zapisywalnych polach klienta (imię, nazwisko, tytuł, data urodzenia, pola dodatkowe klienta) i tylko przy odwracalnych transformacjach (przycięcie, tak/nie, mapa wartości, format daty)."
         },
         "tags": {
             "title": "Tagi: {name}",

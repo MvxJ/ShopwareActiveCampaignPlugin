@@ -198,6 +198,46 @@
                         "forbidden": "von ActiveCampaign abgelehnt",
                         "failed": "fehlgeschlagen"
                     }
+                },
+                "webhooks": {
+                    "card": "Webhooks (Zwei-Wege-Synchronisation)",
+                    "text": "ActiveCampaign meldet Abmeldungen, Anmeldungen, Feldänderungen, Tags und Bounces an Shopware zurück. Änderungen von API-Integrationen (Quelle \"api\") werden nicht gemeldet, daher kommen die eigenen Schreibvorgänge des Plugins nie zurück.",
+                    "subscribeSources": "Anmeldungen, die die Newsletter-Einwilligung erteilen",
+                    "subscribeSourcesHelp": "Ein Subscribe-Ereignis setzt den Newsletter-Empfänger nur bei diesen Quellen auf \"optIn\". Standard: Der Kontakt hat sich über ein ActiveCampaign-Formular angemeldet (public).",
+                    "source": {
+                        "public": "Der Kontakt (Formulare, Abmeldelinks)",
+                        "admin": "Ein ActiveCampaign-Benutzer",
+                        "system": "Automatisierungen"
+                    },
+                    "bounceAction": "Bounces",
+                    "bounce": {
+                        "record": "Bounce nur speichern",
+                        "unsubscribe": "Bei Hard Bounce vom Newsletter abmelden"
+                    },
+                    "baseUrlWarning": {
+                        "missing": "Keine Basis-URL: APP_URL oder die \"Basis-URL für Webhooks\" in der Plugin-Konfiguration setzen.",
+                        "not_https": "ActiveCampaign ruft nur https-URLs auf Port 443 auf. Eine https-\"Basis-URL für Webhooks\" in der Plugin-Konfiguration setzen.",
+                        "local": "Die Basis-URL zeigt auf eine lokale Adresse, die ActiveCampaign nicht erreicht. Eine öffentliche URL oder einen Tunnel verwenden."
+                    },
+                    "registration": "Registrierung",
+                    "registered": "Registrierter Webhook",
+                    "notRegistered": "Kein Webhook registriert",
+                    "events": "Ereignisse",
+                    "error": "Fehler",
+                    "checkedAt": "Geprüft am",
+                    "events24h": "Ereignisse der letzten 24 Stunden",
+                    "status": {
+                        "received": "in der Warteschlange",
+                        "processed": "verarbeitet",
+                        "ignored": "ignoriert",
+                        "failed": "fehlgeschlagen"
+                    },
+                    "refresh": "Jetzt registrieren",
+                    "rotateToken": "Token erneuern",
+                    "done": {
+                        "refresh": "Der Webhook wurde geprüft.",
+                        "rotate-token": "Neuer Token erstellt, der Webhook wurde aktualisiert."
+                    }
                 }
             },
             "delete": {
@@ -370,7 +410,14 @@
             "warning": {
                 "unknown_field": "Feld {field} ist nicht in den zwischengespeicherten ActiveCampaign-Feldern.",
                 "unknown_option": "\"{value}\" ist keine Option von Feld {field}."
-            }
+            },
+            "direction": {
+                "out": "Shopware → ActiveCampaign",
+                "in": "ActiveCampaign → Shopware",
+                "both": "Beide Richtungen"
+            },
+            "directionLabel": "Richtung",
+            "directionHelp": "Webhooks schreiben Werte nur in beschreibbare Kundenfelder zurück (Vor- und Nachname, Titel, Geburtstag, Kunden-Zusatzfelder) und nur mit umkehrbaren Transformationen (Trimmen, Ja/Nein, Wertezuordnung, Datumsformat)."
         },
         "tags": {
             "title": "Tags: {name}",

@@ -28,6 +28,19 @@ class MvxActiveCampaignConnectionService extends ApiService {
             .then((response) => ApiService.handleResponse(response));
     }
 
+    webhookStatus(id) {
+        return this.httpClient
+            .get(`_action/${this.getApiBasePath()}/connection/${id}/webhooks`, { headers: this.getBasicHeaders() })
+            .then((response) => ApiService.handleResponse(response));
+    }
+
+    // action: "refresh" or "rotate-token"
+    webhookAction(id, action) {
+        return this.httpClient
+            .post(`_action/${this.getApiBasePath()}/connection/${id}/webhooks/${action}`, {}, { headers: this.getBasicHeaders() })
+            .then((response) => ApiService.handleResponse(response));
+    }
+
     remove(id, { removeRemoteData = true, force = false } = {}) {
         return this.httpClient
             .delete(`_action/${this.getApiBasePath()}/connection/${id}`, {

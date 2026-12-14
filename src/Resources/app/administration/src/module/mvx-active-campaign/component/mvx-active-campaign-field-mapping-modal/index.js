@@ -1,6 +1,9 @@
 import template from './mvx-active-campaign-field-mapping-modal.html.twig';
 import { CONSTANT, TRANSFORMATIONS, fieldLabel, sourceLabel } from '../../field-mapping';
 
+// transformations that webhooks can reverse (direction in / both)
+const REVERSIBLE = ['trim', 'boolean', 'valueMap', 'dateFormat'];
+
 function toEditable(transformation) {
     const options = { ...(transformation.options || {}) };
     if (options.map && typeof options.map === 'object') {
@@ -65,6 +68,7 @@ Shopware.Component.register('mvx-active-campaign-field-mapping-modal', {
             constantValue: this.mapping.sourceType === 'constant' ? this.mapping.sourcePath : '',
             targetField: this.mapping.targetField || null,
             transformations: (this.mapping.transformations || []).map(toEditable),
+            direction: this.mapping.direction || 'out',
             newTransformation: null,
             isSaving: false,
         };
@@ -91,6 +95,20 @@ Shopware.Component.register('mvx-active-campaign-field-mapping-modal', {
 
         isConstant() {
             return this.sourcePath === CONSTANT;
+        },
+
+        // webhooks write only customer fields marked "inbound" by the source catalog
+        canReadFromActiveCampaign() {
+            const source = this.sources.find((item) => item.path === this.sourcePath);
+
+            return !this.isConstant && !!source?.inbound
+                && this.transformations.every((transformation) => REVERSIBLE.includes(transformation.type));
+        },
+
+        directionOptions() {
+            return ['out', 'in', 'both']
+                .filter((value) => value === 'out' || this.canReadFromActiveCampaign)
+                .map((value) => ({ value, label: this.$tc(`mvx-active-campaign.fieldMapping.direction.${value}`) }));
         },
 
         canSave() {
@@ -134,6 +152,7 @@ Shopware.Component.register('mvx-active-campaign-field-mapping-modal', {
             mapping.targetFieldLabel = field ? field.title : mapping.targetFieldLabel;
             mapping.targetFieldType = field ? field.type : mapping.targetFieldType;
             mapping.transformations = this.transformations.map(toStored);
+            mapping.direction = this.canReadFromActiveCampaign ? this.direction : 'out';
             this.isSaving = true;
 
             return this.repositoryFactory

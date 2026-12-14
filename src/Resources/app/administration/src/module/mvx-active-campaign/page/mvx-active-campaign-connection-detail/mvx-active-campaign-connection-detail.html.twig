@@ -568,6 +568,81 @@
             </sw-card>
             {% endblock %}
 
+            {% block mvx_active_campaign_connection_detail_webhooks %}
+            <sw-card
+                v-if="webhooksOn"
+                class="mvx-active-campaign-connection-detail__webhooks"
+                :title="$tc('mvx-active-campaign.connection.detail.webhooks.card')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-connection-detail-webhooks"
+            >
+                <p>{{ $tc('mvx-active-campaign.connection.detail.webhooks.text') }}</p>
+
+                <sw-alert
+                    v-if="webhookStatus && webhookStatus.baseUrlWarning"
+                    variant="warning"
+                >
+                    {{ $tc(`mvx-active-campaign.connection.detail.webhooks.baseUrlWarning.${webhookStatus.baseUrlWarning}`) }}
+                </sw-alert>
+
+                <sw-multi-select
+                    :value="form.webhookSubscribeSources"
+                    :options="webhookSourceOptions"
+                    :label="$tc('mvx-active-campaign.connection.detail.webhooks.subscribeSources')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.webhooks.subscribeSourcesHelp')"
+                    :disabled="!canEdit"
+                    @update:value="form.webhookSubscribeSources = $event"
+                />
+
+                <sw-single-select
+                    :value="form.webhookBounceAction"
+                    :options="webhookBounceOptions"
+                    :label="$tc('mvx-active-campaign.connection.detail.webhooks.bounceAction')"
+                    :disabled="!canEdit"
+                    @update:value="form.webhookBounceAction = $event"
+                />
+
+                <template v-if="webhookStatus && webhookStatus.setup">
+                    <h4>{{ $tc('mvx-active-campaign.connection.detail.webhooks.registration') }}</h4>
+                    <ul class="mvx-active-campaign-connection-detail__webhook-status">
+                        <li v-if="webhookStatus.setup.webhookId">
+                            {{ $tc('mvx-active-campaign.connection.detail.webhooks.registered') }}: #{{ webhookStatus.setup.webhookId }}
+                        </li>
+                        <li v-else>{{ $tc('mvx-active-campaign.connection.detail.webhooks.notRegistered') }}</li>
+                        <li v-if="webhookStatus.setup.url">{{ webhookStatus.setup.url }}</li>
+                        <li v-if="(webhookStatus.setup.events || []).length">
+                            {{ $tc('mvx-active-campaign.connection.detail.webhooks.events') }}: {{ webhookStatus.setup.events.join(', ') }}
+                        </li>
+                        <li v-if="webhookStatus.setup.error">
+                            {{ $tc('mvx-active-campaign.connection.detail.webhooks.error') }}: {{ webhookStatus.setup.error }}
+                        </li>
+                        <li>{{ $tc('mvx-active-campaign.connection.detail.webhooks.checkedAt') }}: {{ webhookStatus.setup.checkedAt }}</li>
+                    </ul>
+                </template>
+                <p v-if="webhookStatus">
+                    {{ $tc('mvx-active-campaign.connection.detail.webhooks.events24h') }}: {{ webhookEventCounts }}
+                </p>
+
+                <div
+                    v-if="!isCreate"
+                    class="mvx-active-campaign-connection-detail__webhook-actions"
+                >
+                    <sw-button
+                        :disabled="!canEdit || isWebhookActionRunning"
+                        @click="onWebhookAction('refresh')"
+                    >
+                        {{ $tc('mvx-active-campaign.connection.detail.webhooks.refresh') }}
+                    </sw-button>
+                    <sw-button
+                        :disabled="!canEdit || isWebhookActionRunning"
+                        @click="onWebhookAction('rotate-token')"
+                    >
+                        {{ $tc('mvx-active-campaign.connection.detail.webhooks.rotateToken') }}
+                    </sw-button>
+                </div>
+            </sw-card>
+            {% endblock %}
+
             {% block mvx_active_campaign_connection_detail_events %}
             <sw-card
                 :title="$tc('mvx-active-campaign.connection.detail.eventsCard')"
