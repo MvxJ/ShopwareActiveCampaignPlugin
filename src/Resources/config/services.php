@@ -47,8 +47,10 @@ use Mvx\ActiveCampaign\Rule\Data\ContactDataContextFactory;
 use Mvx\ActiveCampaign\Rule\Refresh\RuleDataRefreshTask;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractFormConfirmRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractFormSubmitRoute;
+use Mvx\ActiveCampaign\StoreApi\Route\AbstractTrackingConsentRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\FormConfirmRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\FormSubmitRoute;
+use Mvx\ActiveCampaign\StoreApi\Route\TrackingConsentRoute;
 use Mvx\ActiveCampaign\Storefront\Cart\CartRecoveryController;
 use Mvx\ActiveCampaign\Storefront\Cookie\TrackingCookieAvailability;
 use Mvx\ActiveCampaign\Storefront\Cookie\TrackingCookieListener;
@@ -60,7 +62,7 @@ use Mvx\ActiveCampaign\Sync\State\Entity\SyncStateDefinition;
 use Mvx\ActiveCampaign\Sync\Task\MetadataRefreshTask;
 use Mvx\ActiveCampaign\Sync\Task\SyncPruneTask;
 use Mvx\ActiveCampaign\Sync\Task\SyncRetryTask;
-use Mvx\ActiveCampaign\Tracking\Consent\CookieTrackingConsent;
+use Mvx\ActiveCampaign\Tracking\Consent\ContextTrackingConsent;
 use Mvx\ActiveCampaign\Tracking\Consent\TrackingConsentInterface;
 use Mvx\ActiveCampaign\Webhook\Entity\RemoteContactDefinition;
 use Shopware\Core\Content\Cookie\Event\CookieGroupCollectEvent;
@@ -161,6 +163,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->public();
     $services->alias(AbstractFormSubmitRoute::class, FormSubmitRoute::class);
     $services->alias(AbstractFormConfirmRoute::class, FormConfirmRoute::class);
+    $services->alias(AbstractTrackingConsentRoute::class, TrackingConsentRoute::class);
 
     // Shared by all workers on hosts that share cache.app (and the lock store). Multi-host setups
     // need Redis for cache.app and LOCK_DSN.
@@ -223,8 +226,8 @@ return static function (ContainerConfigurator $configurator): void {
             ->call('setContainer', [service('service_container')]);
     }
 
-    // Tracking consent: decorated by consent management (CMP options) later, never replaced twice.
-    $services->alias(TrackingConsentInterface::class, CookieTrackingConsent::class);
+    // Tracking consent: the cookie for storefront requests, the context token for Store API requests.
+    $services->alias(TrackingConsentInterface::class, ContextTrackingConsent::class);
     $services->set(TrackingPageSubscriber::class);
     $services->set(TrackingCookieAvailability::class);
     // Exactly one registration of the cookie group: the collect event from 6.7.3, else the
