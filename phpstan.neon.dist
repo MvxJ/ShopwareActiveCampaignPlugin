@@ -1,0 +1,10 @@
+parameters:
+    level: max
+    phpVersion: 80200
+    paths:
+        - src
+        - tests
+    excludePaths:
+        - src/Resources/app (?)
+    tmpDir: var/cache/phpstan
+    treatPhpDocTypesAsCertain: false
