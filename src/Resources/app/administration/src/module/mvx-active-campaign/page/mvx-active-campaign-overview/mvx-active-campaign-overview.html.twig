@@ -1,0 +1,58 @@
+{% block mvx_active_campaign_overview %}
+<sw-page class="mvx-active-campaign-overview">
+    {% block mvx_active_campaign_overview_smart_bar_header %}
+    <template #smart-bar-header>
+        <h2>{{ $tc('mvx-active-campaign.general.title') }}</h2>
+    </template>
+    {% endblock %}
+
+    {% block mvx_active_campaign_overview_content %}
+    <template #content>
+        <sw-card-view>
+            <sw-card
+                :title="$tc('mvx-active-campaign.overview.modulesCard')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-overview-modules"
+            >
+                <p
+                    v-if="loadFailed"
+                    class="mvx-active-campaign-overview__error"
+                >
+                    {{ $tc('mvx-active-campaign.overview.loadError') }}
+                </p>
+
+                <ul
+                    v-else
+                    class="mvx-active-campaign-overview__modules"
+                >
+                    <li
+                        v-for="module in modules"
+                        :key="module.name"
+                        class="mvx-active-campaign-overview__module"
+                    >
+                        <span>{{ moduleLabel(module.name) }}</span>
+                        <span
+                            class="mvx-active-campaign-overview__state"
+                            :class="{ 'is--enabled': module.enabled }"
+                        >
+                            {{ module.enabled ? $tc('mvx-active-campaign.overview.enabled') : $tc('mvx-active-campaign.overview.disabled') }}
+                        </span>
+                    </li>
+                </ul>
+
+                <p
+                    v-if="version"
+                    class="mvx-active-campaign-overview__version"
+                >
+                    {{ $tc('mvx-active-campaign.overview.version', 0, { version }) }}
+                </p>
+
+                <router-link :to="configRoute">
+                    {{ $tc('mvx-active-campaign.overview.openConfig') }}
+                </router-link>
+            </sw-card>
+        </sw-card-view>
+    </template>
+    {% endblock %}
+</sw-page>
+{% endblock %}

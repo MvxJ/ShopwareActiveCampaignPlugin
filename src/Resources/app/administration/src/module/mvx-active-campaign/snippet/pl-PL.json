@@ -1,0 +1,37 @@
+{
+    "mvx-active-campaign": {
+        "general": {
+            "title": "ActiveCampaign",
+            "description": "Status integracji z ActiveCampaign"
+        },
+        "overview": {
+            "modulesCard": "Moduły",
+            "enabled": "Włączony",
+            "disabled": "Wyłączony",
+            "version": "Wersja wtyczki {version}",
+            "openConfig": "Otwórz konfigurację",
+            "loadError": "Nie udało się wczytać statusu."
+        },
+        "modules": {
+            "contacts": "Kontakty i listy",
+            "deepData": "Dane e-commerce (DeepData)",
+            "productCatalog": "Katalog produktów",
+            "abandonedCart": "Porzucone koszyki",
+            "crm": "Szanse sprzedaży CRM",
+            "customObjects": "Obiekty niestandardowe",
+            "siteTracking": "Śledzenie witryny",
+            "eventTracking": "Śledzenie zdarzeń",
+            "webhooks": "Webhooki",
+            "cmsForms": "Formularze CMS",
+            "flowBuilder": "Akcje Flow Buildera",
+            "ruleBuilder": "Warunki Rule Buildera"
+        }
+    },
+    "sw-privileges": {
+        "permissions": {
+            "mvx_active_campaign": {
+                "label": "ActiveCampaign"
+            }
+        }
+    }
+}
