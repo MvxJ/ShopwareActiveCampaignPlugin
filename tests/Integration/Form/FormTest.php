@@ -12,6 +12,7 @@ use Mvx\ActiveCampaign\Form\Queue\SubmitFormHandler;
 use Mvx\ActiveCampaign\Form\Queue\SubmitFormMessage;
 use Mvx\ActiveCampaign\Form\Submission\SubmissionPruner;
 use Mvx\ActiveCampaign\Form\Submission\SubmissionStore;
+use Mvx\ActiveCampaign\Privacy\Erasure\EmailHasher;
 use Mvx\ActiveCampaign\StoreApi\Route\FormSubmitRoute;
 use Mvx\ActiveCampaign\Sync\Queue\QueueName;
 use Mvx\ActiveCampaign\Tests\Integration\Connection\ConnectionTestBehaviour;
@@ -338,7 +339,7 @@ final class FormTest extends TestCase
         static::assertCount(1, $this->formMessages());
     }
 
-    public function testRetentionBlanksPersonalValuesAndKeepsTheConsentProofUntilTheContactIsDeleted(): void
+    public function testRetentionBlanksPersonalValuesAndDeletingTheContactReducesTheConsentProof(): void
     {
         $this->setDoubleOptIn('none');
         $slotId = $this->createForm([]);
@@ -368,7 +369,14 @@ final class FormTest extends TestCase
         $this->db()->executeStatement('UPDATE customer SET email = ? WHERE id = ?', ['FAY@example.com', Uuid::fromHexToBytes($customerId)]);
         $this->repo('customer')->delete([['id' => $customerId]], Context::createDefaultContext());
 
-        static::assertSame(['expired'], $this->db()->fetchFirstColumn('SELECT status FROM activecampaign_form_submission'), 'deleting the contact deletes its proof');
+        $hasher = static::getContainer()->get(EmailHasher::class);
+        static::assertInstanceOf(EmailHasher::class, $hasher);
+        $reduced = $this->db()->fetchAssociative('SELECT status, email_hash, ip_hash, consent_text FROM activecampaign_form_submission WHERE email_hash = ?', [$hasher->hash('fay@example.com')]);
+        static::assertIsArray($reduced, 'deleting the contact keeps a reduced proof with the keyed hash');
+        static::assertSame('sent', $reduced['status']);
+        static::assertNull($reduced['ip_hash']);
+        static::assertNotEmpty($reduced['consent_text']);
+        static::assertSame([], $this->db()->fetchFirstColumn('SELECT id FROM activecampaign_form_submission WHERE email_hash = ?', [hash('sha256', 'fay@example.com')]), 'the plain hash is gone');
     }
 
     /**
