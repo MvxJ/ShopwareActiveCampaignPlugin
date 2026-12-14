@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/shopware/shopware/trunk/src/Core/System/SystemConfig/Schema/config.xsd">
+    <card>
+        <title>Core modules</title>
+        <title lang="de-DE">Kernmodule</title>
+        <title lang="pl-PL">Moduły podstawowe</title>
+        <input-field type="bool">
+            <name>contacts</name>
+            <label>Contacts and lists</label>
+            <label lang="de-DE">Kontakte und Listen</label>
+            <label lang="pl-PL">Kontakty i listy</label>
+            <helpText>Synchronise customers and newsletter recipients as ActiveCampaign contacts.</helpText>
+            <helpText lang="de-DE">Kunden und Newsletter-Empfänger als ActiveCampaign-Kontakte synchronisieren.</helpText>
+            <helpText lang="pl-PL">Synchronizuje klientów i odbiorców newslettera jako kontakty ActiveCampaign.</helpText>
+            <defaultValue>true</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>deepData</name>
+            <label>E-commerce DeepData</label>
+            <label lang="de-DE">E-Commerce-DeepData</label>
+            <label lang="pl-PL">Dane e-commerce (DeepData)</label>
+            <helpText>Send customers and orders to the ActiveCampaign DeepData e-commerce API.</helpText>
+            <helpText lang="de-DE">Kunden und Bestellungen an die DeepData-E-Commerce-API von ActiveCampaign senden.</helpText>
+            <helpText lang="pl-PL">Wysyła klientów i zamówienia do API e-commerce DeepData w ActiveCampaign.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>productCatalog</name>
+            <label>Product catalog</label>
+            <label lang="de-DE">Produktkatalog</label>
+            <label lang="pl-PL">Katalog produktów</label>
+            <helpText>Synchronise products to the ActiveCampaign product catalog.</helpText>
+            <helpText lang="de-DE">Produkte mit dem ActiveCampaign-Produktkatalog synchronisieren.</helpText>
+            <helpText lang="pl-PL">Synchronizuje produkty z katalogiem produktów ActiveCampaign.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>abandonedCart</name>
+            <label>Abandoned carts</label>
+            <label lang="de-DE">Warenkorbabbrüche</label>
+            <label lang="pl-PL">Porzucone koszyki</label>
+            <helpText>Report abandoned carts to ActiveCampaign.</helpText>
+            <helpText lang="de-DE">Abgebrochene Warenkörbe an ActiveCampaign melden.</helpText>
+            <helpText lang="pl-PL">Przekazuje porzucone koszyki do ActiveCampaign.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+    </card>
+    <card>
+        <title>CRM and advanced</title>
+        <title lang="de-DE">CRM und Erweitert</title>
+        <title lang="pl-PL">CRM i funkcje zaawansowane</title>
+        <input-field type="bool">
+            <name>crm</name>
+            <label>CRM deals</label>
+            <label lang="de-DE">CRM-Deals</label>
+            <label lang="pl-PL">Szanse sprzedaży CRM</label>
+            <helpText>Create and update deals in the ActiveCampaign CRM.</helpText>
+            <helpText lang="de-DE">Deals im ActiveCampaign-CRM anlegen und aktualisieren.</helpText>
+            <helpText lang="pl-PL">Tworzy i aktualizuje szanse sprzedaży w CRM ActiveCampaign.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>customObjects</name>
+            <label>Custom objects</label>
+            <label lang="de-DE">Benutzerdefinierte Objekte</label>
+            <label lang="pl-PL">Obiekty niestandardowe</label>
+            <helpText>Synchronise shop data to ActiveCampaign custom objects.</helpText>
+            <helpText lang="de-DE">Shopdaten mit benutzerdefinierten Objekten in ActiveCampaign synchronisieren.</helpText>
+            <helpText lang="pl-PL">Synchronizuje dane sklepu z obiektami niestandardowymi ActiveCampaign.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>webhooks</name>
+            <label>Webhooks</label>
+            <label lang="de-DE">Webhooks</label>
+            <label lang="pl-PL">Webhooki</label>
+            <helpText>Receive changes from ActiveCampaign through webhooks.</helpText>
+            <helpText lang="de-DE">Änderungen aus ActiveCampaign über Webhooks empfangen.</helpText>
+            <helpText lang="pl-PL">Odbiera zmiany z ActiveCampaign przez webhooki.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>cmsForms</name>
+            <label>CMS forms</label>
+            <label lang="de-DE">CMS-Formulare</label>
+            <label lang="pl-PL">Formularze CMS</label>
+            <helpText>Provide CMS elements for ActiveCampaign forms.</helpText>
+            <helpText lang="de-DE">CMS-Elemente für ActiveCampaign-Formulare bereitstellen.</helpText>
+            <helpText lang="pl-PL">Udostępnia elementy CMS dla formularzy ActiveCampaign.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>flowBuilder</name>
+            <label>Flow Builder actions</label>
+            <label lang="de-DE">Flow-Builder-Aktionen</label>
+            <label lang="pl-PL">Akcje Flow Buildera</label>
+            <helpText>Provide ActiveCampaign actions in the Flow Builder.</helpText>
+            <helpText lang="de-DE">ActiveCampaign-Aktionen im Flow Builder bereitstellen.</helpText>
+            <helpText lang="pl-PL">Udostępnia akcje ActiveCampaign w Flow Builderze.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>ruleBuilder</name>
+            <label>Rule Builder conditions</label>
+            <label lang="de-DE">Rule-Builder-Bedingungen</label>
+            <label lang="pl-PL">Warunki Rule Buildera</label>
+            <helpText>Provide ActiveCampaign conditions in the Rule Builder.</helpText>
+            <helpText lang="de-DE">ActiveCampaign-Bedingungen im Rule Builder bereitstellen.</helpText>
+            <helpText lang="pl-PL">Udostępnia warunki ActiveCampaign w Rule Builderze.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+    </card>
+    <card>
+        <title>Tracking</title>
+        <title lang="de-DE">Tracking</title>
+        <title lang="pl-PL">Śledzenie</title>
+        <input-field type="bool">
+            <name>siteTracking</name>
+            <label>Site tracking</label>
+            <label lang="de-DE">Site Tracking</label>
+            <label lang="pl-PL">Śledzenie witryny</label>
+            <helpText>Add the ActiveCampaign site tracking script to the storefront.</helpText>
+            <helpText lang="de-DE">Das ActiveCampaign-Site-Tracking-Skript in die Storefront einbinden.</helpText>
+            <helpText lang="pl-PL">Dodaje skrypt śledzenia witryny ActiveCampaign do sklepu.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>eventTracking</name>
+            <label>Event tracking</label>
+            <label lang="de-DE">Event Tracking</label>
+            <label lang="pl-PL">Śledzenie zdarzeń</label>
+            <helpText>Send storefront events to ActiveCampaign event tracking.</helpText>
+            <helpText lang="de-DE">Storefront-Ereignisse an das ActiveCampaign-Event-Tracking senden.</helpText>
+            <helpText lang="pl-PL">Wysyła zdarzenia ze sklepu do śledzenia zdarzeń ActiveCampaign.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+    </card>
+    <card>
+        <title>Diagnostics</title>
+        <title lang="de-DE">Diagnose</title>
+        <title lang="pl-PL">Diagnostyka</title>
+        <input-field type="bool">
+            <name>debugLogging</name>
+            <label>Debug logging</label>
+            <label lang="de-DE">Debug-Protokollierung</label>
+            <label lang="pl-PL">Logowanie debugowania</label>
+            <helpText>Write detailed log entries for troubleshooting.</helpText>
+            <helpText lang="de-DE">Ausführliche Protokolleinträge zur Fehlersuche schreiben.</helpText>
+            <helpText lang="pl-PL">Zapisuje szczegółowe wpisy w logach do diagnozowania problemów.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>logPayloads</name>
+            <label>Log request payloads</label>
+            <label lang="de-DE">Anfragedaten protokollieren</label>
+            <label lang="pl-PL">Loguj treść żądań</label>
+            <helpText>Also log the data sent to ActiveCampaign. May contain personal data; enable only temporarily.</helpText>
+            <helpText lang="de-DE">Auch die an ActiveCampaign gesendeten Daten protokollieren. Kann personenbezogene Daten enthalten; nur vorübergehend aktivieren.</helpText>
+            <helpText lang="pl-PL">Loguje także dane wysyłane do ActiveCampaign. Mogą zawierać dane osobowe; włączaj tylko tymczasowo.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+    </card>
+</config>
