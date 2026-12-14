@@ -15,6 +15,7 @@ final readonly class ListMappingRule
         public ?string $salesChannelId = null,
         public ?string $languageId = null,
         public ?string $customerGroupId = null,
+        public bool $requiresConsent = true,
     ) {
     }
 

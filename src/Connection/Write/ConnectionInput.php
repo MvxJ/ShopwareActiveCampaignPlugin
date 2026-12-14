@@ -6,6 +6,7 @@ namespace Mvx\ActiveCampaign\Connection\Write;
 
 use Mvx\ActiveCampaign\Config\BusinessEvent;
 use Mvx\ActiveCampaign\Config\Module;
+use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
 use Mvx\ActiveCampaign\Connection\Exception\ConnectionException;
 use Shopware\Core\Framework\Uuid\Uuid;
@@ -38,6 +39,9 @@ final readonly class ConnectionInput
         public array $moduleToggles = [],
         public ?string $logoUrl = null,
         public array $eventToggles = [],
+        public bool $syncGuests = false,
+        public bool $contactNote = true,
+        public ContactDeleteMode $contactDeleteMode = ContactDeleteMode::Delete,
     ) {
     }
 
@@ -66,6 +70,12 @@ final readonly class ConnectionInput
 
         $mode = DoubleOptInMode::tryFrom(self::optionalString($data, 'doubleOptInMode') ?? DoubleOptInMode::Shopware->value)
             ?? throw ConnectionException::invalidInput('doubleOptInMode', 'unknown mode');
+        if ($mode === DoubleOptInMode::ActiveCampaign) {
+            // reserved: double opt-in sent by ActiveCampaign is not available yet
+            throw ConnectionException::invalidInput('doubleOptInMode', 'not available');
+        }
+        $deleteMode = ContactDeleteMode::tryFrom(self::optionalString($data, 'contactDeleteMode') ?? ContactDeleteMode::Delete->value)
+            ?? throw ConnectionException::invalidInput('contactDeleteMode', 'unknown mode');
 
         $logoUrl = self::optionalString($data, 'logoUrl');
         if ($logoUrl !== null && (filter_var($logoUrl, \FILTER_VALIDATE_URL) === false || !str_starts_with($logoUrl, 'https://'))) {
@@ -87,7 +97,22 @@ final readonly class ConnectionInput
             self::toggles($data, 'moduleToggles', static fn (string $name): bool => Module::tryFrom($name) !== null),
             $logoUrl,
             self::toggles($data, 'eventToggles', static fn (string $name): bool => BusinessEvent::tryFrom($name) !== null),
+            self::bool($data, 'syncGuests', false),
+            self::bool($data, 'contactNote', true),
+            $deleteMode,
         );
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    private static function bool(array $data, string $key, bool $default): bool
+    {
+        if (!\array_key_exists($key, $data) || $data[$key] === null) {
+            return $default;
+        }
+
+        return filter_var($data[$key], \FILTER_VALIDATE_BOOL);
     }
 
     /**

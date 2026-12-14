@@ -7,6 +7,7 @@ namespace Mvx\ActiveCampaign\Connection\Validation;
 use Mvx\ActiveCampaign\Config\BusinessEvent;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
+use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
 use Shopware\Core\Framework\DataAbstractionLayer\Write\Command\DeleteCommand;
 use Shopware\Core\Framework\DataAbstractionLayer\Write\Validation\PreWriteValidationEvent;
@@ -40,6 +41,10 @@ final readonly class ConnectionWriteValidator implements EventSubscriberInterfac
                 $violations->add(self::violation('Unknown double opt-in mode.', '/doubleOptInMode', $mode));
             }
 
+            $deleteMode = $payload['contact_delete_mode'] ?? null;
+            if ($deleteMode !== null && (!\is_string($deleteMode) || ContactDeleteMode::tryFrom($deleteMode) === null)) {
+                $violations->add(self::violation('Unknown contact delete mode.', '/contactDeleteMode', $deleteMode));
+            }
             self::validateToggles($payload['module_toggles'] ?? null, '/moduleToggles', static fn (string $name): bool => Module::tryFrom($name) !== null, $violations);
             self::validateToggles($payload['event_toggles'] ?? null, '/eventToggles', static fn (string $name): bool => BusinessEvent::tryFrom($name) !== null, $violations);
 

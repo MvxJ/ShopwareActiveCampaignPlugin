@@ -27,6 +27,8 @@ final class ListMappingEntity extends Entity
 
     protected ?string $listName = null;
 
+    protected bool $requiresConsent = true;
+
     protected bool $active = true;
 
     protected ?ConnectionEntity $connection = null;
@@ -64,6 +66,15 @@ final class ListMappingEntity extends Entity
     public function getListName(): ?string
     {
         return $this->listName;
+    }
+
+    /**
+     * False only when the merchant explicitly allows customers without newsletter consent on the
+     * list (customer audience); newsletter lists always need consent.
+     */
+    public function requiresConsent(): bool
+    {
+        return $this->requiresConsent;
     }
 
     public function isActive(): bool

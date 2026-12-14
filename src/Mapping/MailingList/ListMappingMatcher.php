@@ -36,4 +36,19 @@ final class ListMappingMatcher
 
         return array_map('strval', array_keys($listIds));
     }
+
+    /**
+     * Matching rules without the default list fallback, in rule order.
+     *
+     * @param list<ListMappingRule> $rules
+     *
+     * @return list<ListMappingRule>
+     */
+    public function matchingRules(array $rules, ListAudience $audience, string $salesChannelId, ?string $languageId, ?string $customerGroupId): array
+    {
+        return array_values(array_filter(
+            $rules,
+            static fn (ListMappingRule $rule): bool => $rule->matches($audience, $salesChannelId, $languageId, $customerGroupId),
+        ));
+    }
 }

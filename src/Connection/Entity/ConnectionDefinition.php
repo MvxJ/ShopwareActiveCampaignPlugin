@@ -65,6 +65,9 @@ final class ConnectionDefinition extends EntityDefinition
             'active' => true,
             'status' => ConnectionStatus::Untested->value,
             'doubleOptInMode' => DoubleOptInMode::Shopware->value,
+            'syncGuests' => false,
+            'contactNote' => true,
+            'contactDeleteMode' => ContactDeleteMode::Delete->value,
         ];
     }
 
@@ -90,6 +93,9 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(new StringField('double_opt_in_mode', 'doubleOptInMode', 16)),
             self::api(new JsonField('module_toggles', 'moduleToggles')),
             self::api(new JsonField('event_toggles', 'eventToggles')),
+            self::api(new BoolField('sync_guests', 'syncGuests')),
+            self::api(new BoolField('contact_note', 'contactNote')),
+            self::api(new StringField('contact_delete_mode', 'contactDeleteMode', 16)),
             self::api((new ManyToManyAssociationField(
                 'salesChannels',
                 SalesChannelDefinition::class,

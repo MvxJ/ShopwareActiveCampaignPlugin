@@ -60,6 +60,12 @@ final class ConnectionEntity extends Entity
     /** @var array<string, bool>|null */
     protected ?array $eventToggles = null;
 
+    protected bool $syncGuests = false;
+
+    protected bool $contactNote = true;
+
+    protected string $contactDeleteMode = 'delete';
+
     protected ?SalesChannelCollection $salesChannels = null;
 
     protected ?FieldMappingCollection $fieldMappings = null;
@@ -192,6 +198,21 @@ final class ConnectionEntity extends Entity
     public function getEventToggles(): array
     {
         return $this->eventToggles ?? [];
+    }
+
+    public function isSyncGuests(): bool
+    {
+        return $this->syncGuests;
+    }
+
+    public function isContactNote(): bool
+    {
+        return $this->contactNote;
+    }
+
+    public function getContactDeleteMode(): ContactDeleteMode
+    {
+        return ContactDeleteMode::tryFrom($this->contactDeleteMode) ?? ContactDeleteMode::Delete;
     }
 
     public function getSalesChannels(): ?SalesChannelCollection

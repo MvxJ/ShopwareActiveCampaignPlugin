@@ -80,6 +80,9 @@ final readonly class ConnectionWriter
             'moduleToggles' => $input->moduleToggles === [] ? null : $input->moduleToggles,
             'eventToggles' => $input->eventToggles === [] ? null : $input->eventToggles,
             'logoUrl' => $input->logoUrl,
+            'syncGuests' => $input->syncGuests,
+            'contactNote' => $input->contactNote,
+            'contactDeleteMode' => $input->contactDeleteMode->value,
             'salesChannels' => array_map(static fn (string $salesChannelId): array => ['id' => $salesChannelId], $input->salesChannelIds),
         ];
 

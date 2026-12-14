@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Tests\Unit\Connection\Write;
 
 use Mvx\ActiveCampaign\Api\ConnectionTest\ConnectionTestResult;
+use Mvx\ActiveCampaign\Connection\Entity\ContactDeleteMode;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
 use Mvx\ActiveCampaign\Connection\Exception\ConnectionException;
 use Mvx\ActiveCampaign\Connection\Write\ConnectionInput;
@@ -26,7 +27,10 @@ final class ConnectionInputTest extends TestCase
             'apiKey' => '',
             'salesChannelIds' => ['0190A1B2C3D4E5F60718293A4B5C6D7E', '0190a1b2c3d4e5f60718293a4b5c6d7e'],
             'defaultTags' => ['shop', 'shop', 'b2c'],
-            'doubleOptInMode' => 'activecampaign',
+            'doubleOptInMode' => 'none',
+            'syncGuests' => true,
+            'contactNote' => false,
+            'contactDeleteMode' => 'keep',
             'moduleToggles' => ['deepData' => true],
             'eventToggles' => ['order_placed' => false],
         ]);
@@ -36,7 +40,14 @@ final class ConnectionInputTest extends TestCase
         static::assertNull($input->apiKey, 'an empty key keeps the stored one');
         static::assertSame(['0190a1b2c3d4e5f60718293a4b5c6d7e'], $input->salesChannelIds);
         static::assertSame(['shop', 'b2c'], $input->defaultTags);
-        static::assertSame(DoubleOptInMode::ActiveCampaign, $input->doubleOptInMode);
+        static::assertSame(DoubleOptInMode::None, $input->doubleOptInMode);
+        static::assertTrue($input->syncGuests);
+        static::assertFalse($input->contactNote);
+        static::assertSame(ContactDeleteMode::Keep, $input->contactDeleteMode);
+        $defaults = ConnectionInput::fromArray(['name' => 'n']);
+        static::assertFalse($defaults->syncGuests, 'guests are off by default');
+        static::assertTrue($defaults->contactNote);
+        static::assertSame(ContactDeleteMode::Delete, $defaults->contactDeleteMode);
         static::assertSame(['deepData' => true], $input->moduleToggles);
         static::assertSame(['order_placed' => false], $input->eventToggles);
     }
@@ -54,6 +65,8 @@ final class ConnectionInputTest extends TestCase
         yield 'non-boolean event switch' => [['name' => 'n', 'eventToggles' => ['order_placed' => 'yes']]];
         yield 'event toggles not an object' => [['name' => 'n', 'eventToggles' => 'all']];
         yield 'unknown mode' => [['name' => 'n', 'doubleOptInMode' => 'maybe']];
+        yield 'reserved ActiveCampaign double opt-in' => [['name' => 'n', 'doubleOptInMode' => 'activecampaign']];
+        yield 'unknown delete mode' => [['name' => 'n', 'contactDeleteMode' => 'anonymize']];
         yield 'http logo' => [['name' => 'n', 'logoUrl' => 'http://shop.example.com/logo.png']];
     }
 

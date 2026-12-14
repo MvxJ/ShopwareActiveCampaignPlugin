@@ -53,7 +53,7 @@ final class ListMappingDefinition extends EntityDefinition
      */
     public function getDefaults(): array
     {
-        return ['audience' => ListAudience::Any->value, 'active' => true];
+        return ['audience' => ListAudience::Any->value, 'active' => true, 'requiresConsent' => true];
     }
 
     protected function defineFields(): FieldCollection
@@ -67,6 +67,7 @@ final class ListMappingDefinition extends EntityDefinition
             new FkField('customer_group_id', 'customerGroupId', CustomerGroupDefinition::class),
             (new StringField('list_id', 'listId', 64))->addFlags(new Required()),
             new StringField('list_name', 'listName'),
+            new BoolField('requires_consent', 'requiresConsent'),
             new BoolField('active', 'active'),
             new ManyToOneAssociationField('connection', 'connection_id', ConnectionDefinition::class, 'id', false),
         ]));

@@ -50,6 +50,26 @@ final class ListMappingResolver implements EventSubscriberInterface, ResetInterf
         return $this->matcher->match($loaded['rules'], $audience, $salesChannelId, $languageId, $customerGroupId, $loaded['defaultListId']);
     }
 
+    /**
+     * Matching rules of the audience without the default list fallback (see defaultListId()).
+     *
+     * @return list<ListMappingRule>
+     */
+    public function rulesFor(
+        string $connectionId,
+        ListAudience $audience,
+        string $salesChannelId,
+        ?string $languageId,
+        ?string $customerGroupId,
+    ): array {
+        return $this->matcher->matchingRules($this->load($connectionId)['rules'], $audience, $salesChannelId, $languageId, $customerGroupId);
+    }
+
+    public function defaultListId(string $connectionId): ?string
+    {
+        return $this->load($connectionId)['defaultListId'];
+    }
+
     public function reset(): void
     {
         $this->byConnection = [];
@@ -67,7 +87,7 @@ final class ListMappingResolver implements EventSubscriberInterface, ResetInterf
         $id = Uuid::fromHexToBytes($connectionId);
         $rows = $this->connection->fetchAllAssociative(
             'SELECT `list_id`, `audience`, LOWER(HEX(`sales_channel_id`)) AS `sales_channel_id`,
-                    LOWER(HEX(`language_id`)) AS `language_id`, LOWER(HEX(`customer_group_id`)) AS `customer_group_id`
+                    LOWER(HEX(`language_id`)) AS `language_id`, LOWER(HEX(`customer_group_id`)) AS `customer_group_id`, `requires_consent`
              FROM `' . ListMappingDefinition::ENTITY_NAME . '`
              WHERE `connection_id` = :connectionId AND `active` = 1
              ORDER BY `created_at`, `id`',
@@ -87,6 +107,7 @@ final class ListMappingResolver implements EventSubscriberInterface, ResetInterf
                 self::nullableId($row['sales_channel_id']),
                 self::nullableId($row['language_id']),
                 self::nullableId($row['customer_group_id']),
+                (bool) $row['requires_consent'],
             );
         }
 
