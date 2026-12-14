@@ -157,6 +157,9 @@ final readonly class SyncRecordsHandler
                 ++$counts['synced'];
             } catch (ForeignKeyConstraintViolationException) {
                 ++$counts['gone'];
+            } catch (SkipRecordException $skip) {
+                $this->recorder->skipped($key, $skip->reasonCode, $now);
+                ++$counts['skipped'];
             } catch (DbalException $error) {
                 throw $error;
             } catch (\Throwable $error) {

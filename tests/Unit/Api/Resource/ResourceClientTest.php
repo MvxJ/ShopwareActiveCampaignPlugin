@@ -302,8 +302,38 @@ final class ResourceClientTest extends TestCase
         ];
         yield 'customObjects.getSchema' => [
             static fn (ActiveCampaignClient $c) => $c->customObjects()->getSchema('a1b2'),
-            ['schema' => $schema], 'GET', '/api/3/customObjects/schemas/a1b2',
+            ['schema' => $schema], 'GET', '/api/3/customObjects/schemas/a1b2?showFields=all',
             static fn (mixed $result) => static::assertSame('subscription', $result instanceof CustomObjectSchema ? $result->slug : null),
+        ];
+
+        yield 'customObjects.createSchema' => [
+            static fn (ActiveCampaignClient $c) => $c->customObjects()->createSchema(['slug' => 'subscription']),
+            ['schema' => $schema], 'POST', '/api/3/customObjects/schemas',
+            static function (mixed $result, ?array $body): void {
+                static::assertSame('a1b2', $result instanceof CustomObjectSchema ? $result->id : null);
+                static::assertSame(['schema' => ['slug' => 'subscription']], $body);
+            },
+        ];
+
+        yield 'customObjects.updateSchema' => [
+            static fn (ActiveCampaignClient $c) => $c->customObjects()->updateSchema('a1b2', ['slug' => 'subscription', 'fields' => []]),
+            ['schema' => $schema], 'PUT', '/api/3/customObjects/schemas/a1b2',
+            static fn (mixed $result, ?array $body) => static::assertSame(['schema' => ['slug' => 'subscription', 'fields' => []]], $body),
+        ];
+
+        yield 'customObjects.upsertRecord' => [
+            static fn (ActiveCampaignClient $c) => $c->customObjects()->upsertRecord('a1b2', 'ext-1', [['id' => 'title', 'value' => 'Nice']], ['primary-contact' => ['12']]),
+            ['record' => ['id' => 'r-9']], 'POST', '/api/3/customObjects/records/a1b2',
+            static function (mixed $result, ?array $body): void {
+                static::assertSame('r-9', $result);
+                static::assertSame(['record' => ['externalId' => 'ext-1', 'fields' => [['id' => 'title', 'value' => 'Nice']], 'relationships' => ['primary-contact' => ['12']]]], $body);
+            },
+        ];
+
+        yield 'customObjects.deleteRecordByExternalId' => [
+            static fn (ActiveCampaignClient $c) => $c->customObjects()->deleteRecordByExternalId('a1b2', 'ext-1'),
+            [], 'DELETE', '/api/3/customObjects/records/a1b2/external/ext-1',
+            self::returnsNothing(...),
         ];
 
         yield 'users.me' => [
