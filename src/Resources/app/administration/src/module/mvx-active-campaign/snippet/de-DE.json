@@ -103,7 +103,14 @@
                 "logoUrlHelp": "Wird in ActiveCampaign für die E-Commerce-Verbindung (DeepData) angezeigt. Muss eine https-URL sein.",
                 "modulesCard": "Module",
                 "moduleUnavailable": "Im Tarif dieses ActiveCampaign-Kontos nicht verfügbar.",
-                "moduleDisabledGlobally": "In der Plugin-Konfiguration deaktiviert; dieser Schalter wirkt erst, wenn das Modul dort aktiviert ist."
+                "moduleDisabledGlobally": "In der Plugin-Konfiguration deaktiviert; dieser Schalter wirkt erst, wenn das Modul dort aktiviert ist.",
+                "eventsCard": "Ereignisse",
+                "eventsHelp": "Shopware-Ereignisse, auf die die Verbindung sofort reagiert. Ein ausgeschaltetes Ereignis stoppt nur seine Reaktionen: Datensätze (Kontakte, Bestellungen) werden weiter synchronisiert, solange das Modul aktiv ist.",
+                "eventGroup": {
+                    "customer": "Kunde",
+                    "newsletter": "Newsletter",
+                    "order": "Bestellung"
+                }
             },
             "delete": {
                 "title": "Verbindung löschen",
@@ -138,6 +145,17 @@
                 "MVX_ACTIVE_CAMPAIGN__CONNECTION_NOT_FOUND": "Die Verbindung existiert nicht.",
                 "MVX_ACTIVE_CAMPAIGN__PERMISSION_DENIED": "Dazu fehlt dir die Berechtigung."
             }
+        },
+        "events": {
+            "customer_registered": "Kunde registriert",
+            "customer_group_decided": "Kundengruppen-Anfrage angenommen oder abgelehnt",
+            "newsletter_registered": "Newsletter-Anmeldung",
+            "newsletter_confirmed": "Newsletter-Anmeldung bestätigt",
+            "newsletter_unsubscribed": "Newsletter abgemeldet",
+            "order_placed": "Bestellung aufgegeben",
+            "order_state_changed": "Bestellstatus geändert",
+            "order_payment_state_changed": "Zahlungsstatus geändert (z. B. bezahlt, erstattet)",
+            "order_delivery_state_changed": "Lieferstatus geändert (z. B. versandt, retourniert)"
         }
     },
     "sw-privileges": {

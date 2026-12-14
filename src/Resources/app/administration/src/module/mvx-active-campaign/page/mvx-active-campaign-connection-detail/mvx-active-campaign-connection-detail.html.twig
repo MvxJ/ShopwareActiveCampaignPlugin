@@ -232,6 +232,35 @@
                 </template>
             </sw-card>
             {% endblock %}
+
+            {% block mvx_active_campaign_connection_detail_events %}
+            <sw-card
+                :title="$tc('mvx-active-campaign.connection.detail.eventsCard')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-connection-detail-events"
+            >
+                <p class="mvx-active-campaign-connection-detail__events-help">
+                    {{ $tc('mvx-active-campaign.connection.detail.eventsHelp') }}
+                </p>
+
+                <div
+                    v-for="group in eventGroups"
+                    :key="group.name"
+                    class="mvx-active-campaign-connection-detail__event-group"
+                >
+                    <h4>{{ $tc(`mvx-active-campaign.connection.detail.eventGroup.${group.name}`) }}</h4>
+
+                    <sw-switch-field
+                        v-for="event in group.events"
+                        :key="event.name"
+                        :value="isEventOn(event)"
+                        :label="$tc(`mvx-active-campaign.events.${event.name}`)"
+                        :disabled="!canEdit"
+                        @update:value="setEvent(event.name, $event)"
+                    />
+                </div>
+            </sw-card>
+            {% endblock %}
         </sw-card-view>
 
         <mvx-active-campaign-connection-delete-modal

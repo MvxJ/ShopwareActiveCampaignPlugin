@@ -26,6 +26,7 @@ function emptyForm() {
         defaultTags: [],
         doubleOptInMode: 'shopware',
         moduleToggles: {},
+        eventToggles: {},
         logoUrl: '',
     };
 }
@@ -50,6 +51,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
             form: emptyForm(),
             connection: null,
             globalModules: {},
+            businessEvents: [],
             takenSalesChannelIds: [],
             testResult: null,
             isLoading: false,
@@ -120,6 +122,15 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
             });
         },
 
+        eventGroups() {
+            const groups = {};
+            this.businessEvents.forEach((event) => {
+                groups[event.group] = [...(groups[event.group] || []), event];
+            });
+
+            return Object.keys(groups).map((name) => ({ name, events: groups[name] }));
+        },
+
         doubleOptInOptions() {
             return ['shopware', 'activecampaign', 'none'].map((value) => ({
                 value,
@@ -178,6 +189,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                     defaultTags: Array.isArray(connection.defaultTags) ? connection.defaultTags : Object.values(connection.defaultTags || {}),
                     doubleOptInMode: connection.doubleOptInMode || 'shopware',
                     moduleToggles: { ...(connection.moduleToggles || {}) },
+                    eventToggles: { ...(connection.eventToggles || {}) },
                     logoUrl: connection.logoUrl || '',
                 };
             });
@@ -200,9 +212,11 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                 .getStatus()
                 .then((status) => {
                     this.globalModules = status.modules;
+                    this.businessEvents = status.businessEvents || [];
                 })
                 .catch(() => {
                     this.globalModules = {};
+                    this.businessEvents = [];
                 });
         },
 
@@ -214,6 +228,16 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
 
         setModule(name, value) {
             this.form.moduleToggles = { ...this.form.moduleToggles, [name]: value };
+        },
+
+        isEventOn(event) {
+            const value = this.form.eventToggles[event.name];
+
+            return typeof value === 'boolean' ? value : event.enabledByDefault;
+        },
+
+        setEvent(name, value) {
+            this.form.eventToggles = { ...this.form.eventToggles, [name]: value };
         },
 
         moduleLabel(name) {

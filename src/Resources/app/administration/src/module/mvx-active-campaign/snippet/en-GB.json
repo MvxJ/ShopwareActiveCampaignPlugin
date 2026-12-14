@@ -103,7 +103,14 @@
                 "logoUrlHelp": "Shown in ActiveCampaign for the e-commerce (DeepData) connection. Must be an https URL.",
                 "modulesCard": "Modules",
                 "moduleUnavailable": "Not available in the plan of this ActiveCampaign account.",
-                "moduleDisabledGlobally": "Disabled in the plugin configuration; this switch has no effect until the module is enabled there."
+                "moduleDisabledGlobally": "Disabled in the plugin configuration; this switch has no effect until the module is enabled there.",
+                "eventsCard": "Events",
+                "eventsHelp": "Shopware events the connection reacts to immediately. Switching an event off stops only its reactions: record data (contacts, orders) keeps syncing while the module is on.",
+                "eventGroup": {
+                    "customer": "Customer",
+                    "newsletter": "Newsletter",
+                    "order": "Order"
+                }
             },
             "delete": {
                 "title": "Delete connection",
@@ -138,6 +145,17 @@
                 "MVX_ACTIVE_CAMPAIGN__CONNECTION_NOT_FOUND": "The connection does not exist.",
                 "MVX_ACTIVE_CAMPAIGN__PERMISSION_DENIED": "You are not allowed to do this."
             }
+        },
+        "events": {
+            "customer_registered": "Customer registered",
+            "customer_group_decided": "Customer group request accepted or declined",
+            "newsletter_registered": "Newsletter subscription",
+            "newsletter_confirmed": "Newsletter subscription confirmed",
+            "newsletter_unsubscribed": "Newsletter unsubscribed",
+            "order_placed": "Order placed",
+            "order_state_changed": "Order status changed",
+            "order_payment_state_changed": "Payment status changed (e.g. paid, refunded)",
+            "order_delivery_state_changed": "Delivery status changed (e.g. shipped, returned)"
         }
     },
     "sw-privileges": {

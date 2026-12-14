@@ -103,7 +103,14 @@
                 "logoUrlHelp": "Wyświetlane w ActiveCampaign dla połączenia e-commerce (DeepData). Musi być adresem https.",
                 "modulesCard": "Moduły",
                 "moduleUnavailable": "Niedostępne w planie tego konta ActiveCampaign.",
-                "moduleDisabledGlobally": "Wyłączone w konfiguracji wtyczki; ten przełącznik zadziała dopiero po włączeniu modułu tam."
+                "moduleDisabledGlobally": "Wyłączone w konfiguracji wtyczki; ten przełącznik zadziała dopiero po włączeniu modułu tam.",
+                "eventsCard": "Zdarzenia",
+                "eventsHelp": "Zdarzenia Shopware, na które połączenie reaguje natychmiast. Wyłączenie zdarzenia zatrzymuje tylko jego reakcje: dane rekordów (kontakty, zamówienia) są nadal synchronizowane, dopóki moduł jest włączony.",
+                "eventGroup": {
+                    "customer": "Klient",
+                    "newsletter": "Newsletter",
+                    "order": "Zamówienie"
+                }
             },
             "delete": {
                 "title": "Usuń połączenie",
@@ -138,6 +145,17 @@
                 "MVX_ACTIVE_CAMPAIGN__CONNECTION_NOT_FOUND": "Połączenie nie istnieje.",
                 "MVX_ACTIVE_CAMPAIGN__PERMISSION_DENIED": "Nie masz uprawnień do tej operacji."
             }
+        },
+        "events": {
+            "customer_registered": "Rejestracja klienta",
+            "customer_group_decided": "Wniosek o grupę klientów zaakceptowany lub odrzucony",
+            "newsletter_registered": "Zapis do newslettera",
+            "newsletter_confirmed": "Potwierdzenie zapisu do newslettera",
+            "newsletter_unsubscribed": "Wypisanie z newslettera",
+            "order_placed": "Złożenie zamówienia",
+            "order_state_changed": "Zmiana statusu zamówienia",
+            "order_payment_state_changed": "Zmiana statusu płatności (np. opłacone, zwrot)",
+            "order_delivery_state_changed": "Zmiana statusu dostawy (np. wysłane, zwrot)"
         }
     },
     "sw-privileges": {
