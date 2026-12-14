@@ -43,6 +43,8 @@ function emptyForm() {
         customTrackingEvents: [],
         webhookSubscribeSources: ['public'],
         webhookBounceAction: 'record',
+        contactFormSync: false,
+        contactFormTag: '',
     };
 }
 
@@ -56,6 +58,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
         'mvxActiveCampaignStatusService',
         'mvxActiveCampaignReindexService',
         'mvxActiveCampaignSyncReportService',
+        'mvxActiveCampaignFormService',
         'systemConfigApiService',
     ],
 
@@ -77,6 +80,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
             businessEvents: [],
             isTrackingSetupRunning: false,
             webhookStatus: null,
+            formSubmissions: null,
             isWebhookActionRunning: false,
             takenSalesChannelIds: [],
             testResult: null,
@@ -120,6 +124,15 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                 value,
                 label: this.$tc(`mvx-active-campaign.connection.detail.webhooks.bounce.${value}`),
             }));
+        },
+
+        formSubmissionCounts() {
+            const counts = this.formSubmissions?.counts || {};
+
+            return Object.keys(counts)
+                .filter((status) => counts[status] > 0)
+                .map((status) => `${this.$tc(`mvx-active-campaign.connection.detail.forms.status.${status}`)}: ${counts[status]}`)
+                .join(', ');
         },
 
         webhookEventCounts() {
@@ -356,10 +369,27 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                     customTrackingEvents: Array.isArray(connection.customTrackingEvents) ? connection.customTrackingEvents : [],
                     webhookSubscribeSources: Array.isArray(connection.webhookSubscribeSources) ? connection.webhookSubscribeSources : ['public'],
                     webhookBounceAction: connection.webhookBounceAction || 'record',
+                    contactFormSync: !!connection.contactFormSync,
+                    contactFormTag: connection.contactFormTag || '',
                 };
+                this.loadFormSubmissions();
 
                 return this.loadWebhookStatus();
             });
+        },
+
+        loadFormSubmissions() {
+            if (this.isCreate) {
+                return;
+            }
+            this.mvxActiveCampaignFormService
+                .submissions(this.connectionId)
+                .then((result) => {
+                    this.formSubmissions = result;
+                })
+                .catch(() => {
+                    this.formSubmissions = null;
+                });
         },
 
         loadWebhookStatus() {

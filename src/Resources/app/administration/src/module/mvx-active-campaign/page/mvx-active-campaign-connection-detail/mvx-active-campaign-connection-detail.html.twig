@@ -242,6 +242,35 @@
                     {{ $tc('mvx-active-campaign.connection.detail.listConsentHelp') }}
                 </p>
             </sw-card>
+
+            <sw-card
+                :title="$tc('mvx-active-campaign.connection.detail.forms.title')"
+                position-identifier="mvx-active-campaign-connection-forms"
+            >
+                <p class="mvx-active-campaign-connection-detail__module-hint">
+                    {{ $tc('mvx-active-campaign.connection.detail.forms.hint') }}
+                </p>
+
+                <sw-switch-field
+                    v-model:value="form.contactFormSync"
+                    :label="$tc('mvx-active-campaign.connection.detail.forms.contactFormSync')"
+                    :help-text="$tc('mvx-active-campaign.connection.detail.forms.contactFormSyncHelp')"
+                    :disabled="!canEdit"
+                    bordered
+                />
+
+                <sw-text-field
+                    v-model:value="form.contactFormTag"
+                    name="mvx-connection-contact-form-tag"
+                    :label="$tc('mvx-active-campaign.connection.detail.forms.contactFormTag')"
+                    placeholder="shopware-contact-form"
+                    :disabled="!canEdit || !form.contactFormSync"
+                />
+
+                <p v-if="formSubmissionCounts">
+                    {{ $tc('mvx-active-campaign.connection.detail.forms.submissions30d') }}: {{ formSubmissionCounts }}
+                </p>
+            </sw-card>
             {% endblock %}
 
             {% block mvx_active_campaign_connection_detail_contact_report %}

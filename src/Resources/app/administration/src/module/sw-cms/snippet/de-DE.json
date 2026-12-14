@@ -1,0 +1,97 @@
+{
+    "mvx-active-campaign": {
+        "cms": {
+            "elements": {
+                "form": "ActiveCampaign-Formular",
+                "newsletter": "ActiveCampaign-Newsletter-Anmeldung",
+                "embed": "ActiveCampaign-Formular (Einbettung)"
+            },
+            "blocks": {
+                "form": "ActiveCampaign-Formular",
+                "newsletter": "ActiveCampaign-Newsletter-Anmeldung",
+                "embed": "ActiveCampaign-Formular (Einbettung)",
+                "textImageForm": "Text, Bild und ActiveCampaign-Formular"
+            },
+            "config": {
+                "connection": "ActiveCampaign-Verbindung",
+                "connectionHelp": "Das Element wird nur in Verkaufskanälen dieser Verbindung angezeigt.",
+                "noConnection": "Es gibt keine aktive ActiveCampaign-Verbindung.",
+                "optionsError": "Listen, Automatisierungen und Formulare konnten nicht aus ActiveCampaign geladen werden.",
+                "subscription": "Anmeldung",
+                "list": "Liste",
+                "listHelp": "Kontakte werden nach dem Double-Opt-in für diese Liste angemeldet. Eine Liste erfordert immer die Einwilligungs-Checkbox.",
+                "none": "Keine",
+                "tags": "Tags",
+                "tagsPlaceholder": "Tag-Namen eingeben…",
+                "automation": "Automatisierung",
+                "consent": "Einwilligungs-Checkbox",
+                "consentHelp": "Pflicht, wenn eine Liste gewählt ist.",
+                "consentText": "Einwilligungstext",
+                "consentTextPlaceholder": "Leer: Standardtext mit Link zur Datenschutzerklärung",
+                "fields": "Felder",
+                "label": "Beschriftung",
+                "placeholder": "Platzhalter",
+                "widthLabel": "Breite",
+                "required": "Pflichtfeld",
+                "width": {
+                    "full": "Volle Breite",
+                    "half": "Halbe Breite"
+                },
+                "moveUp": "Nach oben",
+                "moveDown": "Nach unten",
+                "remove": "Entfernen",
+                "addField": "Feld hinzufügen",
+                "addFieldHelp": "Standardfelder und die benutzerdefinierten Felder von ActiveCampaign (in der Feldzuordnung aktualisieren).",
+                "add": "Hinzufügen",
+                "target": {
+                    "email": "E-Mail",
+                    "firstName": "Vorname",
+                    "lastName": "Nachname",
+                    "phone": "Telefon"
+                },
+                "texts": "Texte und Anzeige",
+                "title": "Titel",
+                "buttonText": "Button-Text",
+                "successMessage": "Erfolgsmeldung",
+                "successMessageHelp": "Leer: eine Standardmeldung (bittet um die Bestätigung der E-Mail, wenn Double-Opt-in gilt).",
+                "visibilityLabel": "Anzeigen für",
+                "visibilityHelp": "„Nicht angemeldet\" nutzt das Wissen des Shops (bestätigte Anmeldungen und den Newsletter-Status).",
+                "visibility": {
+                    "all": "Alle",
+                    "guests": "Nicht eingeloggte Besucher",
+                    "notSubscribed": "Nicht angemeldete Besucher"
+                },
+                "embedInfo": "Das Formular wird in ActiveCampaign gestaltet und lädt das Skript von ActiveCampaign erst, wenn der Besucher die ActiveCampaign-Cookies erlaubt. Listen, Tags und Double-Opt-in werden im Formular in ActiveCampaign eingestellt. Es funktioniert nicht in Headless-Shops; nutzen Sie dort das native Formular.",
+                "form": "Formular",
+                "formTypeLabel": "Formulartyp",
+                "formTypeHelp": "Wie in ActiveCampaign eingerichtet. Schwebende und modale Formulare platziert ActiveCampaign, sie haben keinen Bereich auf der Seite.",
+                "formType": {
+                    "inline": "Inline",
+                    "floating-bar": "Schwebende Leiste",
+                    "floating-box": "Schwebende Box",
+                    "modal": "Modal"
+                },
+                "embedHost": "Formular-Host",
+                "embedHostHelp": "Host Ihrer ActiveCampaign-Formulare, meist <account>.activehosted.com (siehe Einbettungscode des Formulars). Vorschlag aus der API-URL."
+            },
+            "preview": {
+                "noConnection": "Wählen Sie eine ActiveCampaign-Verbindung.",
+                "consent": "Ich möchte Marketing-E-Mails erhalten.",
+                "button": "Anmelden",
+                "noForm": "Kein Formular gewählt",
+                "openInAc": "In ActiveCampaign öffnen"
+            }
+        }
+    },
+    "apps": {
+        "sw-cms": {
+            "detail": {
+                "label": {
+                    "blockCategory": {
+                        "mvx-active-campaign": "ActiveCampaign"
+                    }
+                }
+            }
+        }
+    }
+}

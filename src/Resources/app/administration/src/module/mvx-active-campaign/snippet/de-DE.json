@@ -238,6 +238,21 @@
                         "refresh": "Der Webhook wurde geprüft.",
                         "rotate-token": "Neuer Token erstellt, der Webhook wurde aktualisiert."
                     }
+                },
+                "forms": {
+                    "title": "Formulare",
+                    "hint": "CMS-Formularelemente werden in den Erlebniswelten eingerichtet (Block-Kategorie „ActiveCampaign\"). Das Modul „CMS-Formulare\" muss aktiv sein.",
+                    "contactFormSync": "Shopware-Kontaktformular an ActiveCampaign senden",
+                    "contactFormSyncHelp": "E-Mail, Name und Telefon von Kontaktanfragen werden als Kontakt mit einem Tag gesendet, ohne Listenanmeldung (eine Kontaktanfrage ist keine Marketing-Einwilligung). Betreff und Nachricht werden nicht gesendet.",
+                    "contactFormTag": "Tag für Kontakte aus dem Kontaktformular",
+                    "submissions30d": "Formulareinsendungen (30 Tage)",
+                    "status": {
+                        "pending_confirmation": "wartet auf Bestätigung",
+                        "queued": "in der Warteschlange",
+                        "sent": "gesendet",
+                        "failed": "fehlgeschlagen",
+                        "expired": "abgelaufen"
+                    }
                 }
             },
             "delete": {

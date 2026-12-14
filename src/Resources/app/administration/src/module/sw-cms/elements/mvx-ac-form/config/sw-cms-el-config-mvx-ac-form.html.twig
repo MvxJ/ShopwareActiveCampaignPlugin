@@ -1,0 +1,159 @@
+{% block sw_cms_el_config_mvx_ac_form %}
+<div class="sw-cms-el-config-mvx-ac-form">
+    <sw-alert
+        v-if="connections.length === 0"
+        variant="warning"
+    >
+        {{ $tc('mvx-active-campaign.cms.config.noConnection') }}
+    </sw-alert>
+
+    <sw-single-select
+        :value="element.config.connectionId.value"
+        :options="connectionOptions"
+        :label="$tc('mvx-active-campaign.cms.config.connection')"
+        :help-text="$tc('mvx-active-campaign.cms.config.connectionHelp')"
+        @update:value="onConnectionChange"
+    />
+
+    <sw-alert
+        v-if="acOptionsError"
+        variant="error"
+    >
+        {{ $tc('mvx-active-campaign.cms.config.optionsError') }}
+    </sw-alert>
+
+    <h3 class="sw-cms-el-config-mvx-ac-form__heading">{{ $tc('mvx-active-campaign.cms.config.subscription') }}</h3>
+
+    <sw-single-select
+        :value="element.config.listId.value"
+        :options="listOptions"
+        :label="$tc('mvx-active-campaign.cms.config.list')"
+        :help-text="$tc('mvx-active-campaign.cms.config.listHelp')"
+        :is-loading="acOptionsLoading"
+        :placeholder="$tc('mvx-active-campaign.cms.config.none')"
+        @update:value="onListChange"
+    />
+
+    <sw-multi-tag-select
+        :value="element.config.tags.value"
+        :label="$tc('mvx-active-campaign.cms.config.tags')"
+        :placeholder="$tc('mvx-active-campaign.cms.config.tagsPlaceholder')"
+        @update:value="element.config.tags.value = $event"
+    />
+
+    <sw-single-select
+        :value="element.config.automationId.value"
+        :options="automationOptions"
+        :label="$tc('mvx-active-campaign.cms.config.automation')"
+        :is-loading="acOptionsLoading"
+        :placeholder="$tc('mvx-active-campaign.cms.config.none')"
+        @update:value="element.config.automationId.value = $event || null"
+    />
+
+    <sw-switch-field
+        v-model:value="element.config.consent.value"
+        :label="$tc('mvx-active-campaign.cms.config.consent')"
+        :help-text="$tc('mvx-active-campaign.cms.config.consentHelp')"
+        :disabled="!!element.config.listId.value"
+        bordered
+    />
+
+    <sw-textarea-field
+        v-model:value="element.config.consentText.value"
+        :label="$tc('mvx-active-campaign.cms.config.consentText')"
+        :placeholder="$tc('mvx-active-campaign.cms.config.consentTextPlaceholder')"
+    />
+
+    <h3 class="sw-cms-el-config-mvx-ac-form__heading">{{ $tc('mvx-active-campaign.cms.config.fields') }}</h3>
+
+    <div
+        v-for="(row, index) in rows"
+        :key="row.target"
+        class="sw-cms-el-config-mvx-ac-form__row"
+    >
+        <div class="sw-cms-el-config-mvx-ac-form__row-head">
+            <strong>{{ targetLabel(row.target) }}</strong>
+            <span class="sw-cms-el-config-mvx-ac-form__row-actions">
+                <sw-button
+                    size="x-small"
+                    :disabled="index < 2"
+                    :aria-label="$tc('mvx-active-campaign.cms.config.moveUp')"
+                    @click="moveRow(index, -1)"
+                >↑</sw-button>
+                <sw-button
+                    size="x-small"
+                    :disabled="index === 0 || index === rows.length - 1"
+                    :aria-label="$tc('mvx-active-campaign.cms.config.moveDown')"
+                    @click="moveRow(index, 1)"
+                >↓</sw-button>
+                <sw-button
+                    size="x-small"
+                    :disabled="index === 0"
+                    @click="removeRow(index)"
+                >{{ $tc('mvx-active-campaign.cms.config.remove') }}</sw-button>
+            </span>
+        </div>
+        <sw-text-field
+            :value="row.label"
+            :label="$tc('mvx-active-campaign.cms.config.label')"
+            @update:value="updateRow(index, 'label', $event)"
+        />
+        <sw-text-field
+            :value="row.placeholder"
+            :label="$tc('mvx-active-campaign.cms.config.placeholder')"
+            @update:value="updateRow(index, 'placeholder', $event)"
+        />
+        <sw-single-select
+            :value="row.width"
+            :options="widthOptions"
+            :label="$tc('mvx-active-campaign.cms.config.widthLabel')"
+            @update:value="updateRow(index, 'width', $event)"
+        />
+        <sw-switch-field
+            :value="row.required"
+            :label="$tc('mvx-active-campaign.cms.config.required')"
+            :disabled="index === 0"
+            @update:value="updateRow(index, 'required', $event)"
+        />
+    </div>
+
+    <div class="sw-cms-el-config-mvx-ac-form__add">
+        <sw-single-select
+            :value="newTarget"
+            :options="targetOptions"
+            :label="$tc('mvx-active-campaign.cms.config.addField')"
+            :help-text="$tc('mvx-active-campaign.cms.config.addFieldHelp')"
+            @update:value="newTarget = $event"
+        />
+        <sw-button
+            :disabled="!newTarget"
+            @click="addRow"
+        >
+            {{ $tc('mvx-active-campaign.cms.config.add') }}
+        </sw-button>
+    </div>
+
+    <h3 class="sw-cms-el-config-mvx-ac-form__heading">{{ $tc('mvx-active-campaign.cms.config.texts') }}</h3>
+
+    <sw-text-field
+        v-model:value="element.config.title.value"
+        :label="$tc('mvx-active-campaign.cms.config.title')"
+    />
+    <sw-text-field
+        v-model:value="element.config.buttonText.value"
+        :label="$tc('mvx-active-campaign.cms.config.buttonText')"
+    />
+    <sw-textarea-field
+        v-model:value="element.config.successMessage.value"
+        :label="$tc('mvx-active-campaign.cms.config.successMessage')"
+        :help-text="$tc('mvx-active-campaign.cms.config.successMessageHelp')"
+    />
+    <sw-single-select
+        :value="element.config.visibility.value"
+        :options="visibilityOptions"
+        :label="$tc('mvx-active-campaign.cms.config.visibilityLabel')"
+        :help-text="$tc('mvx-active-campaign.cms.config.visibilityHelp')"
+        @update:value="element.config.visibility.value = $event"
+    />
+</div>
+{% endblock %}

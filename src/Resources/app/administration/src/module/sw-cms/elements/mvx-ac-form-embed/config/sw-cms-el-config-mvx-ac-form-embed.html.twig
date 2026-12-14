@@ -1,0 +1,52 @@
+{% block sw_cms_el_config_mvx_ac_form_embed %}
+<div class="sw-cms-el-config-mvx-ac-form-embed">
+    <sw-alert variant="info">
+        {{ $tc('mvx-active-campaign.cms.config.embedInfo') }}
+    </sw-alert>
+
+    <sw-single-select
+        :value="element.config.connectionId.value"
+        :options="connectionOptions"
+        :label="$tc('mvx-active-campaign.cms.config.connection')"
+        @update:value="onConnectionChange"
+    />
+
+    <sw-alert
+        v-if="acOptionsError"
+        variant="error"
+    >
+        {{ $tc('mvx-active-campaign.cms.config.optionsError') }}
+    </sw-alert>
+
+    <sw-single-select
+        :value="element.config.formId.value ? String(element.config.formId.value) : null"
+        :options="formOptions"
+        :label="$tc('mvx-active-campaign.cms.config.form')"
+        :is-loading="acOptionsLoading"
+        @update:value="onFormChange"
+    />
+
+    <sw-single-select
+        :value="element.config.formType.value"
+        :options="typeOptions"
+        :label="$tc('mvx-active-campaign.cms.config.formTypeLabel')"
+        :help-text="$tc('mvx-active-campaign.cms.config.formTypeHelp')"
+        @update:value="element.config.formType.value = $event"
+    />
+
+    <sw-text-field
+        v-model:value="element.config.embedHost.value"
+        :label="$tc('mvx-active-campaign.cms.config.embedHost')"
+        :help-text="$tc('mvx-active-campaign.cms.config.embedHostHelp')"
+        placeholder="<account>.activehosted.com"
+    />
+
+    <sw-single-select
+        :value="element.config.visibility.value"
+        :options="visibilityOptions"
+        :label="$tc('mvx-active-campaign.cms.config.visibilityLabel')"
+        :help-text="$tc('mvx-active-campaign.cms.config.visibilityHelp')"
+        @update:value="element.config.visibility.value = $event"
+    />
+</div>
+{% endblock %}

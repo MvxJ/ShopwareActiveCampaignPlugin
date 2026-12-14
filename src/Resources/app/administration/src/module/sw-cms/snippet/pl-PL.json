@@ -1,0 +1,97 @@
+{
+    "mvx-active-campaign": {
+        "cms": {
+            "elements": {
+                "form": "Formularz ActiveCampaign",
+                "newsletter": "Zapis do newslettera ActiveCampaign",
+                "embed": "Formularz ActiveCampaign (embed)"
+            },
+            "blocks": {
+                "form": "Formularz ActiveCampaign",
+                "newsletter": "Zapis do newslettera ActiveCampaign",
+                "embed": "Formularz ActiveCampaign (embed)",
+                "textImageForm": "Tekst, obraz i formularz ActiveCampaign"
+            },
+            "config": {
+                "connection": "Połączenie ActiveCampaign",
+                "connectionHelp": "Element jest wyświetlany tylko w kanałach sprzedaży tego połączenia.",
+                "noConnection": "Brak aktywnego połączenia ActiveCampaign.",
+                "optionsError": "Nie udało się pobrać list, automatyzacji i formularzy z ActiveCampaign.",
+                "subscription": "Zapis",
+                "list": "Lista",
+                "listHelp": "Kontakty są zapisywane na tę listę po potwierdzeniu (double opt-in). Lista zawsze wymaga checkboxa zgody.",
+                "none": "Brak",
+                "tags": "Tagi",
+                "tagsPlaceholder": "Wpisz nazwy tagów…",
+                "automation": "Automatyzacja",
+                "consent": "Checkbox zgody",
+                "consentHelp": "Wymagany, gdy wybrano listę.",
+                "consentText": "Treść zgody",
+                "consentTextPlaceholder": "Puste: domyślny tekst z linkiem do polityki prywatności",
+                "fields": "Pola",
+                "label": "Etykieta",
+                "placeholder": "Placeholder",
+                "widthLabel": "Szerokość",
+                "required": "Wymagane",
+                "width": {
+                    "full": "Pełna szerokość",
+                    "half": "Połowa szerokości"
+                },
+                "moveUp": "W górę",
+                "moveDown": "W dół",
+                "remove": "Usuń",
+                "addField": "Dodaj pole",
+                "addFieldHelp": "Pola standardowe i pola niestandardowe ActiveCampaign (odśwież je w mapowaniu pól).",
+                "add": "Dodaj",
+                "target": {
+                    "email": "E-mail",
+                    "firstName": "Imię",
+                    "lastName": "Nazwisko",
+                    "phone": "Telefon"
+                },
+                "texts": "Teksty i wyświetlanie",
+                "title": "Tytuł",
+                "buttonText": "Tekst przycisku",
+                "successMessage": "Komunikat sukcesu",
+                "successMessageHelp": "Puste: domyślny komunikat (prosi o potwierdzenie e-maila, gdy obowiązuje double opt-in).",
+                "visibilityLabel": "Pokazuj",
+                "visibilityHelp": "„Niezapisani\" korzysta z wiedzy sklepu (potwierdzone zapisy i status newslettera).",
+                "visibility": {
+                    "all": "Wszystkim",
+                    "guests": "Niezalogowanym",
+                    "notSubscribed": "Niezapisanym"
+                },
+                "embedInfo": "Formularz jest projektowany w ActiveCampaign i ładuje skrypt ActiveCampaign dopiero po zgodzie odwiedzającego na pliki cookie ActiveCampaign. Listy, tagi i double opt-in ustawia się w formularzu w ActiveCampaign. Nie działa w sklepach headless; tam użyj formularza natywnego.",
+                "form": "Formularz",
+                "formTypeLabel": "Typ formularza",
+                "formTypeHelp": "Jak ustawiono w ActiveCampaign. Formularze pływające i modalne umieszcza ActiveCampaign, nie mają pola na stronie.",
+                "formType": {
+                    "inline": "Inline",
+                    "floating-bar": "Pływający pasek",
+                    "floating-box": "Pływające okno",
+                    "modal": "Modal"
+                },
+                "embedHost": "Host formularzy",
+                "embedHostHelp": "Host formularzy ActiveCampaign, zwykle <account>.activehosted.com (patrz kod osadzenia formularza). Podpowiedź z adresu API."
+            },
+            "preview": {
+                "noConnection": "Wybierz połączenie ActiveCampaign.",
+                "consent": "Wyrażam zgodę na e-maile marketingowe.",
+                "button": "Zapisz się",
+                "noForm": "Nie wybrano formularza",
+                "openInAc": "Otwórz w ActiveCampaign"
+            }
+        }
+    },
+    "apps": {
+        "sw-cms": {
+            "detail": {
+                "label": {
+                    "blockCategory": {
+                        "mvx-active-campaign": "ActiveCampaign"
+                    }
+                }
+            }
+        }
+    }
+}

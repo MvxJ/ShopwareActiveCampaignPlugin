@@ -238,6 +238,21 @@
                         "refresh": "The webhook was checked.",
                         "rotate-token": "New token created, the webhook was updated."
                     }
+                },
+                "forms": {
+                    "title": "Forms",
+                    "hint": "CMS form elements are set up in the Shopping Experiences (block category \"ActiveCampaign\"). The module \"CMS forms\" must be enabled.",
+                    "contactFormSync": "Send the Shopware contact form to ActiveCampaign",
+                    "contactFormSyncHelp": "E-mail, name and phone of contact form requests are sent as a contact with a tag, without a list subscription (a contact request is no marketing consent). Subject and message are not sent.",
+                    "contactFormTag": "Tag of contact form contacts",
+                    "submissions30d": "Form submissions (30 days)",
+                    "status": {
+                        "pending_confirmation": "waiting for confirmation",
+                        "queued": "queued",
+                        "sent": "sent",
+                        "failed": "failed",
+                        "expired": "expired"
+                    }
                 }
             },
             "delete": {

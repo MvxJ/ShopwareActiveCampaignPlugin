@@ -1,0 +1,13 @@
+{% block sw_cms_el_mvx_ac_form_embed %}
+<div class="sw-cms-el-mvx-ac-form-embed">
+    <strong>{{ $tc('mvx-active-campaign.cms.elements.embed') }}</strong>
+    <p>{{ formLabel }}</p>
+    <p>{{ $tc('mvx-active-campaign.cms.config.formTypeLabel') }}: {{ typeLabel }}</p>
+    <a
+        v-if="openUrl"
+        :href="openUrl"
+        target="_blank"
+        rel="noopener"
+    >{{ $tc('mvx-active-campaign.cms.preview.openInAc') }}</a>
+</div>
+{% endblock %}

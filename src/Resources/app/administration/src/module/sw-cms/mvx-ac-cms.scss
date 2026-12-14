@@ -1,0 +1,95 @@
+.sw-cms-el-config-mvx-ac-form__heading {
+    margin: 24px 0 12px;
+    font-size: 16px;
+}
+
+.sw-cms-el-config-mvx-ac-form__row {
+    margin-bottom: 16px;
+    padding: 12px;
+    border: 1px solid #d1d9e0;
+    border-radius: 4px;
+}
+
+.sw-cms-el-config-mvx-ac-form__row-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.sw-cms-el-config-mvx-ac-form__row-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.sw-cms-el-mvx-ac-form,
+.sw-cms-el-mvx-ac-form-embed {
+    padding: 16px;
+    border: 1px dashed #d1d9e0;
+    min-height: 120px;
+}
+
+.sw-cms-el-mvx-ac-form__hint {
+    color: #de294c;
+}
+
+.sw-cms-el-mvx-ac-form__fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sw-cms-el-mvx-ac-form__field {
+    flex: 1 1 100%;
+
+    &.is--half {
+        flex: 1 1 calc(50% - 8px);
+    }
+}
+
+.sw-cms-el-mvx-ac-form__input {
+    min-height: 32px;
+    padding: 6px 8px;
+    border: 1px solid #d1d9e0;
+    border-radius: 4px;
+    color: #8a9aa8;
+}
+
+.sw-cms-el-mvx-ac-form__button,
+.sw-cms-el-preview-mvx-ac-form__button {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 6px 16px;
+    border-radius: 4px;
+    background: #356ff6;
+    color: #fff;
+}
+
+.sw-cms-el-preview-mvx-ac-form {
+    padding: 12px;
+}
+
+.sw-cms-el-preview-mvx-ac-form__line {
+    height: 14px;
+    margin-bottom: 8px;
+    border: 1px solid #d1d9e0;
+    border-radius: 3px;
+}
+
+.sw-cms-block-mvx-ac-text-image-form {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+}
+
+.sw-cms-preview-mvx-ac--three {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 8px;
+}
+
+.sw-cms-preview-mvx-ac__image {
+    min-height: 60px;
+    background: #d1d9e0;
+}

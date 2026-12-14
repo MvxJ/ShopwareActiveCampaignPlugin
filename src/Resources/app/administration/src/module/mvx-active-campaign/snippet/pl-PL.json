@@ -238,6 +238,21 @@
                         "refresh": "Webhook został sprawdzony.",
                         "rotate-token": "Utworzono nowy token, webhook został zaktualizowany."
                     }
+                },
+                "forms": {
+                    "title": "Formularze",
+                    "hint": "Elementy formularzy CMS konfiguruje się w Shopping Experiences (kategoria bloków „ActiveCampaign\"). Moduł „Formularze CMS\" musi być włączony.",
+                    "contactFormSync": "Wysyłaj formularz kontaktowy Shopware do ActiveCampaign",
+                    "contactFormSyncHelp": "E-mail, imię i nazwisko oraz telefon z zapytań kontaktowych trafiają jako kontakt z tagiem, bez zapisu na listę (zapytanie kontaktowe nie jest zgodą marketingową). Temat i treść nie są wysyłane.",
+                    "contactFormTag": "Tag kontaktów z formularza kontaktowego",
+                    "submissions30d": "Zgłoszenia formularzy (30 dni)",
+                    "status": {
+                        "pending_confirmation": "czeka na potwierdzenie",
+                        "queued": "w kolejce",
+                        "sent": "wysłane",
+                        "failed": "nieudane",
+                        "expired": "wygasłe"
+                    }
                 }
             },
             "delete": {

@@ -78,3 +78,16 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
         },
     });
 });
+
+// CMS editors pick the connection, lists, automations and forms of the ActiveCampaign form elements.
+Shopware.Service('privileges').addPrivilegeMappingEntry({
+    category: 'permissions',
+    parent: 'content',
+    key: 'cms',
+    roles: {
+        viewer: {
+            privileges: ['activecampaign_connection:read', 'activecampaign_connection_sales_channel:read'],
+            dependencies: [],
+        },
+    },
+});

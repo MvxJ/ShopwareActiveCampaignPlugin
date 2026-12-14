@@ -1,0 +1,31 @@
+{% block sw_cms_el_mvx_ac_form %}
+<div class="sw-cms-el-mvx-ac-form">
+    <p
+        v-if="hint"
+        class="sw-cms-el-mvx-ac-form__hint"
+    >
+        {{ hint }}
+    </p>
+    <h4 v-if="config.title && config.title.value">{{ config.title.value }}</h4>
+    <div class="sw-cms-el-mvx-ac-form__fields">
+        <div
+            v-for="row in rows"
+            :key="row.target"
+            class="sw-cms-el-mvx-ac-form__field"
+            :class="{ 'is--half': row.width === 'half' }"
+        >
+            <label>{{ rowLabel(row) }}<span v-if="row.required"> *</span></label>
+            <div class="sw-cms-el-mvx-ac-form__input">{{ row.placeholder }}</div>
+        </div>
+    </div>
+    <p
+        v-if="showConsent"
+        class="sw-cms-el-mvx-ac-form__consent"
+    >
+        ☐ {{ (config.consentText && config.consentText.value) || $tc('mvx-active-campaign.cms.preview.consent') }}
+    </p>
+    <div class="sw-cms-el-mvx-ac-form__button">
+        {{ (config.buttonText && config.buttonText.value) || $tc('mvx-active-campaign.cms.preview.button') }}
+    </div>
+</div>
+{% endblock %}

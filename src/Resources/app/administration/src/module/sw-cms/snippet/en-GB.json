@@ -1,0 +1,97 @@
+{
+    "mvx-active-campaign": {
+        "cms": {
+            "elements": {
+                "form": "ActiveCampaign form",
+                "newsletter": "ActiveCampaign newsletter sign-up",
+                "embed": "ActiveCampaign form (embed)"
+            },
+            "blocks": {
+                "form": "ActiveCampaign form",
+                "newsletter": "ActiveCampaign newsletter sign-up",
+                "embed": "ActiveCampaign form (embed)",
+                "textImageForm": "Text, image and ActiveCampaign form"
+            },
+            "config": {
+                "connection": "ActiveCampaign connection",
+                "connectionHelp": "The element is only shown in sales channels of this connection.",
+                "noConnection": "There is no active ActiveCampaign connection.",
+                "optionsError": "Lists, automations and forms could not be loaded from ActiveCampaign.",
+                "subscription": "Subscription",
+                "list": "List",
+                "listHelp": "Contacts are subscribed to this list after the double opt-in. A list always needs the consent checkbox.",
+                "none": "None",
+                "tags": "Tags",
+                "tagsPlaceholder": "Enter tag names…",
+                "automation": "Automation",
+                "consent": "Consent checkbox",
+                "consentHelp": "Required when a list is selected.",
+                "consentText": "Consent text",
+                "consentTextPlaceholder": "Empty: default text with a link to the privacy policy",
+                "fields": "Fields",
+                "label": "Label",
+                "placeholder": "Placeholder",
+                "widthLabel": "Width",
+                "required": "Required",
+                "width": {
+                    "full": "Full width",
+                    "half": "Half width"
+                },
+                "moveUp": "Move up",
+                "moveDown": "Move down",
+                "remove": "Remove",
+                "addField": "Add field",
+                "addFieldHelp": "Standard fields and the custom fields of ActiveCampaign (refresh them in the field mapping).",
+                "add": "Add",
+                "target": {
+                    "email": "E-mail",
+                    "firstName": "First name",
+                    "lastName": "Last name",
+                    "phone": "Phone"
+                },
+                "texts": "Texts and display",
+                "title": "Title",
+                "buttonText": "Button text",
+                "successMessage": "Success message",
+                "successMessageHelp": "Empty: a default message (asks to confirm the e-mail when double opt-in applies).",
+                "visibilityLabel": "Show to",
+                "visibilityHelp": "\"Not subscribed\" uses the shop's knowledge (confirmed sign-ups and the newsletter status).",
+                "visibility": {
+                    "all": "Everyone",
+                    "guests": "Visitors who are not logged in",
+                    "notSubscribed": "Visitors who are not subscribed"
+                },
+                "embedInfo": "The form is designed in ActiveCampaign and loads ActiveCampaign's script only after the visitor allows the ActiveCampaign cookies. Lists, tags and double opt-in are configured in the form in ActiveCampaign. It does not work in headless shops; use the native form there.",
+                "form": "Form",
+                "formTypeLabel": "Form type",
+                "formTypeHelp": "As set up in ActiveCampaign. Floating and modal forms are placed by ActiveCampaign and have no box on the page.",
+                "formType": {
+                    "inline": "Inline",
+                    "floating-bar": "Floating bar",
+                    "floating-box": "Floating box",
+                    "modal": "Modal"
+                },
+                "embedHost": "Form host",
+                "embedHostHelp": "Host of your ActiveCampaign forms, usually <account>.activehosted.com (see the embed code of the form). Suggested from the API URL."
+            },
+            "preview": {
+                "noConnection": "Choose an ActiveCampaign connection.",
+                "consent": "I agree to receive marketing e-mails.",
+                "button": "Subscribe",
+                "noForm": "No form selected",
+                "openInAc": "Open in ActiveCampaign"
+            }
+        }
+    },
+    "apps": {
+        "sw-cms": {
+            "detail": {
+                "label": {
+                    "blockCategory": {
+                        "mvx-active-campaign": "ActiveCampaign"
+                    }
+                }
+            }
+        }
+    }
+}
