@@ -16,6 +16,7 @@ use Mvx\ActiveCampaign\Connection\Exception\ConnectionException;
 use Mvx\ActiveCampaign\Connection\Secret\ConnectionSecretStore;
 use Mvx\ActiveCampaign\Connection\Secret\SecretField;
 use Mvx\ActiveCampaign\Connection\Secret\SecretUnreadableException;
+use Psr\EventDispatcher\EventDispatcherInterface;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Symfony\Component\Clock\ClockInterface;
@@ -31,6 +32,7 @@ final readonly class ConnectionTestRunner
         private ConnectionSecretStore $secrets,
         private Connection $connection,
         private ClockInterface $clock,
+        private ?EventDispatcherInterface $events = null,
     ) {
     }
 
@@ -130,6 +132,7 @@ final readonly class ConnectionTestRunner
 
     private function record(string $connectionId, ConnectionTestResult $result): void
     {
+        $previous = $this->connection->fetchOne('SELECT `status` FROM `activecampaign_connection` WHERE `id` = :id', ['id' => Uuid::fromHexToBytes($connectionId)]);
         $values = [
             'status' => self::status($result)->value,
             'last_tested_at' => $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format(Defaults::STORAGE_DATE_TIME_FORMAT),
@@ -142,5 +145,9 @@ final readonly class ConnectionTestRunner
         }
 
         $this->connection->update('activecampaign_connection', $values, ['id' => Uuid::fromHexToBytes($connectionId)]);
+
+        if ($result->successful && \is_string($previous) && $previous !== ConnectionStatus::Ok->value && $previous !== ConnectionStatus::Untested->value) {
+            $this->events?->dispatch(new ConnectionRecoveredEvent(strtolower($connectionId)));
+        }
     }
 }
