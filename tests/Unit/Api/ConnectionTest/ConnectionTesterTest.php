@@ -29,6 +29,7 @@ final class ConnectionTesterTest extends TestCase
             ApiTestEnvironment::json(ApiTestEnvironment::fixture('settings_account')),
             ApiTestEnvironment::json(['connections' => [], 'meta' => ['total' => '0']]),
             ApiTestEnvironment::json(['schemas' => [], 'meta' => ['total' => 0]]),
+            ApiTestEnvironment::json(['dealGroups' => [], 'meta' => ['total' => 0]]),
         );
 
         static::assertTrue($result->successful);
@@ -37,7 +38,8 @@ final class ConnectionTesterTest extends TestCase
         static::assertSame('anna.admin@example.com', $result->userEmail);
         static::assertSame(FeatureAvailability::Available, $result->feature(AccountFeature::DeepData));
         static::assertSame(FeatureAvailability::Available, $result->feature(AccountFeature::CustomObjects));
-        static::assertSame(['deepData' => 'available', 'customObjects' => 'available'], $result->toArray()['features']);
+        static::assertSame(FeatureAvailability::Available, $result->feature(AccountFeature::Crm));
+        static::assertSame(['deepData' => 'available', 'customObjects' => 'available', 'crm' => 'available'], $result->toArray()['features']);
     }
 
     public function testAccountSettingsForbiddenFallsBackToHost(): void
@@ -47,6 +49,7 @@ final class ConnectionTesterTest extends TestCase
             ApiTestEnvironment::json(['message' => 'You are not authorized to access this resource'], 403),
             ApiTestEnvironment::json(['connections' => []]),
             ApiTestEnvironment::json(['schemas' => []]),
+            ApiTestEnvironment::json(['dealGroups' => []]),
         );
 
         static::assertTrue($result->successful);
@@ -61,10 +64,12 @@ final class ConnectionTesterTest extends TestCase
             ApiTestEnvironment::json(ApiTestEnvironment::fixture('settings_account')),
             ApiTestEnvironment::json(['message' => 'You are not authorized to access this resource'], 403),
             ApiTestEnvironment::json('', 404),
+            ApiTestEnvironment::json(['message' => 'Forbidden'], 403),
         );
 
         static::assertSame(FeatureAvailability::Unavailable, $result->feature(AccountFeature::DeepData));
         static::assertSame(FeatureAvailability::Unavailable, $result->feature(AccountFeature::CustomObjects));
+        static::assertSame(FeatureAvailability::Unavailable, $result->feature(AccountFeature::Crm));
     }
 
     public function testFailingProbeIsUnknown(): void

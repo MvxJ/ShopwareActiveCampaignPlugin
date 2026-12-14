@@ -142,6 +142,26 @@ final readonly class ActiveCampaignClient
         return $this->resource(CrudResourceType::Tasks);
     }
 
+    public function accountContacts(): CrudResource
+    {
+        return $this->resource(CrudResourceType::AccountContacts);
+    }
+
+    public function taskTypes(): CrudResource
+    {
+        return $this->resource(CrudResourceType::TaskTypes);
+    }
+
+    public function dealFields(): CrudResource
+    {
+        return $this->resource(CrudResourceType::DealFields);
+    }
+
+    public function accountFields(): CrudResource
+    {
+        return $this->resource(CrudResourceType::AccountFields);
+    }
+
     public function automations(): CrudResource
     {
         return $this->resource(CrudResourceType::Automations);

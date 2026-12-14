@@ -27,7 +27,8 @@ final class CrudResourceTest extends TestCase
             'Deals' => 'deals', 'Pipelines' => 'pipelines', 'Stages' => 'stages', 'Accounts' => 'crmAccounts',
             'Notes' => 'notes', 'Tasks' => 'tasks', 'Automations' => 'automations', 'Forms' => 'forms',
             'Campaigns' => 'campaigns', 'Segments' => 'segments', 'Scores' => 'scores', 'Goals' => 'goals',
-            'Conversions' => 'conversions',
+            'Conversions' => 'conversions', 'AccountContacts' => 'accountContacts', 'TaskTypes' => 'taskTypes',
+            'DealFields' => 'dealFields', 'AccountFields' => 'accountFields',
         ];
 
         foreach (CrudResourceType::cases() as $type) {

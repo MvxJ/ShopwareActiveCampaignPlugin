@@ -68,6 +68,7 @@ final readonly class ConnectionModuleGate
         return match ($module) {
             Module::DeepData, Module::ProductCatalog, Module::AbandonedCart => AccountFeature::DeepData,
             Module::CustomObjects => AccountFeature::CustomObjects,
+            Module::Crm => AccountFeature::Crm,
             default => null,
         };
     }

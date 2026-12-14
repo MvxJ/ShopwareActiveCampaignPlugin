@@ -19,6 +19,10 @@ enum CrudResourceType: string
     case Accounts = 'accounts';
     case Notes = 'notes';
     case Tasks = 'dealTasks';
+    case AccountContacts = 'accountContacts';
+    case TaskTypes = 'dealTasktypes';
+    case DealFields = 'dealCustomFieldMeta';
+    case AccountFields = 'accountCustomFieldMeta';
     case Automations = 'automations';
     case Forms = 'forms';
     case Campaigns = 'campaigns';
@@ -52,6 +56,11 @@ enum CrudResourceType: string
             self::Accounts => 'account',
             self::Notes => 'note',
             self::Tasks => 'dealTask',
+            self::AccountContacts => 'accountContact',
+            self::TaskTypes => 'dealTasktype',
+            // @todo sandbox the singular keys of the custom field meta resources
+            self::DealFields => 'dealCustomFieldMetum',
+            self::AccountFields => 'accountCustomFieldMetum',
             self::Automations => 'automation',
             self::Forms => 'form',
             self::Campaigns => 'campaign',
