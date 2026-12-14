@@ -1,0 +1,137 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+    workflow_dispatch:
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+env:
+    EXTENSION_NAME: MvxActiveCampaign
+    SHOPWARE_CLI_VERSION: 0.14.3
+
+jobs:
+    static:
+        name: Static analysis and unit tests (Shopware ${{ matrix.shopware }}, PHP ${{ matrix.php }})
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - shopware: '6.6'
+                      php: '8.2'
+                    - shopware: '6.7'
+                      php: '8.4'
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: ${{ matrix.php }}
+                  coverage: none
+                  tools: composer:v2
+
+            - name: Pin Shopware ${{ matrix.shopware }}
+              run: |
+                  composer require --no-update --no-interaction \
+                      "shopware/core:~${{ matrix.shopware }}.0" \
+                      "shopware/administration:~${{ matrix.shopware }}.0" \
+                      "shopware/storefront:~${{ matrix.shopware }}.0"
+
+            - name: Install dependencies
+              run: composer update --no-interaction --no-progress --prefer-dist
+
+            - name: ECS
+              run: composer ecs
+
+            - name: PHPStan
+              run: composer phpstan -- --no-progress --error-format=github
+
+            - name: PHPUnit (unit)
+              run: composer test:unit
+
+    js-lint:
+        name: ESLint and Stylelint
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - run: npm ci
+
+            - run: npm run lint
+
+    validate:
+        name: shopware-cli validate (${{ matrix.check-against }} Shopware version)
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                check-against: [lowest, highest]
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: shopware/shopware-cli-action@v3
+              with:
+                  version: ${{ env.SHOPWARE_CLI_VERSION }}
+
+            - name: Validate extension
+              run: shopware-cli extension validate --full --check-against ${{ matrix.check-against }} --reporter github .
+
+    integration:
+        name: Integration and lifecycle (Shopware ${{ matrix.shopware }})
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - shopware: v6.6.10.33
+                      php: '8.2'
+                    - shopware: v6.7.17.0
+                      php: '8.4'
+        steps:
+            - name: Set up Shopware with the extension
+              uses: shopware/github-actions/setup-extension@main
+              with:
+                  extensionName: ${{ env.EXTENSION_NAME }}
+                  shopwareVersion: ${{ matrix.shopware }}
+                  phpVersion: ${{ matrix.php }}
+                  install: true
+
+            - name: PHPUnit (integration)
+              working-directory: custom/plugins/${{ env.EXTENSION_NAME }}
+              run: php ../../../vendor/bin/phpunit --testsuite Integration
+
+            - name: Lifecycle smoke test
+              run: custom/plugins/${{ env.EXTENSION_NAME }}/bin/lifecycle-smoke.sh
+
+    build-zip:
+        name: Build extension zip
+        needs: [static, js-lint, validate]
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: shopware/shopware-cli-action@v3
+              with:
+                  version: ${{ env.SHOPWARE_CLI_VERSION }}
+
+            - name: Build and zip
+              run: shopware-cli extension zip . --git-commit ${{ github.sha }} --output-directory build
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: ${{ env.EXTENSION_NAME }}-${{ github.sha }}
+                  path: build/*.zip
+                  if-no-files-found: error

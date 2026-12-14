@@ -1,0 +1,39 @@
+name: Release
+
+on:
+    push:
+        tags: ['v*']
+
+permissions:
+    contents: write
+
+env:
+    EXTENSION_NAME: MvxActiveCampaign
+    SHOPWARE_CLI_VERSION: 0.14.3
+
+jobs:
+    release:
+        name: Build and publish release zip
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - uses: shopware/shopware-cli-action@v3
+              with:
+                  version: ${{ env.SHOPWARE_CLI_VERSION }}
+
+            - name: Validate extension
+              run: shopware-cli extension validate --full .
+
+            - name: Build and zip
+              run: shopware-cli extension zip . --release --git-commit ${{ github.ref_name }} --output-directory build
+
+            - name: Changelog
+              run: shopware-cli extension get-changelog . > build/CHANGELOG.md
+
+            - name: Publish GitHub release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh release create "${{ github.ref_name }}" build/*.zip --title "${{ github.ref_name }}" --notes-file build/CHANGELOG.md
