@@ -34,6 +34,12 @@ use Mvx\ActiveCampaign\Indexer\ActiveCampaignProductIndexer;
 use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\MailingList\Entity\ListMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\Tag\Entity\TagRuleDefinition;
+use Mvx\ActiveCampaign\Rule\Condition\CustomerBouncedRule;
+use Mvx\ActiveCampaign\Rule\Condition\CustomerLeadScoreRule;
+use Mvx\ActiveCampaign\Rule\Condition\CustomerListRule;
+use Mvx\ActiveCampaign\Rule\Condition\CustomerTagRule;
+use Mvx\ActiveCampaign\Rule\Data\ContactDataContextFactory;
+use Mvx\ActiveCampaign\Rule\Refresh\RuleDataRefreshTask;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractFormConfirmRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractFormSubmitRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\FormConfirmRoute;
@@ -53,6 +59,7 @@ use Mvx\ActiveCampaign\Tracking\Consent\CookieTrackingConsent;
 use Mvx\ActiveCampaign\Tracking\Consent\TrackingConsentInterface;
 use Mvx\ActiveCampaign\Webhook\Entity\RemoteContactDefinition;
 use Shopware\Core\Content\Cookie\Event\CookieGroupCollectEvent;
+use Shopware\Core\System\SalesChannel\Context\SalesChannelContextFactory;
 use Shopware\Storefront\Framework\Cookie\CookieProviderInterface;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
@@ -131,6 +138,7 @@ return static function (ContainerConfigurator $configurator): void {
             '../../Webhook/Entity/',
             '../../Connection/Secret/SecretKey.php',
             '../../Storefront/',
+            '../../Rule/Condition/',
             '../../MvxActiveCampaign.php',
         ]);
 
@@ -219,7 +227,7 @@ return static function (ContainerConfigurator $configurator): void {
             ->arg('$inner', service('.inner'));
     }
 
-    foreach ([SyncRetryTask::class, SyncPruneTask::class, MetadataRefreshTask::class, TagRecheckTask::class, CartScanTask::class] as $task) {
+    foreach ([SyncRetryTask::class, SyncPruneTask::class, MetadataRefreshTask::class, TagRecheckTask::class, CartScanTask::class, RuleDataRefreshTask::class] as $task) {
         $services->set($task)->tag('shopware.scheduled.task');
     }
 
@@ -243,6 +251,21 @@ return static function (ContainerConfigurator $configurator): void {
     foreach ([NativeFormCmsElementResolver::class, NewsletterFormCmsElementResolver::class, EmbedFormCmsElementResolver::class] as $resolver) {
         $services->set($resolver)->tag('shopware.cms.data_resolver');
     }
+
+    // Rule Builder conditions: plain rule classes without dependencies (6.6 and 6.7 collect them by tag).
+    foreach ([CustomerTagRule::class, CustomerListRule::class, CustomerBouncedRule::class, CustomerLeadScoreRule::class] as $rule) {
+        $services->set($rule)
+            ->autowire(false)
+            ->autoconfigure(false)
+            ->tag('shopware.rule.definition');
+    }
+
+    // Adds the stored ActiveCampaign data of the customer to new sales channel contexts (same
+    // service id in 6.6 and 6.7; inside the core cache decorator, which skips customer contexts).
+    $services->set(ContactDataContextFactory::class)
+        ->decorate(SalesChannelContextFactory::class)
+        ->arg('$decorated', service('.inner'))
+        ->arg('$logger', service('monolog.logger.activecampaign'));
 
     $services->set(SecretKey::class)
         ->factory([SecretKey::class, 'fromConfiguration'])

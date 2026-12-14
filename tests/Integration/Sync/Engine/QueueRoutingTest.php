@@ -11,6 +11,11 @@ use Mvx\ActiveCampaign\Ecom\Cart\SyncCartHandler;
 use Mvx\ActiveCampaign\Ecom\Cart\SyncCartMessage;
 use Mvx\ActiveCampaign\Ecom\Delete\DeleteEcomRecordHandler;
 use Mvx\ActiveCampaign\Ecom\Delete\DeleteEcomRecordMessage;
+use Mvx\ActiveCampaign\Rule\Refresh\RefreshContactDataHandler;
+use Mvx\ActiveCampaign\Rule\Refresh\RefreshContactDataMessage;
+use Mvx\ActiveCampaign\Rule\Refresh\RuleDataPullHandler;
+use Mvx\ActiveCampaign\Rule\Refresh\RuleDataPullMessage;
+use Mvx\ActiveCampaign\Rule\Refresh\RuleDataRefreshTask;
 use Mvx\ActiveCampaign\Sync\Engine\BulkImportStatusHandler;
 use Mvx\ActiveCampaign\Sync\Engine\BulkSyncHandler;
 use Mvx\ActiveCampaign\Sync\Engine\SyncRecordsHandler;
@@ -77,6 +82,8 @@ final class QueueRoutingTest extends TestCase
         yield 'bulk' => [new BulkSyncMessage('c1', SyncEntity::Customer, RemoteType::Contact, ['a']), QueueName::BULK, BulkSyncHandler::class];
         yield 'bulk status' => [new BulkImportStatusMessage('c1', SyncEntity::Customer, RemoteType::Contact, '1', ['a' => 'h'], 0), QueueName::BULK, BulkImportStatusHandler::class];
         yield 'metadata' => [new RefreshMetadataMessage('c1'), QueueName::LIVE, RefreshMetadataHandler::class];
+        yield 'rule data pull' => [new RuleDataPullMessage('c1'), QueueName::BULK, RuleDataPullHandler::class];
+        yield 'contact data refresh' => [new RefreshContactDataMessage('c1', 'c2'), QueueName::BULK, RefreshContactDataHandler::class];
     }
 
     #[DataProvider('messages')]
@@ -122,6 +129,7 @@ final class QueueRoutingTest extends TestCase
             SyncPruneTask::getTaskName() => 86400,
             SyncRetryTask::getTaskName() => 300,
             TagRecheckTask::getTaskName() => 86400,
+            RuleDataRefreshTask::getTaskName() => 3600,
         ], $tasks);
     }
 }

@@ -12,4 +12,5 @@ enum RemoteMetadataKind: string
 {
     case List = 'list';
     case Automation = 'automation';
+    case Score = 'score';
 }

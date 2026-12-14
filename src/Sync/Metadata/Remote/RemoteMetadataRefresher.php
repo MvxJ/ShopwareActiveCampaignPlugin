@@ -6,13 +6,15 @@ namespace Mvx\ActiveCampaign\Sync\Metadata\Remote;
 
 use Mvx\ActiveCampaign\Api\ActiveCampaignClient;
 use Mvx\ActiveCampaign\Api\Query\ListQuery;
+use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Connection\ConnectionClientProvider;
+use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
 use Mvx\ActiveCampaign\Sync\Metadata\MetadataRefresherInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * Refreshes the metadata cache (lists, automations) of a connection: hourly through the metadata
+ * Refreshes the metadata cache (lists, automations, contact scores) of a connection: hourly through the metadata
  * refresh task and on demand from the administration. At most RemoteMetadataStore::MAX_RESULTS
  * times ten objects per kind are kept.
  */
@@ -30,14 +32,20 @@ final readonly class RemoteMetadataRefresher implements MetadataRefresherInterfa
     public function refresh(ActiveCampaignClient $client, ConnectionEntity $connection): void
     {
         foreach (RemoteMetadataKind::cases() as $kind) {
-            $this->refreshKind($client, $connection->getId(), $kind);
+            // scores are only needed by the Rule Builder conditions
+            if ($kind !== RemoteMetadataKind::Score || ConnectionModuleGate::allows($connection, Module::RuleBuilder)) {
+                $this->refreshKind($client, $connection->getId(), $kind);
+            }
         }
     }
 
-    public function refreshConnection(string $connectionId): void
+    /**
+     * @param list<RemoteMetadataKind> $kinds
+     */
+    public function refreshConnection(string $connectionId, array $kinds = [RemoteMetadataKind::List, RemoteMetadataKind::Automation]): void
     {
         $client = $this->clients->forConnection($connectionId);
-        foreach (RemoteMetadataKind::cases() as $kind) {
+        foreach ($kinds as $kind) {
             $this->refreshKind($client, $connectionId, $kind);
         }
     }
@@ -58,6 +66,18 @@ final readonly class RemoteMetadataRefresher implements MetadataRefresherInterfa
                     $status = $automation['status'] ?? null;
                     if (is_numeric($id) && \is_string($name)) {
                         yield new RemoteMetadataItem((string) $id, $name, \is_scalar($status) ? (string) $status : null);
+                    }
+                }
+            })(),
+            // contact scores only (deal scores do not apply to customers)
+            // @todo sandbox the reltype values of GET /scores
+            RemoteMetadataKind::Score => (static function () use ($client): \Generator {
+                foreach ($client->scores()->iterate(new ListQuery(100)) as $score) {
+                    $id = $score['id'] ?? null;
+                    $name = $score['name'] ?? null;
+                    $type = $score['reltype'] ?? 'contact';
+                    if (is_numeric($id) && \is_string($name) && \in_array($type, ['contact', 'subscriber'], true)) {
+                        yield new RemoteMetadataItem((string) $id, $name, isset($score['status']) && \is_scalar($score['status']) ? (string) $score['status'] : null);
                     }
                 }
             })(),
