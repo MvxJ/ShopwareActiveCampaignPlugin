@@ -1,3 +1,17 @@
+# 0.21.0
+
+* Privacy (GDPR): new delete mode `anonymize` next to `delete` (default) and `keep`: the contact and the e-commerce customer get a placeholder address (`erased-<hash>@anonymized.invalid`), names, phone and mapped fields are emptied and lists unsubscribed, orders stay for the statistics; with `delete` the e-commerce orders of a deleted customer are deleted too
+* Erasure list: deleted and anonymised addresses are kept as a keyed hash per connection (`activecampaign_erasure`), so later order changes, guest records or resyncs never re-create the person (skip code `erased`); a new account or a new newsletter consent after the erasure starts a new relationship
+* "Erase ActiveCampaign data" for a customer who stays in Shopware (privacy card in the customer's ActiveCampaign tab, console command `mvx-active-campaign:privacy:erase`, admin API): queues the remote steps of the chosen mode, removes the person from every plugin table and reduces form submissions to the consent proof
+* Data export (right of access): one JSON file with the consents, every local row and the live ActiveCampaign data of the customer (partial on API errors)
+* Data minimisation per connection: switch off first/last name, phone and the identification of logged-in visitors in site tracking
+* Retention card "Privacy and retention" in the plugin configuration: event log, form values, failed webhook events (new), cart history (new), sync error messages (new, 90 days) and unlinked remote contacts (new, 180 days), cleaned daily
+* Every record of the `activecampaign` log channel is masked (e-mail, phone, names, addresses, secrets), also in the shop's log files
+* Revoking the tracking consent switches an already loaded tracking script off and deletes the ActiveCampaign cookies; the CMP bridge event accepts `forms` for embedded forms
+* Headless consent: Store API route `/store-api/mvx-active-campaign/tracking-consent` stores the visitor's decision in the context token
+* Additional permission "ActiveCampaign privacy" for the privacy card, export and erasure; new log category "Privacy" for audited erasures and exports
+* New document `docs/privacy.md`: data flows, sub-processor, consents, cookies, retention, procedures and a record of processing template
+
 # 0.20.0
 
 * ActiveCampaign reports under *Marketing > ActiveCampaign > Reports* (linked from the dashboard): campaigns sent in a date range (recipients, open, click and unsubscribe rates, bounces; lifetime totals per campaign), automations (status, entered, exited, still in the automation), goals with their automation and conversions (shown as unavailable on plans without them), and an e-commerce tab with the revenue recorded in ActiveCampaign (7/30/90/365 days, not attributed), the revenue attributed by campaign code, orders, average order value, revenue per day, revenue per campaign and the top products of attributed orders

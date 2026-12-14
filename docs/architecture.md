@@ -29,7 +29,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Cms`         | CMS element data resolvers and structs (forms)                               |
 | `Form`        | CMS form use cases: slot config, validation, submissions, double opt-in, queue, contact form (module cmsForms) |
 | `Admin`       | Administration API controllers and the dashboard reader                      |
-| `Log`         | Event log: Monolog handler, table access, pruning                            |
+| `Log`         | Event log: Monolog handler and masking processor, table access, pruning       |
+| `Privacy`     | GDPR: consents, erasure (delete modes, forget me, erasure list), export, retention |
 | `Storefront`  | Storefront controllers, page extensions and tracking                        |
 | `StoreApi`    | Store API routes                                                             |
 | `Command`     | Console commands                                                             |
@@ -38,8 +39,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.19.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Crm`, `Ecom`, `Flow`, `Form`,
-`Indexer`, `Lifecycle`, `Log`, `Mapping`, `Migration`, `Rule`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
+Present in 0.21.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Crm`, `Ecom`, `Flow`, `Form`,
+`Indexer`, `Lifecycle`, `Log`, `Mapping`, `Migration`, `Privacy`, `Report`, `Rule`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
 
 ### Dependency direction
 
@@ -58,6 +59,9 @@ Crm (builders, writers, metadata, setup, deal event) ──► Sync, Mapping, Co
 Flow\Execution\CrmActionExecutor ──► Crm, Indexer\RecordChangeProcessor; Connection\Write ──► Crm\Settings (value object)
 Contact\Tag\Rule ──► Rule\Condition (the evaluator ignores rules with ActiveCampaign conditions)
 Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config (Admin\Dashboard also reads Log and Webhook\Inbox)
+Privacy (consent, erasure, export, retention) ──► Sync, Connection, Api, Contact (settings, field mapping, insight cache), Ecom\Delete, Form\Submission, Webhook\Inbox, Log
+Contact\Delete, Ecom\Delete ──► Privacy\Erasure (planner, anonymise message, erasure list); Log, Form, Ecom\Cart ──► Privacy\Retention (pruner interface, settings)
+Form\Submission ──► Privacy\Erasure\EmailHasher; Admin\Controller\PrivacyController, Command\PrivacyEraseCommand ──► Privacy
 Sync\Engine (FailureRecorder, OperationRetrier) ──► Connection\Write\ConnectionStatusRecorder ──► Log (category only)
 Sync\Resync ──► Indexer\RecordChangeProcessor; Contact\Insight ──► Sync, Connection, Api
 Log depends on Api\Logging\Redactor only; every layer logs through the channel `activecampaign`
@@ -537,13 +541,16 @@ Sync\Metadata (hourly, TrackingSetupTrigger on writes, admin route) ─► Track
 ```
 
 - **Consent contract** (consent management builds on it): `TrackingConsentInterface::isGranted()`
-  answers for the current main request; the default `CookieTrackingConsent` reads the cookie
-  `mvx-active-campaign-tracking` = `1` (`Tracking\Consent\TrackingCookie`) and denies without a
-  request (CLI, workers) and for Store API requests. The cookie group "ActiveCampaign" and the
+  answers for the current main request. The service is `ContextTrackingConsent`: Store API requests
+  read the decision stored in the context token payload (`mvxActiveCampaignTrackingConsent`, written by
+  `StoreApi\Route\TrackingConsentRoute`), every other request goes to `CookieTrackingConsent`, which
+  reads the cookie `mvx-active-campaign-tracking` = `1` (`Tracking\Consent\TrackingCookie`) and denies
+  without a request (CLI, workers). The cookie group "ActiveCampaign" and the
   cookie are owned here; consent management must not add a second group or cookie. It extends the
   decision by decorating the interface service (e.g. CMP options, a header for headless shops) and
-  may use the storefront bridge event `mvx-active-campaign:consent` (`{detail: {granted}}`), which
-  writes the same cookie. Every consumer asks the interface, never the cookie.
+  may use the storefront bridge event `mvx-active-campaign:consent` (`{detail: {granted, forms?}}`),
+  which writes the same cookies. A revoke calls `pgo('setTrackByDefault', false)` on a loaded script
+  and expires the ActiveCampaign cookies (`helper/ac-cookies.js`) on the host and its parent domains. Every consumer asks the interface, never the cookie.
 - **Where consent is checked**: `BusinessEventGate` (behavioural cases), `TrackEventReaction`
   (`order_placed`, which also drives the order sync), `TrackingController` (beacon, custom events),
   the storefront plugin (no script, no request before consent).
@@ -900,6 +907,60 @@ ReportController GET ─ ReportReader (snapshot) · AttributionReader (order SQL
   chart; same props in 6.6.10 and 6.7.17), card `mvx-ac-dashboard-widget` in the
   `sw_dashboard_index_content_info_grid` block of `sw-dashboard-index` (present in both versions).
 
+## Privacy
+
+```
+EntityDeleteEvent ─► SyncedRecordDeleteSubscriber ─► SyncedRecordsDeletedEvent
+   ─► Contact\Delete\ContactDeleteReaction ─ ContactDeleteMode ─► RemoteErasurePlanner ─► DeleteContactMessage | AnonymizeRemoteDataMessage
+         └► Privacy\Erasure\DeletedContactEraser ─► LocalDataEraser (tagged erasers) + ErasureStore::record (source customer_delete)
+   ─► Ecom\Delete\EcomDeleteReaction ─► DeleteEcomRecordMessage | AnonymizeRemoteDataMessage (e-commerce customer)
+EntityDeleteEvent (customer) ─► Privacy\Erasure\CustomerOrderCollector ─► DeleteEcomRecordMessage(order) (mode delete), remoteRefs.deleted
+Admin PrivacyController POST erase | Command privacy:erase ─► SubjectResolver ─► CustomerEraser
+   ─► RemoteErasurePlanner per connection (queue) ─► LocalDataEraser ─► ErasureStore::record (every connection) ─► audit log (privacy)
+ActiveCampaignPayloadBuiltEvent (priority -1000) ─► ErasureGuard ─ ErasureStore (cached per connection) ─► skip "erased"
+Admin PrivacyController GET export|overview ─► SubjectDataExporter ─ SubjectDataProviderInterface (tagged), ConsentReader, RemoteSubjectReader
+SyncPruneTaskHandler (daily) ─► RetentionPrunerInterface (tagged): LogPruner, SubmissionPruner, WebhookEventPruner, SyncErrorPruner, RemoteContactPruner, SkippedStatePruner
+Monolog channel activecampaign ─► Log\RedactingProcessor (every handler)
+```
+
+- **Erasure list** `activecampaign_erasure` (id, connection, `email_hash` = HMAC-SHA256 with the
+  kernel secret, unique per connection, mode, source, erased_at). `ErasureGuard` reads the address of
+  every built payload (`email` at the top or in one nested object), and skips the record when the
+  address is listed, the record (customer, recipient, order) was created before the erasure and no
+  newsletter consent (`newsletter_recipient`, `direct`/`optIn`, `COALESCE(confirmed_at, created_at)`)
+  is newer. One extra query per listed address only. Carts are covered through the e-commerce
+  customer payload, CRM through the deal/account payloads.
+- **Anonymise**: `AnonymizeRemoteDataHandler` derives `erased-<hmac16(seed)>@anonymized.invalid`
+  (seed: the deleted record id in the delete reactions, the address in forget me, so the contact and
+  the e-commerce customer get the same placeholder), `PUT contacts/{id}` with empty names, phone and
+  mapped custom fields, list status 2 for the lists in `remoteRefs.lists`, `DELETE notes/{noteId}`,
+  `PUT ecomCustomers/{id}` with the placeholder and `acceptsMarketing` 0. A 422 on the contact deletes
+  it instead (warning `anonymize_rejected`). 404 counts as done; retries through `OperationRetrier`.
+- **Local cleanup**: one `LocalDataEraserInterface` per table owner (`Privacy\Data\*`), each also a
+  `SubjectDataProviderInterface` (export): sync state (by record id), remote contacts (address,
+  customer, recipient), event tags, carts (customer), form submissions (reduced to the consent proof:
+  address, values, IP hash, tokens removed, `email_hash` replaced by the keyed hash, open submissions
+  expire), webhook events (address in the payload, case-insensitive `LIKE`), log entries (record id).
+  `Privacy\NoPersonalData` lists the tables without personal data and the erasure list;
+  `PersonalDataCoverageTest` checks that every table of `PluginTables::ALL` is covered.
+  `messenger_messages` is not cleaned (serialized; seconds until delivery).
+- **Subject**: `SubjectResolver` collects every customer and newsletter recipient with the address
+  (all sales channels) and the live orders of those customers or with that order address.
+- **Export**: `{formatVersion, generatedAt, subject, consents, local, remote}`; `remote` reads per
+  connection the contact (`contacts/{id}` or by e-mail), `fieldValues`, `contactLists` and tags; an
+  API error sets `error` for that connection only. Audited (`code export`).
+- **Retention**: `RetentionSettings` reads the six day values of the card *Privacy and retention*
+  (invalid or 0 → default). `CartStore::housekeeping` and `WebhookEventStore::prune` take the days as
+  arguments; skipped sync rows stay at 30 days.
+- **Data minimisation**: connection column `personal_data` JSON `{names, phone, identifyVisitors}`
+  (`Connection\Entity\PersonalDataOptions`, missing key = on). `AbstractContactBuilder` passes `null`
+  for switched-off values, which `ContactPayload` leaves out (not blanked); the change is part of the
+  payload hash, so contacts are sent once more. `TrackingController` answers `{email: null}` without
+  `identifyVisitors`.
+- **ACL**: additional permission `activecampaign_privacy.manage` (`mvx_active_campaign:privacy`,
+  `Privacy\PrivacyPrivilege`) on the three privacy routes, together with `customer:read`.
+- Migration 1798761600 (table `activecampaign_erasure`, column `personal_data`).
+
 ## Dates
 
 All dates the plugin writes with plain SQL are UTC, like DAL dates: `SyncStateStore` converts every
@@ -963,4 +1024,6 @@ transport in `messenger_messages`; other transport types cannot be purged) and `
 
 Plugin tables use the prefix `activecampaign_`. Every table created by a migration must be listed
 explicitly in `Lifecycle\Uninstall\PluginTables::ALL`, child tables first; there is no wildcard
-drop. A unit test fails if a migration creates a table that is missing from the list.
+drop. A unit test fails if a migration creates a table that is missing from the list, and
+`PersonalDataCoverageTest` fails if a table has neither a `LocalDataEraserInterface` nor an entry in
+`Privacy\NoPersonalData`.

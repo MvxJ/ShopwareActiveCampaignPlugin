@@ -518,14 +518,18 @@ read from the account's tracking code during the setup.
   Without it the storefront loads no ActiveCampaign script, sends no request and the server publishes
   no behavioural event and no tracked `order_placed`. Consent given in the cookie manager starts
   tracking without a reload; a revoke stops all further calls (an already loaded script can not be
-  unloaded until the next page). Store API and headless requests have no cookie consent and are
-  never tracked.
+  unloaded until the next page; it is switched to "track nothing" and its cookies are deleted).
+  Headless frontends store the consent in the context token through the Store API route
+  `/store-api/mvx-active-campaign/tracking-consent` (see [docs/privacy.md](docs/privacy.md)); Store
+  API requests without it are never tracked.
 - **Other consent tools (CMP)**: dispatch `window.dispatchEvent(new CustomEvent('mvx-active-campaign:consent', {detail: {granted: true}}))`
-  (or `false`); the plugin stores the decision in the same cookie, so the server agrees. Cookiebot:
+  (or `false`; add `forms: true|false` for the embedded forms entry); the plugin stores the decision
+  in the same cookie, so the server agrees. Cookiebot:
   `window.addEventListener('CookiebotOnConsentReady', () => window.dispatchEvent(new CustomEvent('mvx-active-campaign:consent', {detail: {granted: Cookiebot.consent.marketing}})));`
   Usercentrics: listen to `ucEvent` and pass the consent of your ActiveCampaign service the same way.
 - **Site tracking**: after consent the ActiveCampaign script (`prism.js`) is loaded with the account
-  id; logged-in customers are identified with their e-mail address, which comes from a beacon answer
+  id; logged-in customers are identified with their e-mail address (unless the connection option
+  "Identify logged-in visitors" is off), which comes from a beacon answer
   that is never cached (the page HTML holds no personal data and stays cacheable).
 - **Server-side events** (resistant to ad blockers), switches in the connection's *Events* card
   (group *Tracking*): `product_viewed`, `category_viewed`, `search` (from the storefront beacon,
@@ -958,14 +962,15 @@ Privileges (*Settings > Users & permissions*, group Marketing, key `activecampai
 | creator | create connections                                                                    |
 | deleter | delete connections                                                                    |
 
-Customer, order and product viewers can read the sync state of their records (tab and column). The
+The additional permission **ActiveCampaign privacy** adds the privacy card of the customer tab
+(consents, export, erasure). Customer, order and product viewers can read the sync state of their records (tab and column). The
 admin routes check the entity privileges; every write route returns 403 for a viewer. Roles of 0.18
 and earlier (`mvx_active_campaign*` keys) are migrated by `Migration1798588800MigrateAclKeys`.
 
 Admin API (`/api/_action/mvx-active-campaign/...`): `GET dashboard`, `GET sync-state/{id}`,
 `POST sync-state/retry|reset {ids}`, `POST resync {connectionId, salesChannelId?, types?, force?}`,
 `GET resync/{connectionId}`, `GET customer/{id}`, `POST customer/{id}/sync`, `GET order/{id}`,
-`POST order/{id}/sync`. Sync records and log entries are read through the DAL
+`POST order/{id}/sync`, `GET privacy/overview|export`, `POST privacy/erase`. Sync records and log entries are read through the DAL
 (`activecampaign_sync_state`, `activecampaign_log`).
 
 Not verified on a live account (`@todo sandbox`): the shapes of `contacts/{id}/contactLists`,
@@ -1022,6 +1027,46 @@ Admin API: `GET report/{connectionId}/summary`, `GET report/{connectionId}/campa
 
 Not verified on a live account (`@todo sandbox`): the response shape of `/ai/ecom/revenueSummary`,
 the conversions list path and its `with_counts` fields, and the campaign status and type codes.
+
+## Privacy (GDPR)
+
+Full description for merchants and data protection officers, including the data flows, the
+sub-processor, cookies, retention and the record of processing template: **[docs/privacy.md](docs/privacy.md)**.
+
+- **Direct flow**: data goes from the shop's queue worker straight to the ActiveCampaign API; no
+  middleware of the vendor.
+- **Delete modes** (connection, *Contacts and lists*): when a customer or newsletter recipient is
+  deleted, the contact is deleted (`delete`, default; e-commerce customer and orders too), anonymised
+  (`anonymize`: placeholder address `erased-<hash>@anonymized.invalid`, names, phone and mapped
+  fields emptied, lists unsubscribed, orders kept) or kept (`keep`). Deleted and anonymised addresses
+  go on the **erasure list** (`activecampaign_erasure`, keyed HMAC of the address): later payloads of
+  that address are skipped with the code `erased` unless the record or a newsletter consent is newer
+  than the erasure.
+- **Forget me**: customer detail > *ActiveCampaign* > *Privacy* > *Erase ActiveCampaign data*, the
+  console command `mvx-active-campaign:privacy:erase --email= --mode=` or
+  `POST /api/_action/mvx-active-campaign/privacy/erase {customerId|email, mode}`. Queues the remote
+  steps, removes the local data from every plugin table (form submissions keep a reduced consent
+  proof) and lists the address. The customer stays in Shopware.
+- **Export**: *Export data* in the same card or `GET /api/_action/mvx-active-campaign/privacy/export?customerId=|email=&remote=1`
+  (JSON with consents, every local row and the live ActiveCampaign data; partial on API errors).
+- **Data minimisation** (connection, *Contacts and lists*): switch off names, phone and the
+  identification of logged-in visitors in site tracking.
+- **Retention** (plugin configuration, card *Privacy and retention*): event log (`logRetentionDays`,
+  30), form values (`formRetentionDays`, 30), failed webhook events (`webhookRetentionDays`, 30), cart
+  history (`cartHistoryDays`, 30), sync error messages (`syncErrorRetentionDays`, 90) and unlinked
+  remote contacts (`remoteContactRetentionDays`, 180), cleaned daily by `sync_prune`.
+- **Log masking**: every record of the `activecampaign` channel is masked (e-mail, phone, names,
+  addresses, secrets) before any handler writes it.
+- **Permission**: the additional permission *ActiveCampaign privacy* (`activecampaign_privacy.manage`)
+  is needed for the privacy card, the export and the erasure.
+- Extension points: `Privacy\Erasure\LocalDataEraserInterface` (erase a person from your tables),
+  `Privacy\Export\SubjectDataProviderInterface` (export) and `Privacy\Retention\RetentionPrunerInterface`
+  (daily cleanup). `PersonalDataCoverageTest` fails when a plugin table has no eraser and is not listed in
+  `Privacy\NoPersonalData`.
+
+Not verified on a live account (`@todo sandbox`): the placeholder domain `.invalid` (a rejection
+deletes the contact instead), the partial `PUT ecomCustomers/{id}`, the cookie names of `prism.js` and
+the effect of `setTrackByDefault(false)` on an already loaded script.
 
 ## ActiveCampaign API client
 
@@ -1152,6 +1197,8 @@ Built assets (`src/Resources/public`, `src/Resources/app/*/dist`) are not commit
 
 1. Create the table in a migration under `src/Migration` with the prefix `activecampaign_`.
 2. Add the table name to `Lifecycle\Uninstall\PluginTables::ALL` (child tables first).
+3. Add a `Privacy\Erasure\LocalDataEraserInterface` (and a `Privacy\Export\SubjectDataProviderInterface`)
+   for tables with personal data, or list the table in `Privacy\NoPersonalData`.
 
 `PluginTablesTest` fails when a table created by a migration is missing from that list.
 

@@ -1,3 +1,17 @@
+# 0.21.0
+
+* Datenschutz (DSGVO): neuer Löschmodus `anonymize` neben `delete` (Standard) und `keep`: Kontakt und E-Commerce-Kunde erhalten eine Platzhalteradresse (`erased-<hash>@anonymized.invalid`), Namen, Telefon und zugeordnete Felder werden geleert und Listen abgemeldet, Bestellungen bleiben für die Statistik; mit `delete` werden auch die E-Commerce-Bestellungen eines gelöschten Kunden gelöscht
+* Löschliste: gelöschte und anonymisierte Adressen werden als verschlüsselter Hash pro Verbindung gespeichert (`activecampaign_erasure`), damit spätere Bestelländerungen, Gastdatensätze oder Neusynchronisationen die Person nie wieder anlegen (Code `erased`); ein neues Konto oder eine neue Newsletter-Einwilligung nach der Löschung beginnt eine neue Beziehung
+* „ActiveCampaign-Daten löschen“ für einen Kunden, der in Shopware bleibt (Datenschutz-Karte im ActiveCampaign-Tab des Kunden, Konsolenbefehl `mvx-active-campaign:privacy:erase`, Admin-API): reiht die Schritte des gewählten Modus ein, entfernt die Person aus allen Plugin-Tabellen und reduziert Formulareinsendungen auf den Einwilligungsnachweis
+* Datenexport (Auskunftsrecht): eine JSON-Datei mit den Einwilligungen, allen lokalen Zeilen und den aktuellen ActiveCampaign-Daten des Kunden (bei API-Fehlern teilweise)
+* Datenminimierung pro Verbindung: Vor-/Nachname, Telefon und die Identifizierung angemeldeter Besucher im Site-Tracking abschaltbar
+* Karte „Datenschutz und Aufbewahrung“ in der Plugin-Konfiguration: Ereignisprotokoll, Formularwerte, fehlgeschlagene Webhook-Ereignisse (neu), Warenkorbverlauf (neu), Synchronisationsfehler (neu, 90 Tage) und nicht verknüpfte Remote-Kontakte (neu, 180 Tage), täglich bereinigt
+* Jeder Eintrag des Log-Kanals `activecampaign` wird maskiert (E-Mail, Telefon, Namen, Adressen, Geheimnisse), auch in den Logdateien des Shops
+* Der Widerruf der Tracking-Einwilligung schaltet ein bereits geladenes Tracking-Skript ab und löscht die ActiveCampaign-Cookies; das CMP-Bridge-Ereignis akzeptiert `forms` für eingebettete Formulare
+* Headless-Einwilligung: die Store-API-Route `/store-api/mvx-active-campaign/tracking-consent` speichert die Entscheidung des Besuchers im Kontext-Token
+* Zusätzliche Berechtigung „ActiveCampaign-Datenschutz“ für Datenschutz-Karte, Export und Löschung; neue Protokollkategorie „Datenschutz“ für protokollierte Löschungen und Exporte
+* Neues Dokument `docs/privacy.md` (Englisch): Datenflüsse, Unterauftragsverarbeiter, Einwilligungen, Cookies, Aufbewahrung, Abläufe und eine Vorlage für das Verarbeitungsverzeichnis
+
 # 0.20.0
 
 * ActiveCampaign-Berichte unter *Marketing > ActiveCampaign > Berichte* (verlinkt im Dashboard): im Zeitraum versendete Kampagnen (Empfänger, Öffnungs-, Klick- und Abmelderate, Bounces; Gesamtwerte pro Kampagne), Automationen (Status, eingetreten, ausgetreten, noch in der Automation), Ziele mit ihrer Automation und Conversions (in Tarifen ohne Conversions als nicht verfügbar angezeigt) sowie ein E-Commerce-Tab mit dem in ActiveCampaign erfassten Umsatz (7/30/90/365 Tage, nicht zugeordnet), dem per Kampagnencode zugeordneten Umsatz, Bestellungen, durchschnittlichem Bestellwert, Umsatz pro Tag, Umsatz pro Kampagne und den Top-Produkten zugeordneter Bestellungen
