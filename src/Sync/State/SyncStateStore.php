@@ -473,6 +473,62 @@ final readonly class SyncStateStore
     }
 
     /**
+     * Forgets the sent payloads of single records (administration "resend", forced resync runs), so
+     * that the next processing sends them again.
+     *
+     * @param list<string>     $entityIds hex ids
+     * @param list<RemoteType> $remoteTypes empty: every remote type
+     *
+     * @return int number of rows reset
+     */
+    public function resetEntities(SyncEntity $entity, array $entityIds, string $connectionId, array $remoteTypes = []): int
+    {
+        $reset = 0;
+        foreach (array_chunk($entityIds, self::CHUNK_SIZE) as $chunk) {
+            $sql = 'UPDATE `' . self::TABLE . '`
+                    SET `payload_hash` = NULL, `pending_hash` = NULL, `status` = :status, `attempts` = 0,
+                        `last_error_code` = NULL, `last_error` = NULL, `next_attempt_at` = NULL, `updated_at` = :now
+                    WHERE `connection_id` = :connectionId AND `entity_name` = :entity AND `entity_id` IN (:ids)';
+            $parameters = [
+                'status' => SyncStatus::Pending->value,
+                'now' => self::date(new \DateTimeImmutable()),
+                'connectionId' => Uuid::fromHexToBytes($connectionId),
+                'entity' => $entity->value,
+                'ids' => Uuid::fromHexToBytesList($chunk),
+            ];
+            $types = ['ids' => ArrayParameterType::BINARY];
+            if ($remoteTypes !== []) {
+                $sql .= ' AND `remote_type` IN (:remoteTypes)';
+                $parameters['remoteTypes'] = array_map(static fn (RemoteType $type): string => $type->value, $remoteTypes);
+                $types['remoteTypes'] = ArrayParameterType::STRING;
+            }
+            $reset += (int) $this->connection->executeStatement($sql, $parameters, $types);
+        }
+
+        return $reset;
+    }
+
+    /**
+     * @param list<string> $ids sync state row ids (hex)
+     *
+     * @return list<SyncStateRecord>
+     */
+    public function findByIds(array $ids): array
+    {
+        $records = [];
+        foreach (array_chunk($ids, self::CHUNK_SIZE) as $chunk) {
+            $rows = $this->connection->fetchAllAssociative(
+                'SELECT * FROM `' . self::TABLE . '` WHERE `id` IN (:ids)',
+                ['ids' => Uuid::fromHexToBytesList($chunk)],
+                ['ids' => ArrayParameterType::BINARY],
+            );
+            $records = [...$records, ...array_map(SyncStateRecord::fromRow(...), $rows)];
+        }
+
+        return $records;
+    }
+
+    /**
      * @return array<string, int> number of rows per status (every status present)
      */
     public function countByStatus(string $connectionId): array

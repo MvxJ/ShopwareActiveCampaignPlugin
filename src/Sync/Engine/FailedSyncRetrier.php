@@ -59,6 +59,19 @@ final readonly class FailedSyncRetrier
     }
 
     /**
+     * Manual retry of single sync state rows (administration), whatever their status; attempts
+     * start again at zero.
+     *
+     * @param list<string> $ids sync state row ids (hex)
+     *
+     * @return int number of records requeued
+     */
+    public function retryIds(array $ids, \DateTimeImmutable $now): int
+    {
+        return $this->requeue($this->store->findByIds($ids), $now, true, Lane::Live);
+    }
+
+    /**
      * @param list<SyncStateRecord> $records
      */
     private function requeue(array $records, \DateTimeImmutable $now, bool $resetAttempts, Lane $lane): int
