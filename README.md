@@ -4,4 +4,148 @@ Shopware 6 plugin that connects a shop directly with ActiveCampaign: contacts an
 custom fields, tags, e-commerce DeepData, product catalog, site and event tracking,
 webhooks, CMS forms, Flow Builder and Rule Builder integration.
 
-Status: in development.
+Status: in development. See [docs/architecture.md](docs/architecture.md) for the structure.
+
+## Requirements
+
+- Shopware 6.6 or 6.7 (self-hosted or PaaS)
+- PHP 8.2 or newer
+- For development: Composer 2, Node.js 22+, Docker, [shopware-cli](https://developer.shopware.com/docs/products/tools/cli/)
+
+## Installation
+
+Copy or clone the plugin to `custom/plugins/MvxActiveCampaign` of the shop, then:
+
+```bash
+bin/console plugin:refresh
+bin/console plugin:install --activate MvxActiveCampaign
+bin/console cache:clear
+```
+
+Configuration: *Extensions > My extensions > ActiveCampaign Integration > Configure*.
+The status page is under *Settings > Extensions > ActiveCampaign*; on the command line:
+
+```bash
+bin/console mvx-active-campaign:status [--sales-channel=<id>]
+```
+
+## Module flags
+
+Each module can be switched on and off in the plugin configuration (globally or per sales channel).
+A disabled module does nothing.
+
+| Module            | Config key                                  | Default |
+|-------------------|---------------------------------------------|---------|
+| Contacts and lists| `MvxActiveCampaign.config.contacts`         | on      |
+| DeepData          | `MvxActiveCampaign.config.deepData`         | off     |
+| Product catalog   | `MvxActiveCampaign.config.productCatalog`   | off     |
+| Abandoned carts   | `MvxActiveCampaign.config.abandonedCart`    | off     |
+| CRM deals         | `MvxActiveCampaign.config.crm`              | off     |
+| Custom objects    | `MvxActiveCampaign.config.customObjects`    | off     |
+| Webhooks          | `MvxActiveCampaign.config.webhooks`         | off     |
+| CMS forms         | `MvxActiveCampaign.config.cmsForms`         | off     |
+| Flow Builder      | `MvxActiveCampaign.config.flowBuilder`      | off     |
+| Rule Builder      | `MvxActiveCampaign.config.ruleBuilder`      | off     |
+| Site tracking     | `MvxActiveCampaign.config.siteTracking`     | off     |
+| Event tracking    | `MvxActiveCampaign.config.eventTracking`    | off     |
+
+Diagnostics: `debugLogging` and `logPayloads` (payloads may contain personal data).
+
+## Development
+
+### Standalone quality checks
+
+```bash
+composer install
+composer qa          # ECS, PHPStan (level max), unit tests
+composer ecs:fix     # fix coding style
+npm ci && npm run lint
+```
+
+Check against Shopware 6.6 locally by pinning the packages first:
+
+```bash
+composer require --no-update "shopware/core:~6.6.0" "shopware/administration:~6.6.0" "shopware/storefront:~6.6.0"
+composer update
+```
+
+(Do not commit that change; `composer.lock` is not versioned.)
+
+### Docker shops (Shopware 6.6 and 6.7)
+
+`compose.yaml` starts a [dockware](https://dockware.io/) shop with this repository mounted as
+`custom/plugins/MvxActiveCampaign`. Both versions can run side by side:
+
+```bash
+SHOPWARE_VERSION=6.6.10.32 HTTP_PORT=8066 docker compose -p ac66 up -d
+SHOPWARE_VERSION=6.7.17.0  HTTP_PORT=8067 docker compose -p ac67 up -d
+```
+
+The plugin's `vendor/` and `node_modules/` are hidden from the container so the shop never loads a
+second copy of Shopware. Shop: `http://localhost:8067`, administration: `/admin` (`admin` / `shopware`).
+
+```bash
+docker compose -p ac67 exec shop bash -c 'cd /var/www/html && bin/console plugin:refresh && bin/console plugin:install --activate MvxActiveCampaign && bin/console cache:clear'
+```
+
+Administration assets: run `shopware-cli extension build .` on the host (one build serves both
+6.6 and 6.7), then `bin/console assets:install` in the container.
+
+Stop and remove: `docker compose -p ac67 down -v`. A devenv setup is not provided.
+
+### Integration tests
+
+Integration tests need a shop; run them inside the container. The test bootstrapper installs a
+separate `shopware_test` database on first run.
+
+```bash
+docker compose -p ac67 exec shop bash -c \
+  'cd /var/www/html/custom/plugins/MvxActiveCampaign && APP_SECRET=$(openssl rand -hex 32) /var/www/html/vendor/bin/phpunit'
+```
+
+(`APP_SECRET` must be at least 256 bits long for the admin API token; the dockware default is shorter.)
+
+### Lifecycle smoke test
+
+Installs, updates, uninstalls with and without "keep user data" and asserts that a full uninstall
+leaves no configuration, scheduled tasks, migrations or tables behind:
+
+```bash
+docker compose -p ac67 exec shop bash -c 'cd /var/www/html && custom/plugins/MvxActiveCampaign/bin/lifecycle-smoke.sh'
+```
+
+### Validate, build and zip
+
+```bash
+shopware-cli extension validate --full .                        # highest supported Shopware version
+shopware-cli extension validate --full --check-against lowest .
+shopware-cli extension build .
+shopware-cli extension zip . --git-commit HEAD --output-directory build
+```
+
+Built assets (`src/Resources/public`, `src/Resources/app/*/dist`) are not committed; CI builds them.
+
+### Adding database tables
+
+1. Create the table in a migration under `src/Migration` with the prefix `activecampaign_`.
+2. Add the table name to `Lifecycle\Uninstall\PluginTables::ALL` (child tables first).
+
+`PluginTablesTest` fails when a table created by a migration is missing from that list.
+
+### Adding uninstall cleanup
+
+Implement `Lifecycle\Uninstall\UninstallCleanerInterface` and register the cleaner in
+`UninstallCleanerFactory::create()`. Cleaners must only use public core services, because the plugin
+is already deactivated during uninstall. Remote cleaners (ActiveCampaign API) use a priority of at
+least `UninstallCleanerInterface::REMOTE_PRIORITY` and fail softly; local cleaners use 0 or lower.
+
+### CI
+
+GitHub Actions (`.github/workflows/ci.yml`): ECS, PHPStan and unit tests against Shopware 6.6
+(PHP 8.2) and 6.7 (PHP 8.4), ESLint/Stylelint, `shopware-cli extension validate --full` against the
+lowest and highest supported version, integration tests and the lifecycle smoke test in real 6.6 and
+6.7 shops, and a zip artifact. Pushing a tag `v*` publishes a release zip (`release.yml`).
+
+### Commit messages
+
+Short imperative English sentences ("Add status command"), no prefixes and no trailers.
