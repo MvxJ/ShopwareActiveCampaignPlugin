@@ -1,0 +1,1 @@
+type=bounce&date_time=2026-12-14T10:30:00-06:00&initiated_from=system&initiated_by=system&list=7&campaign[id]=12&bounce[type]=hard&bounce[code]=5.1.1&bounce[description]=Mailbox+unavailable&contact[id]=__CONTACT__&contact[email]=__EMAIL__

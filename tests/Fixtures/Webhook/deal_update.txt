@@ -1,0 +1,1 @@
+type=deal_update&date_time=2026-12-14T10:45:00-06:00&initiated_from=admin&initiated_by=admin&deal[id]=55&deal[title]=Order+1001&deal[value]=12000&deal[currency]=eur&deal[stage]=2&contact[id]=__CONTACT__&contact[email]=__EMAIL__

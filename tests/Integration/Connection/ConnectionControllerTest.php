@@ -158,7 +158,8 @@ final class ConnectionControllerTest extends TestCase
         $response = $this->request('DELETE', '/api/_action/mvx-active-campaign/connection/' . $id, ['removeRemoteData' => true]);
 
         static::assertSame(Response::HTTP_OK, $response['status'], $response['raw']);
-        static::assertSame([['method' => 'DELETE', 'path' => 'connections/100']], array_map(
+        // the webhook cleanup lists the account's webhooks and finds none of the connection
+        static::assertSame([['method' => 'DELETE', 'path' => 'connections/100'], ['method' => 'GET', 'path' => 'webhooks']], array_map(
             static fn (array $r): array => ['method' => $r['method'], 'path' => $r['path']],
             $this->activeCampaign->requests,
         ));

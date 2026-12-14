@@ -66,6 +66,9 @@ final class FakeActiveCampaign
     /** @var array<string, bool> site and event tracking switches of every account */
     public array $trackingEnabled = [];
 
+    /** @var array<int, array<mixed>> webhooks of every account: id => webhook (with headers) */
+    public array $webhooks = [];
+
     /** @var int number of GraphQL requests so far */
     public int $graphQlCalls = 0;
 
@@ -150,6 +153,7 @@ final class FakeActiveCampaign
             $method === 'DELETE' && str_starts_with($path, 'connections/') => self::json([]),
             $method === 'POST' && $path === 'ecom/graphql' => $this->graphQl(self::decode($body)),
             str_starts_with($path, 'ecomCustomers') || str_starts_with($path, 'ecomOrders') => $this->ecomEndpoint($method, $path, $query, self::decode($body)),
+            $path === 'webhooks' || str_starts_with($path, 'webhooks/') => $this->webhookEndpoint($method, $path, self::decode($body)),
             str_starts_with($path, 'field') => $this->fieldEndpoint($method, $path, self::decode($body)),
             \in_array($path, ['siteTracking', 'siteTracking/code', 'siteTrackingDomains', 'eventTracking', 'eventTrackingEvents'], true) => $this->trackingEndpoint($method, $path, self::decode($body)),
             str_starts_with($path, 'tags') || str_starts_with($path, 'contactTags') || preg_match('#^contacts/\d+/contactTags$#', $path) === 1 => $this->tagEndpoint($method, $path, $query, self::decode($body)),
@@ -196,6 +200,48 @@ final class FakeActiveCampaign
                 return self::json(['eventTrackingEvent' => ['name' => $name('eventTrackingEvent', 'name')]], 201);
             })(),
             default => self::json(['message' => 'Not found'], 404),
+        };
+    }
+
+    /**
+     * Webhooks: list (one page), create, update (replaces) and delete. The signature secret is
+     * blanked in answers like in ActiveCampaign.
+     *
+     * @param array<mixed> $body
+     */
+    private function webhookEndpoint(string $method, string $path, array $body): MockResponse
+    {
+        $id = preg_match('#^webhooks/(\d+)$#', $path, $match) === 1 ? (int) $match[1] : null;
+        $data = \is_array($body['webhook'] ?? null) ? $body['webhook'] : [];
+        $public = static function (int $id, array $webhook): array {
+            unset($webhook['headers']);
+
+            return ['id' => (string) $id] + $webhook;
+        };
+
+        return match (true) {
+            $method === 'GET' && $id === null => self::json([
+                'webhooks' => array_values(array_map($public, array_keys($this->webhooks), $this->webhooks)),
+                'meta' => ['total' => (string) \count($this->webhooks)],
+            ]),
+            $method === 'POST' && $id === null => (function () use ($data, $public): MockResponse {
+                $id = $this->nextId++;
+                $this->webhooks[$id] = $data;
+
+                return self::json(['webhook' => $public($id, $data)], 201);
+            })(),
+            $id === null || !isset($this->webhooks[$id]) => self::json(['message' => 'No Result found'], 404),
+            $method === 'PUT' => (function () use ($id, $data, $public): MockResponse {
+                $this->webhooks[$id] = $data;
+
+                return self::json(['webhook' => $public($id, $data)]);
+            })(),
+            $method === 'DELETE' => (function () use ($id): MockResponse {
+                unset($this->webhooks[$id]);
+
+                return self::json([]);
+            })(),
+            default => self::json(['webhook' => $public($id, $this->webhooks[$id])]),
         };
     }
 

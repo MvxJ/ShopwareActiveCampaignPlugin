@@ -1,0 +1,1 @@
+type=unsubscribe&date_time=2026-12-14T10:20:00-06:00&initiated_from=public&initiated_by=public&list=7&campaign[id]=12&contact[id]=__CONTACT__&contact[email]=__EMAIL__&contact[first_name]=Anna&contact[last_name]=Nowak&contact[tags]=vip&unsubscribe[reason]=Too+many+mails

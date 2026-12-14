@@ -1,0 +1,1 @@
+type=contact_tag_added&date_time=2026-12-14T10:35:00-06:00&initiated_from=admin&initiated_by=admin&tag=gold&contact[id]=__CONTACT__&contact[email]=__EMAIL__&contact[tags]=vip%2C+gold
