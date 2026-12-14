@@ -12,13 +12,15 @@ use PHPUnit\Framework\TestCase;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\Migration\MigrationCollection;
+use Shopware\Core\Framework\Migration\MigrationStep;
 use Shopware\Core\Framework\Plugin\Context\UninstallContext;
 use Shopware\Core\Framework\Plugin\KernelPluginCollection;
 use Shopware\Core\Framework\Test\TestCaseBase\KernelTestBehaviour;
 use Shopware\Core\Framework\Uuid\Uuid;
 
 /**
- * Runs without a wrapping transaction: DROP TABLE commits implicitly in MySQL.
+ * Runs without a wrapping transaction: DROP TABLE commits implicitly in MySQL. The plugin tables
+ * dropped by a full uninstall are created again afterwards.
  */
 #[CoversClass(MvxActiveCampaign::class)]
 #[CoversClass(UninstallCleanerFactory::class)]
@@ -43,6 +45,7 @@ final class UninstallCleanersTest extends TestCase
     protected function tearDown(): void
     {
         $this->removeSeeds();
+        $this->recreatePluginTables();
     }
 
     public function testKeepUserDataLeavesEverythingInPlace(): void
@@ -130,6 +133,21 @@ final class UninstallCleanersTest extends TestCase
         $this->connection->executeStatement('DELETE FROM system_config WHERE configuration_key = ?', [self::CONFIG_KEY]);
         $this->connection->executeStatement('DELETE FROM scheduled_task WHERE scheduled_task_class = ?', [self::TASK_CLASS]);
         $this->connection->executeStatement(\sprintf('DROP TABLE IF EXISTS `%s`', self::PROBE_TABLE));
+    }
+
+    /**
+     * A full uninstall drops the plugin tables; later tests need them again.
+     */
+    private function recreatePluginTables(): void
+    {
+        $files = glob(__DIR__ . '/../../../src/Migration/Migration*.php') ?: [];
+        sort($files);
+        foreach ($files as $file) {
+            $class = 'Mvx\\ActiveCampaign\\Migration\\' . basename($file, '.php');
+            $migration = new $class();
+            static::assertInstanceOf(MigrationStep::class, $migration);
+            $migration->update($this->connection);
+        }
     }
 
     private function configRows(): int

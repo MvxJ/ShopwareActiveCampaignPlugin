@@ -15,6 +15,10 @@ final class PluginTables
      * @var list<string>
      */
     public const ALL = [
+        'activecampaign_sync_state',
+        'activecampaign_field_mapping',
+        'activecampaign_list_mapping',
+        'activecampaign_tag_rule',
         'activecampaign_connection_sales_channel',
         'activecampaign_connection',
     ];
