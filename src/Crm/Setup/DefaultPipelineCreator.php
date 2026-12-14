@@ -55,16 +55,20 @@ final readonly class DefaultPipelineCreator
                 $existing[mb_strtolower($stage['title'])] = (string) $stage['id'];
             }
         }
-        $stages = [];
-        $order = 1;
-        foreach (self::STAGES as $key => $title) {
-            $stages[$key] = $existing[mb_strtolower($title)] ?? (static function () use ($client, $title, $pipelineId, $order): string {
-                $created = $client->stages()->create(['title' => $title, 'group' => $pipelineId, 'order' => $order]);
+        $stage = static function (string $title, int $order) use ($client, $existing, $pipelineId): string {
+            if (isset($existing[mb_strtolower($title)])) {
+                return $existing[mb_strtolower($title)];
+            }
+            $created = $client->stages()->create(['title' => $title, 'group' => $pipelineId, 'order' => $order]);
 
-                return is_numeric($created['id'] ?? null) ? (string) $created['id'] : throw new \UnexpectedValueException('ActiveCampaign returned a stage without id.');
-            })();
-            ++$order;
-        }
+            return is_numeric($created['id'] ?? null) ? (string) $created['id'] : throw new \UnexpectedValueException('ActiveCampaign returned a stage without id.');
+        };
+        $stages = [
+            'new' => $stage(self::STAGES['new'], 1),
+            'paid' => $stage(self::STAGES['paid'], 2),
+            'shipped' => $stage(self::STAGES['shipped'], 3),
+            'completed' => $stage(self::STAGES['completed'], 4),
+        ];
 
         $current = $this->settings->forConnection($connectionId);
         $settings = new CrmSettings(

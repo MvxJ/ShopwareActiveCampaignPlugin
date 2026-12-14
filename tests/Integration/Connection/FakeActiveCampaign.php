@@ -75,7 +75,7 @@ final class FakeActiveCampaign
         'dealCustomFieldMeta' => 'dealCustomFieldMetum', 'accountCustomFieldMeta' => 'accountCustomFieldMetum',
     ];
 
-    /** @var array<string, array<int, array<string, mixed>>> CRM objects of every account: resource => id => attributes */
+    /** @var array<string, array<int, array<mixed>>> CRM objects of every account: resource => id => attributes */
     public array $crm = ['dealTasktypes' => [1 => ['title' => 'Call']]];
 
     /** @var int number of GraphQL requests so far */
@@ -188,10 +188,10 @@ final class FakeActiveCampaign
             $search = \is_string($query['search'] ?? null) ? mb_strtolower($query['search']) : null;
             $filters = \is_array($query['filters'] ?? null) ? $query['filters'] : [];
             foreach ($this->crm[$resource] as $itemId => $item) {
-                if ($search !== null && !str_contains(mb_strtolower((string) ($item['name'] ?? '')), $search)) {
+                if ($search !== null && !str_contains(mb_strtolower(self::text($item['name'] ?? '')), $search)) {
                     continue;
                 }
-                if (isset($filters['d_groupid']) && (string) ($item['group'] ?? '') !== (string) $filters['d_groupid']) {
+                if (isset($filters['d_groupid']) && self::text($item['group'] ?? '') !== self::text($filters['d_groupid'])) {
                     continue;
                 }
                 $items[] = ['id' => (string) $itemId] + $item;
@@ -206,7 +206,7 @@ final class FakeActiveCampaign
         if ($method === 'POST' && $id === null) {
             if ($resource === 'accountContacts') {
                 foreach ($this->crm[$resource] as $link) {
-                    if ((string) $link['contact'] === (string) ($attributes['contact'] ?? '') && (string) $link['account'] === (string) ($attributes['account'] ?? '')) {
+                    if (self::text($link['contact'] ?? '') === self::text($attributes['contact'] ?? '') && self::text($link['account'] ?? '') === self::text($attributes['account'] ?? '')) {
                         return self::json(['errors' => [['title' => 'The contact is already associated with the account', 'code' => 'duplicate']]], 422);
                     }
                 }
@@ -609,6 +609,11 @@ final class FakeActiveCampaign
             'http_code' => $status,
             'response_headers' => ['content-type' => 'application/json'],
         ]);
+    }
+
+    private static function text(mixed $value): string
+    {
+        return \is_scalar($value) ? (string) $value : '';
     }
 
     /**

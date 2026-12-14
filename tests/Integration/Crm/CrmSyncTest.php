@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Tests\Integration\Crm;
 
 use Mvx\ActiveCampaign\Config\Module;
+use Mvx\ActiveCampaign\Connection\ConnectionClientProvider;
 use Mvx\ActiveCampaign\Crm\Account\AccountPayloadBuilder;
 use Mvx\ActiveCampaign\Crm\Account\AccountResolver;
 use Mvx\ActiveCampaign\Crm\Account\AccountWriter;
@@ -18,7 +19,6 @@ use Mvx\ActiveCampaign\Flow\Execution\CrmActionExecutor;
 use Mvx\ActiveCampaign\Flow\FlowActionType;
 use Mvx\ActiveCampaign\Flow\Queue\FlowActionHandler;
 use Mvx\ActiveCampaign\Flow\Queue\FlowActionMessage;
-use Mvx\ActiveCampaign\Connection\ConnectionClientProvider;
 use Mvx\ActiveCampaign\Sync\Queue\QueueName;
 use Mvx\ActiveCampaign\Sync\State\RemoteType;
 use Mvx\ActiveCampaign\Sync\State\SyncEntity;
@@ -37,7 +37,6 @@ use Shopware\Core\System\StateMachine\StateMachineRegistry;
 use Shopware\Core\System\StateMachine\Transition;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Shopware\Core\Test\Integration\Traits\OrderFixture;
-use Shopware\Core\Test\TestDefaults;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -102,7 +101,7 @@ final class CrmSyncTest extends TestCase
         static::assertSame(1, $this->callCount('GET accounts'), 'searched by name once');
         $links = array_values($this->activeCampaign->crm['accountContacts'] ?? []);
         static::assertCount(2, $links, 'both customers are linked to the account');
-        static::assertSame([$accountId, $accountId], array_map(static fn (array $link): string => (string) $link['account'], $links));
+        static::assertSame([$accountId, $accountId], array_map(static fn (array $link): string => \is_scalar($link['account'] ?? null) ? (string) $link['account'] : '', $links));
         static::assertSame($accountId, $this->state(SyncEntity::Customer, $second, RemoteType::Account)?->remoteId);
 
         $deal = $this->bodyOf('POST deals');
@@ -159,7 +158,8 @@ final class CrmSyncTest extends TestCase
         $task = $this->bodyOf('POST dealTasks');
         $dealId = (int) $this->state(SyncEntity::Order, $big['orderId'], RemoteType::Deal)?->remoteId;
         static::assertSame(['deal', $dealId, '7', '1', 0], [$task['ownerType'], $task['relid'], $task['assignee'], $task['dealTasktype'], $task['status']]);
-        static::assertStringStartsWith('Follow up order #', (string) $task['title']);
+        static::assertIsString($task['title']);
+        static::assertStringStartsWith('Follow up order #', $task['title']);
         static::assertNotNull($this->state(SyncEntity::Order, $small['orderId'], RemoteType::Deal)?->remoteId);
 
         $this->transition('order_transaction', $this->childId('order_transaction', $big['orderId']), 'paid');
