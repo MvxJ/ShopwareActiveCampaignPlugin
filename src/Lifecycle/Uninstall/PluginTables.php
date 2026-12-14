@@ -15,6 +15,7 @@ final class PluginTables
      * @var list<string>
      */
     public const ALL = [
+        'activecampaign_remote_metadata',
         'activecampaign_form_submission',
         'activecampaign_webhook_event',
         'activecampaign_remote_contact',
