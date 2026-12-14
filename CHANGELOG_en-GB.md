@@ -1,3 +1,7 @@
+# 0.10.0
+
+* Tags and tagging rules: Rule Builder rules add or remove ActiveCampaign tags per connection, evaluated per customer without a cart (cart conditions are flagged), with a configurable prefix (default `shopware:`, may be empty), event tags for registration, first order and newsletter subscription, default tags, unknown rule results that keep the tags, manual tags in ActiveCampaign that are never removed, tag creation without duplicates, a tags page with the ActiveCampaign tags, the tag rules in the rule's assignments, a re-check prompt after changes and a daily re-check of time-based rules
+
 # 0.9.0
 
 * Custom fields and field mapping: Shopware values (customer, default addresses, customer group, sales channel, language, storefront and cart URLs, custom fields of customers and addresses, order statistics) are mapped to ActiveCampaign contact fields per connection with transformations (date format, lower and upper case, trim, truncate, value map, yes/no text, fallback, join) and the format of the field type, ActiveCampaign fields with options and list relations are created from the administration without duplicates, missing select options are added, a preview shows exactly the payload that is sent, default mappings are created for new connections, and a mapping change offers to synchronise the contacts again

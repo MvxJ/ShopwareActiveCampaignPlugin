@@ -32,7 +32,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.9.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Contact`, `Indexer`, `Lifecycle`,
+Present in 0.10.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Contact`, `Indexer`, `Lifecycle`,
 `Mapping`, `Migration`, `Subscriber`, `Sync`.
 
 ### Dependency direction
@@ -125,8 +125,9 @@ hosts other than `api-us1`.
   providers (`FieldMappingProvider`, `ListMappingResolver` with the pure `ListMappingMatcher`,
   `TagRuleProvider`). Providers read with plain SQL, keep the result per connection until the
   container is reset (`kernel.reset`, i.e. per request / message) or a mapping is written.
-- Mappings reference sales channels, languages, customer groups and rules as plain foreign keys
-  (database cascade) without associations, so these core definitions are not extended.
+- Mappings reference sales channels, languages and customer groups as plain foreign keys
+  (database cascade) without associations, so these core definitions are not extended. Rules are
+  the exception: `rule.activeCampaignTagRules` (see *Tags*).
 - `sales_channel` has the association `activeCampaignConnections` (reverse of
   `activecampaign_connection.salesChannels`).
 
@@ -369,6 +370,39 @@ Admin\Controller\FieldMappingController ─ Source\SourceCatalog (+ CustomFieldC
   skipped])` and clears it; it covers every connection, but unchanged hashes send nothing.
 - Account and deal targets reuse `FieldValueResolver` when the CRM module adds their contributors;
   the `in` direction is reserved for webhooks.
+
+## Tags
+
+```
+Contact\Builder ─► Tag\ContactTagCollector ─ Settings\ContactSettingsProvider (prefix, default and event tag options)
+                                           ─ Mapping\Tag\TagRuleProvider ─ Tag\Rule\CustomerRuleEvaluator (BaseContextProvider)
+                                           ─ Tag\Event\EventTagStore ─► Tag\TagPlanner (pure) ─► payload.tags {add, keep}
+Contact\Writer ─► Tag\ContactTagWriter ─ Tag\Remote\TagResolver (TagIdStoreInterface = RemoteTagStore, lock) ─► Api contactTags
+BusinessEventOccurred ─► Tag\Event\EventTagReaction (priority 10, before RecordRefreshReaction)
+Tag\Change\TagRuleChangeListener (tag_rules_changed_at) · Tag\Change\TagRecheckTask (daily, time-based rules only)
+Admin\Controller\TagController (tags list/create, rule-check, recheck)
+```
+
+- **Tags are a payload section, not a remote type**: `tags: {add, keep}` is only present when it is
+  not empty, so contacts without tags keep their 0.9.0 hash. The writer removes every owned tag
+  that is neither in `add` nor in `keep`.
+- **Ownership**: `remoteRefs.tags = [{n, id, ct, own}]` (a JSON list, so the merge patch replaces
+  it). A write with differences reads the contact's tags first; a tag found there is `own: false`. A
+  failure half way saves the record of what was done (`SyncStateStore::patchRemoteRefs()`) before
+  the error is rethrown, so a retry does not adopt the plugin's own tags as manual ones.
+- **Rule evaluation spike (6.6.10 and 6.7.17)**: `SalesChannelContext` is a `Struct` in both;
+  `assign(['customer', 'currentCustomerGroup'])` on a clone works. 6.7 conditions read
+  `CheckoutRuleScope::getCustomer()` (customer or prospective customer), 6.6 the context's customer;
+  the clone serves both. Core `RulePayloadSubscriber` builds a missing payload on load; an invalid
+  rule has none (unknown). The per-condition matrix in `TagSyncTest::testRuleEvaluationPerCondition`
+  runs on both versions in CI.
+- **Bulk**: `BulkEligibilityInterface` (optional for bulk writers) sends records the bulk API cannot
+  write completely as record messages on the bulk lane (`SyncDispatcher::dispatchRecordMessages()`).
+  `BulkWriterInterface::resolve()` receives the connection id (tag refs are planned again there).
+- Administration: `rule.activeCampaignTagRules` (`Mapping\Tag\Extension\RuleTagRuleExtension`,
+  CascadeDelete) for the rule awareness (`activeCampaignTagRules` with `notEquals` of cart, item,
+  promotion and flow conditions) and the rule's assignments tab; the tag rule has a `rule`
+  association.
 
 ## Dates
 

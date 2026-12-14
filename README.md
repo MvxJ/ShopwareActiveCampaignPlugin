@@ -363,6 +363,58 @@ available; accounts and deals follow with the CRM module.
   `GET /fields`, and the value formats of multi select, date and time and currency fields in
   `contact/sync` and `bulk_import`.
 
+## Tags
+
+Connection page → *Tags* (`#/mvx/active/campaign/connection/detail/<id>/tags`). Tags travel with the
+contact sync (module contacts): the desired tags are part of the contact payload, so a change of
+the rule result changes the hash and a contact without changes costs no request.
+
+- **Tag rules** (`activecampaign_tag_rule`): Rule Builder rule + action (add or remove) + tag name.
+  The rule is chosen with the core rule select (create a rule in place); the rule's *Assignments*
+  tab lists its tag rules, and deleting a rule deletes them.
+- **Evaluation**: per customer, outside of a cart, on a clone of an anonymous sales channel context
+  of the customer's sales channel and language with the customer, its group and its default
+  addresses (one customer search per batch of 200, contexts created once per process). Customer
+  conditions (group, addresses, country, tags, order count, days since last order, age, e-mail,
+  guest, ...), sales channel, language and date conditions work; cart, line item, promotion and
+  order conditions never match and are flagged on the tags page (`POST
+  /api/_action/mvx-active-campaign/tags/{connectionId}/rule-check {ruleIds}`). Measured: ~0.2 ms per
+  customer and ~3 queries per 200 customers with three tag rules.
+- **Result**: per tag name, a matching remove rule wins; otherwise default tags, event tags and
+  matching add rules add the tag. An **unknown result** (invalid rule, a condition that throws, no
+  context for the channel) keeps the tag as it is: never added, never removed.
+- **Prefix** (`tagPrefix`, default `shopware:`, may be empty): put in front of tag rule and event tag
+  names; the connection's default tags are sent as they are.
+- **Manual tags are never removed**: the sync state of a contact records the tags the plugin applied
+  (`remoteRefs.tags`, with `own`). A tag that was already on the contact (checked with
+  `GET contacts/{id}/contactTags` before every tag change) is recorded as not owned and only
+  forgotten when it is no longer wanted. Only owned tags are removed (`DELETE contactTags/{id}`),
+  regardless of the prefix.
+- **Event tags**: `registered` (customer registration), `first-order` (order placed and it is the
+  customer's only non-cancelled order in the connection's sales channels), `newsletter` (newsletter
+  confirmation, or registration without double opt-in). Each can be switched off and renamed
+  (`eventTags`); earned tags stay (also when switched off). There is no backfill for events before
+  the installation; use a rule instead (e.g. order count ≥ 1). Newsletter recipients without an
+  account get default and event tags only.
+- **ActiveCampaign tags**: list with search and creation (`GET|POST
+  /api/_action/mvx-active-campaign/tags/{connectionId}`). Tag ids are cached per connection
+  (`activecampaign_remote_tag`); a new tag is created under a lock per connection and name, so
+  parallel workers never create a duplicate.
+- **Re-check**: a change of tag rules, of a rule or condition used by a tag rule, of the prefix,
+  default tags or event tag options stores `tagRulesChangedAt`; the tags page and the connection page
+  then offer *Re-check tags* (`POST .../tags/{connectionId}/recheck`, a contact reindex in which only
+  contacts whose tags or data changed are sent) or *Later* (`{dismiss: true}`). The scheduled task
+  `mvx_active_campaign.tag_recheck` re-checks daily, only when an active tag rule uses a time-based
+  condition (days since, age, birthday, date or time range, day of week).
+- **Bulk import** adds tags (`bulk_import` `tags`). It cannot remove tags, so contacts with applied
+  tags are written one by one on the bulk lane. After a bulk import the plugin cannot know whether a
+  tag was already on the contact: tags with the (non-empty) prefix count as its own, others are never
+  removed.
+- Not in this release: "purchased product / category" conditions, tags of DeepData customers,
+  importing ActiveCampaign tags into Shopware.
+- Not verified on a live account (`@todo sandbox`): whether `POST /tags` accepts a duplicate name,
+  `POST contactTags` for an existing pair, and whether `bulk_import` creates unknown tags by name.
+
 ## ActiveCampaign API client
 
 `Mvx\ActiveCampaign\Api` is the only code that talks to ActiveCampaign. A client is created per

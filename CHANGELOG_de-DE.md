@@ -1,3 +1,7 @@
+# 0.10.0
+
+* Tags und Tag-Regeln: Regeln des Rule Builders fügen pro Verbindung ActiveCampaign-Tags hinzu oder entfernen sie, geprüft pro Kunde ohne Warenkorb (Warenkorb-Bedingungen werden markiert), mit einstellbarem Präfix (Standard `shopware:`, darf leer sein), Ereignis-Tags für Registrierung, erste Bestellung und Newsletter-Anmeldung, Standard-Tags, unbekannte Regelergebnisse, die die Tags unverändert lassen, von Hand in ActiveCampaign gesetzte Tags, die nie entfernt werden, Anlegen von Tags ohne Duplikate, eine Tag-Seite mit den ActiveCampaign-Tags, die Tag-Regeln in den Zuweisungen der Regel, ein Hinweis zur Neuprüfung nach Änderungen und eine tägliche Neuprüfung zeitabhängiger Regeln
+
 # 0.9.0
 
 * Benutzerdefinierte Felder und Feldzuordnung: Shopware-Werte (Kunde, Standardadressen, Kundengruppe, Verkaufskanal, Sprache, Storefront- und Warenkorb-URL, Zusatzfelder von Kunden und Adressen, Bestellstatistiken) werden pro Verbindung ActiveCampaign-Kontaktfeldern zugeordnet, mit Umwandlungen (Datumsformat, Klein- und Großschreibung, Leerzeichen entfernen, Kürzen, Wertzuordnung, Ja/Nein-Text, Ersatzwert, Liste verbinden) und dem Format des Feldtyps; ActiveCampaign-Felder mit Optionen und Listenzuordnungen werden ohne Duplikate aus der Administration angelegt, fehlende Auswahloptionen ergänzt, eine Vorschau zeigt genau den gesendeten Payload, neue Verbindungen erhalten Standardzuordnungen, und eine geänderte Zuordnung bietet an, die Kontakte erneut zu synchronisieren
