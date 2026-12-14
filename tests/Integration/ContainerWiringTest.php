@@ -18,14 +18,19 @@ use Mvx\ActiveCampaign\Config\ModuleConfig;
 use Mvx\ActiveCampaign\Connection\ConnectionClientProvider;
 use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
 use Mvx\ActiveCampaign\Connection\ConnectionResolver;
+use Mvx\ActiveCampaign\Connection\Extension\SalesChannelConnectionExtension;
 use Mvx\ActiveCampaign\Connection\Removal\ConnectionRemover;
 use Mvx\ActiveCampaign\Connection\Removal\DeepDataConnectionCleanup;
 use Mvx\ActiveCampaign\Connection\Write\ConnectionWriter;
 use Mvx\ActiveCampaign\Lifecycle\Uninstall\DropTablesCleaner;
 use Mvx\ActiveCampaign\Lifecycle\Uninstall\UninstallCleanerFactory;
 use Mvx\ActiveCampaign\MvxActiveCampaign;
+use Mvx\ActiveCampaign\Sync\State\Extension\SyncStateExtension;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\CascadeDelete;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\OneToManyAssociationField;
 use Shopware\Core\Framework\Plugin\KernelPluginCollection;
 use Shopware\Core\Framework\Test\TestCaseBase\KernelTestBehaviour;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -155,6 +160,24 @@ final class ContainerWiringTest extends TestCase
             static::assertNotNull($route);
             static::assertSame([$privilege], $route->getDefault('_acl'));
         }
+    }
+
+    public function testSyncDefinitionsAndExtensionsAreRegistered(): void
+    {
+        $registry = static::getContainer()->get(DefinitionInstanceRegistry::class);
+        static::assertInstanceOf(DefinitionInstanceRegistry::class, $registry);
+
+        foreach (['activecampaign_sync_state', 'activecampaign_field_mapping', 'activecampaign_list_mapping', 'activecampaign_tag_rule'] as $entity) {
+            static::assertTrue(static::getContainer()->has($entity . '.repository'), $entity);
+        }
+
+        foreach (['customer', 'newsletter_recipient', 'order', 'product'] as $entity) {
+            $field = $registry->getByEntityName($entity)->getField(SyncStateExtension::PROPERTY_NAME);
+            static::assertInstanceOf(OneToManyAssociationField::class, $field, $entity);
+            static::assertSame(\in_array($entity, ['customer', 'newsletter_recipient'], true), $field->is(CascadeDelete::class), $entity);
+        }
+
+        static::assertNotNull($registry->getByEntityName('sales_channel')->getField(SalesChannelConnectionExtension::PROPERTY_NAME));
     }
 
     public function testLifecycleClassesAreNotServices(): void

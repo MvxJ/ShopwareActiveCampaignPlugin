@@ -19,6 +19,10 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
             privileges: [
                 'activecampaign_connection:read',
                 'activecampaign_connection_sales_channel:read',
+                'activecampaign_field_mapping:read',
+                'activecampaign_list_mapping:read',
+                'activecampaign_tag_rule:read',
+                'activecampaign_sync_state:read',
                 'sales_channel:read',
                 'sales_channel_domain:read',
                 'system_config:read',
@@ -30,6 +34,15 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
                 'activecampaign_connection:update',
                 'activecampaign_connection_sales_channel:create',
                 'activecampaign_connection_sales_channel:delete',
+                'activecampaign_field_mapping:create',
+                'activecampaign_field_mapping:update',
+                'activecampaign_field_mapping:delete',
+                'activecampaign_list_mapping:create',
+                'activecampaign_list_mapping:update',
+                'activecampaign_list_mapping:delete',
+                'activecampaign_tag_rule:create',
+                'activecampaign_tag_rule:update',
+                'activecampaign_tag_rule:delete',
             ],
             dependencies: ['mvx_active_campaign_connection.viewer'],
         },
@@ -42,4 +55,24 @@ Shopware.Service('privileges').addPrivilegeMappingEntry({
             dependencies: ['mvx_active_campaign_connection.viewer'],
         },
     },
+});
+
+// Viewers of customers, orders and products may read the ActiveCampaign sync state of the records
+// (association activeCampaignSyncStates).
+[
+    { key: 'customer', parent: 'customers' },
+    { key: 'order', parent: 'orders' },
+    { key: 'product', parent: 'catalogues' },
+].forEach(({ key, parent }) => {
+    Shopware.Service('privileges').addPrivilegeMappingEntry({
+        category: 'permissions',
+        parent,
+        key,
+        roles: {
+            viewer: {
+                privileges: ['activecampaign_sync_state:read'],
+                dependencies: [],
+            },
+        },
+    });
 });

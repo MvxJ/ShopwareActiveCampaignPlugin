@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mvx\ActiveCampaign\Mapping\Validation;
+
+use Doctrine\DBAL\Connection;
+use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingDefinition;
+use Mvx\ActiveCampaign\Mapping\Field\MappingDirection;
+use Mvx\ActiveCampaign\Mapping\Field\SourceType;
+use Mvx\ActiveCampaign\Mapping\Field\TargetObject;
+use Mvx\ActiveCampaign\Mapping\MailingList\Entity\ListMappingDefinition;
+use Mvx\ActiveCampaign\Mapping\MailingList\ListAudience;
+use Mvx\ActiveCampaign\Mapping\Tag\Entity\TagRuleDefinition;
+use Mvx\ActiveCampaign\Mapping\Tag\TagAction;
+use Shopware\Core\Framework\DataAbstractionLayer\Write\Command\DeleteCommand;
+use Shopware\Core\Framework\DataAbstractionLayer\Write\Command\WriteCommand;
+use Shopware\Core\Framework\DataAbstractionLayer\Write\Validation\PreWriteValidationEvent;
+use Shopware\Core\Framework\Validation\WriteConstraintViolationException;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\Validator\ConstraintViolation;
+use Symfony\Component\Validator\ConstraintViolationList;
+
+/**
+ * Validates enum-like values and JSON shapes of mapping writes (DAL / Admin API), and that the sales
+ * channel of a list mapping is assigned to the mapping's connection.
+ */
+final readonly class MappingWriteValidator implements EventSubscriberInterface
+{
+    /**
+     * Storage name => [enum class, property path] per entity.
+     *
+     * @var array<string, array<string, array{class-string<\BackedEnum>, string}>>
+     */
+    private const ENUMS = [
+        FieldMappingDefinition::ENTITY_NAME => [
+            'target_object' => [TargetObject::class, '/targetObject'],
+            'source_type' => [SourceType::class, '/sourceType'],
+            'direction' => [MappingDirection::class, '/direction'],
+        ],
+        ListMappingDefinition::ENTITY_NAME => [
+            'audience' => [ListAudience::class, '/audience'],
+        ],
+        TagRuleDefinition::ENTITY_NAME => [
+            'action' => [TagAction::class, '/action'],
+        ],
+    ];
+
+    public function __construct(private Connection $connection)
+    {
+    }
+
+    public static function getSubscribedEvents(): array
+    {
+        return [PreWriteValidationEvent::class => 'validate'];
+    }
+
+    public function validate(PreWriteValidationEvent $event): void
+    {
+        foreach (self::ENUMS as $entityName => $enums) {
+            foreach ($event->getCommandsForEntity($entityName) as $command) {
+                if ($command instanceof DeleteCommand) {
+                    continue;
+                }
+
+                $payload = $command->getPayload();
+                $violations = self::validatePayload($entityName, $payload);
+
+                if ($entityName === ListMappingDefinition::ENTITY_NAME) {
+                    $this->validateSalesChannel($command, $payload, $violations);
+                }
+
+                if ($violations->count() > 0) {
+                    $event->getExceptions()->add(new WriteConstraintViolationException($violations, $command->getPath()));
+                }
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $payload storage names
+     */
+    public static function validatePayload(string $entityName, array $payload): ConstraintViolationList
+    {
+        $violations = new ConstraintViolationList();
+
+        foreach (self::ENUMS[$entityName] ?? [] as $column => [$enum, $path]) {
+            $value = $payload[$column] ?? null;
+            if ($value !== null && (!\is_string($value) || $enum::tryFrom($value) === null)) {
+                $violations->add(self::violation('Unknown value.', $path, $value));
+            }
+        }
+
+        if ($entityName === FieldMappingDefinition::ENTITY_NAME && \is_string($payload['transformations'] ?? null)) {
+            $decoded = json_decode($payload['transformations'], true);
+            if (!\is_array($decoded) || !Transformations::isValid($decoded)) {
+                $violations->add(self::violation(
+                    'Transformations must be a list of objects with a "type" and optional "options".',
+                    '/transformations',
+                    null,
+                ));
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function validateSalesChannel(WriteCommand $command, array $payload, ConstraintViolationList $violations): void
+    {
+        $salesChannelId = $payload['sales_channel_id'] ?? null;
+        if (!\is_string($salesChannelId)) {
+            return;
+        }
+
+        $connectionId = $payload['connection_id'] ?? $this->connection->fetchOne(
+            'SELECT `connection_id` FROM `' . ListMappingDefinition::ENTITY_NAME . '` WHERE `id` = :id',
+            ['id' => $command->getPrimaryKey()['id'] ?? null],
+        );
+        if (!\is_string($connectionId)) {
+            return;
+        }
+
+        $assigned = $this->connection->fetchOne(
+            'SELECT 1 FROM `activecampaign_connection_sales_channel` WHERE `connection_id` = :connectionId AND `sales_channel_id` = :salesChannelId',
+            ['connectionId' => $connectionId, 'salesChannelId' => $salesChannelId],
+        );
+        if ($assigned === false) {
+            $violations->add(self::violation('The sales channel is not assigned to the connection.', '/salesChannelId', null));
+        }
+    }
+
+    private static function violation(string $message, string $path, mixed $value): ConstraintViolation
+    {
+        return new ConstraintViolation($message, $message, [], null, $path, $value);
+    }
+}

@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Connection\Entity;
 
+use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingDefinition;
+use Mvx\ActiveCampaign\Mapping\MailingList\Entity\ListMappingDefinition;
+use Mvx\ActiveCampaign\Mapping\Tag\Entity\TagRuleDefinition;
+use Mvx\ActiveCampaign\Sync\State\Entity\SyncStateDefinition;
 use Shopware\Core\Framework\Api\Context\AdminApiSource;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityDefinition;
@@ -18,6 +22,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\WriteProtected;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\IdField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\JsonField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\ManyToManyAssociationField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\OneToManyAssociationField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\StringField;
 use Shopware\Core\Framework\DataAbstractionLayer\FieldCollection;
 use Shopware\Core\System\SalesChannel\SalesChannelDefinition;
@@ -26,6 +31,8 @@ use Shopware\Core\System\SalesChannel\SalesChannelDefinition;
  * The API key and the event key are deliberately not fields of this definition: their encrypted
  * values live in unmapped columns that only ConnectionSecretStore touches, so no Admin API read,
  * search, sync or event payload can contain them. Only the last characters are exposed (hints).
+ *
+ * Mappings and sync state belong to the connection and are removed with it.
  *
  * Fields that describe the verified account state are write protected; they are written by the
  * plugin (system scope) after a connection test.
@@ -89,6 +96,12 @@ final class ConnectionDefinition extends EntityDefinition
                 'connection_id',
                 'sales_channel_id',
             ))->addFlags(new CascadeDelete())),
+            self::api((new OneToManyAssociationField('fieldMappings', FieldMappingDefinition::class, 'connection_id'))->addFlags(new CascadeDelete())),
+            self::api((new OneToManyAssociationField('listMappings', ListMappingDefinition::class, 'connection_id'))->addFlags(new CascadeDelete())),
+            self::api((new OneToManyAssociationField('tagRules', TagRuleDefinition::class, 'connection_id'))->addFlags(new CascadeDelete())),
+            // Not API aware and without CascadeDelete: a connection can have a sync state for every synced
+            // record, so reads stay light and the database foreign key removes the rows on delete.
+            new OneToManyAssociationField('syncStates', SyncStateDefinition::class, 'connection_id'),
         ]);
     }
 

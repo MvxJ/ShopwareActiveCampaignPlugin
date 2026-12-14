@@ -7,6 +7,10 @@ namespace Mvx\ActiveCampaign\Connection\Entity;
 use Mvx\ActiveCampaign\Api\ConnectionTest\AccountFeature;
 use Mvx\ActiveCampaign\Api\ConnectionTest\FeatureAvailability;
 use Mvx\ActiveCampaign\Config\Module;
+use Mvx\ActiveCampaign\Mapping\Field\Entity\FieldMappingCollection;
+use Mvx\ActiveCampaign\Mapping\MailingList\Entity\ListMappingCollection;
+use Mvx\ActiveCampaign\Mapping\Tag\Entity\TagRuleCollection;
+use Mvx\ActiveCampaign\Sync\State\Entity\SyncStateCollection;
 use Shopware\Core\Framework\DataAbstractionLayer\Entity;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityIdTrait;
 use Shopware\Core\System\SalesChannel\SalesChannelCollection;
@@ -53,6 +57,14 @@ final class ConnectionEntity extends Entity
     protected ?array $moduleToggles = null;
 
     protected ?SalesChannelCollection $salesChannels = null;
+
+    protected ?FieldMappingCollection $fieldMappings = null;
+
+    protected ?ListMappingCollection $listMappings = null;
+
+    protected ?TagRuleCollection $tagRules = null;
+
+    protected ?SyncStateCollection $syncStates = null;
 
     public function getName(): string
     {
@@ -163,5 +175,33 @@ final class ConnectionEntity extends Entity
     public function getSalesChannels(): ?SalesChannelCollection
     {
         return $this->salesChannels;
+    }
+
+    public function getFieldMappings(): ?FieldMappingCollection
+    {
+        return $this->fieldMappings;
+    }
+
+    public function getListMappings(): ?ListMappingCollection
+    {
+        return $this->listMappings;
+    }
+
+    public function getTagRules(): ?TagRuleCollection
+    {
+        return $this->tagRules;
+    }
+
+    public function getSyncStates(): ?SyncStateCollection
+    {
+        return $this->syncStates;
+    }
+
+    /**
+     * Shopware requires a setter for associations that are not API aware.
+     */
+    public function setSyncStates(SyncStateCollection $syncStates): void
+    {
+        $this->syncStates = $syncStates;
     }
 }
