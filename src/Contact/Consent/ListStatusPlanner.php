@@ -19,7 +19,10 @@ use Mvx\ActiveCampaign\Mapping\MailingList\ListMappingRule;
  *  - a list needs newsletter consent unless a matching customer mapping explicitly allows it
  *    without (requiresConsent = false): such lists are always active;
  *  - consent lists: granted = active, withdrawn = unsubscribed, no consent = not sent;
- *  - the default list of the connection is used when no newsletter mapping matches.
+ *  - the default list of the connection is used when no newsletter mapping matches;
+ *  - remote opt-out guard: a list without consent requirement that the contact unsubscribed from in
+ *    ActiveCampaign ($blockedLists, see RemoteOptOutGuard) is not sent until consent is granted
+ *    again (no silent re-subscribe).
  */
 final readonly class ListStatusPlanner
 {
@@ -29,9 +32,11 @@ final readonly class ListStatusPlanner
     }
 
     /**
+     * @param array<string, true> $blockedLists list ids the contact opted out of in ActiveCampaign
+     *
      * @return array<array-key, ListStatus> keyed by ActiveCampaign list id, sorted by id
      */
-    public function plan(ContactRecord $record, string $connectionId): array
+    public function plan(ContactRecord $record, string $connectionId, array $blockedLists = []): array
     {
         if ($record->guest) {
             return [];
@@ -68,7 +73,9 @@ final readonly class ListStatusPlanner
             }
         }
         foreach (array_keys($free) as $listId) {
-            $statuses[(string) $listId] = ListStatus::Active;
+            if (!isset($blockedLists[(string) $listId])) {
+                $statuses[(string) $listId] = ListStatus::Active;
+            }
         }
         ksort($statuses, \SORT_STRING);
 

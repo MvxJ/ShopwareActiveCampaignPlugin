@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Sync\Task;
 
 use Mvx\ActiveCampaign\Sync\State\SyncStateStore;
+use Mvx\ActiveCampaign\Webhook\Inbox\WebhookEventStore;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\MessageQueue\ScheduledTask\ScheduledTaskCollection;
@@ -23,6 +24,7 @@ final class SyncPruneTaskHandler extends ScheduledTaskHandler
         EntityRepository $scheduledTaskRepository,
         LoggerInterface $exceptionLogger,
         private readonly SyncStateStore $store,
+        private readonly WebhookEventStore $webhookEvents,
     ) {
         parent::__construct($scheduledTaskRepository, $exceptionLogger);
     }
@@ -30,5 +32,6 @@ final class SyncPruneTaskHandler extends ScheduledTaskHandler
     public function run(): void
     {
         $this->store->pruneSkipped(new \DateTimeImmutable('-' . self::KEEP_SKIPPED_DAYS . ' days'));
+        $this->webhookEvents->prune(new \DateTimeImmutable());
     }
 }

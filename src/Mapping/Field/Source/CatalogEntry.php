@@ -46,6 +46,7 @@ final readonly class CatalogEntry
                 array_values($this->options),
             ),
             'recipients' => $this->recipients,
+            'inbound' => SourceCatalog::isInboundWritable($this->sourceType, $this->path),
         ];
     }
 }

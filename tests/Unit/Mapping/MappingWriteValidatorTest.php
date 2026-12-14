@@ -21,11 +21,32 @@ final class MappingWriteValidatorTest extends TestCase
         static::assertCount(0, MappingWriteValidator::validatePayload('activecampaign_field_mapping', [
             'target_object' => 'contact',
             'source_type' => 'custom_field',
-            'direction' => 'both',
+            'direction' => 'out',
             'transformations' => '[{"type":"dateFormat","options":{"format":"Y-m-d"}},{"type":"lowercase"}]',
         ]));
         static::assertCount(0, MappingWriteValidator::validatePayload('activecampaign_list_mapping', ['audience' => 'newsletter']));
         static::assertCount(0, MappingWriteValidator::validatePayload('activecampaign_tag_rule', ['action' => 'remove']));
+    }
+
+    public function testInboundMappingsNeedAWritableSourceAndReversibleTransformations(): void
+    {
+        $valid = [
+            'target_object' => 'contact',
+            'target_field' => 'field:7',
+            'source_type' => 'custom_field',
+            'source_path' => 'customer.customFields.loyalty',
+            'direction' => 'both',
+            'transformations' => '[{"type":"trim"},{"type":"valueMap","options":{"map":{"a":"A","b":"B"}}}]',
+        ];
+        static::assertCount(0, MappingWriteValidator::validatePayload('activecampaign_field_mapping', $valid));
+        static::assertCount(0, MappingWriteValidator::validatePayload('activecampaign_field_mapping', ['direction' => 'in', 'source_type' => 'field', 'source_path' => 'customer.birthday'] + $valid));
+
+        static::assertCount(1, MappingWriteValidator::validatePayload('activecampaign_field_mapping', ['source_type' => 'aggregate', 'source_path' => 'aggregate.orderCount'] + $valid), 'not writable');
+        static::assertCount(1, MappingWriteValidator::validatePayload('activecampaign_field_mapping', ['source_path' => 'billingAddress.customFields.x'] + $valid), 'address custom field');
+        static::assertCount(1, MappingWriteValidator::validatePayload('activecampaign_field_mapping', ['transformations' => '[{"type":"lowercase"}]'] + $valid), 'not reversible');
+        static::assertCount(1, MappingWriteValidator::validatePayload('activecampaign_field_mapping', ['transformations' => '[{"type":"valueMap","options":{"map":{"a":"X","b":"X"}}}]'] + $valid), 'not bijective');
+        static::assertCount(1, MappingWriteValidator::validatePayload('activecampaign_field_mapping', ['target_field' => 'email', 'source_type' => 'field', 'source_path' => 'customer.firstName'] + $valid), 'e-mail');
+        static::assertCount(0, MappingWriteValidator::validatePayload('activecampaign_field_mapping', ['direction' => 'out', 'source_type' => 'aggregate', 'source_path' => 'aggregate.orderCount', 'transformations' => '[{"type":"lowercase"}]'] + $valid), 'out is free');
     }
 
     public function testUnknownEnumValuesAreRejected(): void

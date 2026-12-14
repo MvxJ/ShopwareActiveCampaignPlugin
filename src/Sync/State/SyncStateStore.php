@@ -274,6 +274,36 @@ final readonly class SyncStateStore
     }
 
     /**
+     * Records a change that came from ActiveCampaign (webhook) as already sent: when the row is
+     * synced with $oldHash, the new payload hash is stored and the remote references are patched
+     * (JSON merge patch). A row that is not in sync is left alone.
+     *
+     * @param array<string, mixed> $remoteRefsPatch
+     *
+     * @return bool true when the change was adopted
+     */
+    public function adoptRemoteChange(SyncStateKey $key, string $oldHash, string $newHash, array $remoteRefsPatch, ?\DateTimeImmutable $now = null): bool
+    {
+        return $this->connection->executeStatement(
+            'UPDATE `' . self::TABLE . '`
+             SET `payload_hash` = :newHash, `remote_refs` = JSON_MERGE_PATCH(COALESCE(`remote_refs`, \'{}\'), :patch), `updated_at` = :now
+             WHERE `entity_name` = :entity AND `entity_id` = :entityId AND `connection_id` = :connectionId AND `remote_type` = :remoteType
+               AND `payload_hash` = :oldHash AND `status` = :synced',
+            [
+                'newHash' => $newHash,
+                'patch' => json_encode((object) $remoteRefsPatch, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION),
+                'now' => self::date($now ?? new \DateTimeImmutable()),
+                'entity' => $key->entity->value,
+                'entityId' => Uuid::fromHexToBytes($key->entityId),
+                'connectionId' => Uuid::fromHexToBytes($key->connectionId),
+                'remoteType' => $key->remoteType->value,
+                'oldHash' => $oldHash,
+                'synced' => SyncStatus::Synced->value,
+            ],
+        ) > 0 || ($oldHash === $newHash && $remoteRefsPatch === [] && $this->find($key)?->status === SyncStatus::Synced);
+    }
+
+    /**
      * The built payload equals the last one sent: nothing is sent, a queued change of the same data
      * is resolved (synced, no pending hash).
      */

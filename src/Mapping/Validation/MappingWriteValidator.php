@@ -12,6 +12,7 @@ use Mvx\ActiveCampaign\Mapping\Field\MappingDirection;
 use Mvx\ActiveCampaign\Mapping\Field\Source\SourceCatalog;
 use Mvx\ActiveCampaign\Mapping\Field\SourceType;
 use Mvx\ActiveCampaign\Mapping\Field\TargetObject;
+use Mvx\ActiveCampaign\Mapping\Field\Transform\InboundValueConverter;
 use Mvx\ActiveCampaign\Mapping\Field\Transform\TransformationType;
 use Mvx\ActiveCampaign\Mapping\MailingList\Entity\ListMappingDefinition;
 use Mvx\ActiveCampaign\Mapping\MailingList\ListAudience;
@@ -119,6 +120,7 @@ final readonly class MappingWriteValidator implements EventSubscriberInterface
 
         if ($entityName === FieldMappingDefinition::ENTITY_NAME) {
             self::validateSourceAndTarget($payload, $violations);
+            self::validateInbound($payload, $violations);
         }
 
         if ($entityName === TagRuleDefinition::ENTITY_NAME && \array_key_exists('tag_name', $payload)) {
@@ -149,6 +151,35 @@ final readonly class MappingWriteValidator implements EventSubscriberInterface
         if (($payload['target_object'] ?? null) === TargetObject::Contact->value && \is_string($targetField)
             && !\in_array($targetField, self::CONTACT_STANDARD_FIELDS, true) && preg_match('/^field:[1-9]\\d*$/', $targetField) !== 1) {
             $violations->add(self::violation('A contact target is a standard field or "field:<id>".', '/targetField', $targetField));
+        }
+    }
+
+    /**
+     * Mappings with the direction in or both (webhooks) must write a writable customer source of a
+     * contact with reversible transformations. Checked when the direction is written (an update of
+     * other columns of such a mapping is checked by the administration only).
+     *
+     * @param array<string, mixed> $payload
+     */
+    private static function validateInbound(array $payload, ConstraintViolationList $violations): void
+    {
+        $direction = MappingDirection::tryFrom(\is_string($payload['direction'] ?? null) ? $payload['direction'] : '');
+        if ($direction === null || !$direction->includesIn()) {
+            return;
+        }
+        if (($payload['target_object'] ?? TargetObject::Contact->value) !== TargetObject::Contact->value || ($payload['target_field'] ?? null) === 'email') {
+            $violations->add(self::violation('Only contact fields other than the e-mail address can be read from ActiveCampaign.', '/direction', $direction->value));
+        }
+        $sourceType = SourceType::tryFrom(\is_string($payload['source_type'] ?? null) ? $payload['source_type'] : '');
+        $sourcePath = \is_string($payload['source_path'] ?? null) ? $payload['source_path'] : null;
+        if ($sourceType !== null && $sourcePath !== null && !SourceCatalog::isInboundWritable($sourceType, $sourcePath)) {
+            $violations->add(self::violation('This Shopware value cannot be written from ActiveCampaign.', '/direction', $direction->value));
+        }
+        if (\is_string($payload['transformations'] ?? null)) {
+            $error = InboundValueConverter::reversibilityError(Transformations::decode($payload['transformations']));
+            if ($error !== null) {
+                $violations->add(self::violation($error, '/transformations', null));
+            }
         }
     }
 

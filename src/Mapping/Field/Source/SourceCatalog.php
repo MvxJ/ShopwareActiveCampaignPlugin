@@ -89,6 +89,22 @@ final readonly class SourceCatalog
         return $catalog;
     }
 
+    /** Customer fields that webhooks may write (mappings with the direction in or both). */
+    public const INBOUND_FIELDS = ['customer.firstName', 'customer.lastName', 'customer.title', 'customer.birthday'];
+
+    /**
+     * Whether a mapping with the direction in or both may write the source: the listed customer
+     * fields and custom fields of the customer.
+     */
+    public static function isInboundWritable(S $sourceType, ?string $path): bool
+    {
+        return match ($sourceType) {
+            S::Field => \in_array($path, self::INBOUND_FIELDS, true),
+            S::CustomField => $path !== null && (CustomFieldCatalog::parsePath($path)['prefix'] ?? null) === 'customer',
+            default => false,
+        };
+    }
+
     public static function valueType(string $path): ValueType
     {
         return isset(self::staticEntries()[$path]) ? self::staticEntries()[$path]->valueType : ValueType::Auto;

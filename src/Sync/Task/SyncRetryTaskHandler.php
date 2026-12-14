@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Sync\Task;
 
 use Mvx\ActiveCampaign\Sync\Engine\FailedSyncRetrier;
+use Mvx\ActiveCampaign\Webhook\Queue\WebhookEventRequeuer;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\MessageQueue\ScheduledTask\ScheduledTaskCollection;
@@ -21,12 +22,15 @@ final class SyncRetryTaskHandler extends ScheduledTaskHandler
         EntityRepository $scheduledTaskRepository,
         LoggerInterface $exceptionLogger,
         private readonly FailedSyncRetrier $retrier,
+        private readonly WebhookEventRequeuer $webhookEvents,
     ) {
         parent::__construct($scheduledTaskRepository, $exceptionLogger);
     }
 
     public function run(): void
     {
-        $this->retrier->run(new \DateTimeImmutable());
+        $now = new \DateTimeImmutable();
+        $this->retrier->run($now);
+        $this->webhookEvents->run($now);
     }
 }

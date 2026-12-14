@@ -8,6 +8,7 @@ use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
 use Mvx\ActiveCampaign\Contact\Consent\ListStatusPlanner;
 use Mvx\ActiveCampaign\Contact\Consent\NewsletterConsent;
+use Mvx\ActiveCampaign\Contact\Consent\RemoteOptOutGuard;
 use Mvx\ActiveCampaign\Contact\Field\ContactFieldValues;
 use Mvx\ActiveCampaign\Contact\Request\ContactRequestFactory;
 use Mvx\ActiveCampaign\Contact\Settings\ContactSettings;
@@ -26,7 +27,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Contact payloads of customers and newsletter recipients: standard fields, field values of the
  * contributors, list statuses (ListStatusPlanner), consent, the note link and the tags
  * (ContactTagCollector). Queries per batch are constant: records 1, settings 1 and mappings 2 per
- * connection (memoized), plus the contributors' and the tag collector's.
+ * connection (memoized), remote opt-outs 1, plus the contributors' and the tag collector's.
  */
 abstract class AbstractContactBuilder implements PayloadBuilderInterface
 {
@@ -37,6 +38,7 @@ abstract class AbstractContactBuilder implements PayloadBuilderInterface
         private readonly ContactFieldValues $fieldValues,
         private readonly ContactRequestFactory $requests,
         private readonly ContactTagCollector $tags,
+        private readonly RemoteOptOutGuard $optOutGuard,
         #[Autowire('%env(default::APP_URL)%')]
         private readonly ?string $appUrl = null,
     ) {
@@ -70,6 +72,13 @@ abstract class AbstractContactBuilder implements PayloadBuilderInterface
 
         $fieldValues = $this->fieldValues->collect($eligible, $connectionId, $context);
         $tags = $this->tags->collect($eligible, $connectionId, $context);
+        $customerIds = [];
+        foreach ($eligible as $entityId => $record) {
+            if ($record->isCustomer()) {
+                $customerIds[] = (string) $entityId;
+            }
+        }
+        $blocked = $this->optOutGuard->blockedLists($connectionId, $customerIds);
         foreach ($eligible as $entityId => $record) {
             $results[$entityId] = new PayloadDraft($record->salesChannelId, $this->requests->payload(
                 $record->email,
@@ -77,7 +86,7 @@ abstract class AbstractContactBuilder implements PayloadBuilderInterface
                 $record->lastName,
                 $record->phone,
                 $fieldValues[$entityId] ?? [],
-                $this->planner->plan($record, $connectionId),
+                $this->planner->plan($record, $connectionId, $blocked[$entityId] ?? []),
                 NewsletterConsent::fromStatus($record->newsletterStatus),
                 $this->noteUrl($record, $settings),
                 $tags[$entityId] ?? null,
