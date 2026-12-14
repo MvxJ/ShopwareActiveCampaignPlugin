@@ -37,6 +37,9 @@ function emptyForm() {
         abandonedCartMaxAgeDays: 7,
         abandonedCartLinkDays: 30,
         abandonedCartConsent: 'newsletter',
+        catalogSalesChannelId: null,
+        catalogCategoryIds: [],
+        catalogOnlyAvailable: false,
     };
 }
 
@@ -79,6 +82,8 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
             shopDoubleOptIn: false,
             orderCounts: null,
             isImporting: false,
+            productCounts: null,
+            isSyncingCatalog: false,
         };
     },
 
@@ -95,6 +100,10 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
 
         salesChannelRepository() {
             return this.repositoryFactory.create('sales_channel');
+        },
+
+        categoryRepository() {
+            return this.repositoryFactory.create('category');
         },
 
         isCreate() {
@@ -180,6 +189,21 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
             }));
         },
 
+        isCatalogOn() {
+            return this.isModuleOn('productCatalog');
+        },
+
+        catalogChannelCriteria() {
+            const criteria = new Criteria(1, 25);
+            criteria.addFilter(Criteria.equalsAny('id', this.form.salesChannelIds.length > 0 ? this.form.salesChannelIds : ['none']));
+
+            return criteria;
+        },
+
+        catalogChanged() {
+            return !!this.connection?.catalogSettingsChangedAt;
+        },
+
         isEcomOn() {
             return this.isModuleOn('deepData') || this.isModuleOn('abandonedCart');
         },
@@ -228,6 +252,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                 this.loadGlobalModules(),
                 this.loadShopDoubleOptIn(),
                 this.loadOrderCounts(),
+                this.loadProductCounts(),
             ])
                 .finally(() => {
                     this.isLoading = false;
@@ -270,6 +295,9 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                     abandonedCartMaxAgeDays: connection.abandonedCartMaxAgeDays ?? 7,
                     abandonedCartLinkDays: connection.abandonedCartLinkDays ?? 30,
                     abandonedCartConsent: connection.abandonedCartConsent || 'newsletter',
+                    catalogSalesChannelId: connection.catalogSalesChannelId || null,
+                    catalogCategoryIds: Array.isArray(connection.catalogCategoryIds) ? connection.catalogCategoryIds : [],
+                    catalogOnlyAvailable: !!connection.catalogOnlyAvailable,
                 };
             });
         },
@@ -324,6 +352,42 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                 })
                 .catch(() => {
                     this.orderCounts = null;
+                });
+        },
+
+        loadProductCounts() {
+            if (this.isCreate) {
+                this.productCounts = null;
+
+                return Promise.resolve();
+            }
+
+            return this.mvxActiveCampaignSyncReportService
+                .getReport(this.connectionId, { remoteType: 'product', limit: 1 })
+                .then((report) => {
+                    this.productCounts = report.counts || {};
+                })
+                .catch(() => {
+                    this.productCounts = null;
+                });
+        },
+
+        onSyncCatalog() {
+            this.isSyncingCatalog = true;
+
+            return this.mvxActiveCampaignReindexService
+                .reindex(['product'], this.connectionId)
+                .then(() => {
+                    this.createNotificationSuccess({ message: this.$tc('mvx-active-campaign.connection.detail.catalog.syncStarted') });
+                    if (this.connection) {
+                        this.connection.catalogSettingsChangedAt = null;
+                    }
+                })
+                .catch((error) => {
+                    this.createNotificationError({ message: this.errorMessage(error) });
+                })
+                .finally(() => {
+                    this.isSyncingCatalog = false;
                 });
         },
 
@@ -383,6 +447,7 @@ Shopware.Component.register('mvx-active-campaign-connection-detail', {
                 apiKey: nullable(this.form.apiKey),
                 eventKey: nullable(this.form.eventKey),
                 trackingAccountId: nullable(this.form.trackingAccountId),
+                catalogSalesChannelId: this.form.salesChannelIds.includes(this.form.catalogSalesChannelId) ? this.form.catalogSalesChannelId : null,
                 defaultListId: nullable(this.form.defaultListId),
                 logoUrl: nullable(this.form.logoUrl),
             };

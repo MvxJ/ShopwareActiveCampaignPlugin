@@ -154,6 +154,23 @@
                     "counts": "Zamówienia: {synced} zsynchronizowane, {pending} oczekujące, {failed} błędne, {skipped} pominięte.",
                     "importButton": "Importuj zamówienia historyczne",
                     "importStarted": "Import zamówień historycznych został uruchomiony."
+                },
+                "catalog": {
+                    "card": "Katalog produktów",
+                    "unavailable": "Plan ActiveCampaign tego konta nie obejmuje e-commerce (DeepData). Katalog produktów nie jest wysyłany.",
+                    "text": "Aktywne, widoczne produkty przypisanych kanałów sprzedaży są wysyłane do katalogu produktów ActiveCampaign (bloki produktowe i rekomendacje w e-mailach). Warianty są wysyłane jako osobne produkty; wyłączone lub usunięte produkty są ukrywane.",
+                    "changed": "Opcje katalogu zostały zmienione. Zsynchronizuj katalog, aby zastosować je do wszystkich produktów.",
+                    "channel": "Kanał sprzedaży katalogu",
+                    "channelHelp": "Język, waluta, ceny i adresy URL pochodzą z tego kanału sprzedaży. Produkty niewidoczne w nim używają pierwszego przypisanego kanału, w którym są widoczne.",
+                    "channelPlaceholder": "Pierwszy przypisany kanał sprzedaży",
+                    "categories": "Tylko produkty z tych kategorii",
+                    "categoriesHelp": "Podkategorie są uwzględniane. Puste: wszystkie produkty.",
+                    "categoriesPlaceholder": "Wszystkie kategorie",
+                    "onlyAvailable": "Tylko dostępne produkty",
+                    "onlyAvailableHelp": "Wyłączone: produkty bez stanu magazynowego są wysyłane ze swoim statusem dostępności.",
+                    "counts": "Produkty: {synced} zsynchronizowane, {pending} oczekujące, {failed} z błędem, {skipped} pominięte.",
+                    "syncButton": "Synchronizuj katalog",
+                    "syncStarted": "Synchronizacja katalogu została rozpoczęta."
                 }
             },
             "delete": {

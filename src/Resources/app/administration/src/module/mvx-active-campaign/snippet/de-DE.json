@@ -154,6 +154,23 @@
                     "counts": "Bestellungen: {synced} synchronisiert, {pending} ausstehend, {failed} fehlgeschlagen, {skipped} übersprungen.",
                     "importButton": "Historische Bestellungen importieren",
                     "importStarted": "Der Import der historischen Bestellungen wurde gestartet."
+                },
+                "catalog": {
+                    "card": "Produktkatalog",
+                    "unavailable": "Der ActiveCampaign-Tarif dieses Kontos enthält kein E-Commerce (DeepData). Der Produktkatalog wird nicht übertragen.",
+                    "text": "Aktive, sichtbare Produkte der zugewiesenen Verkaufskanäle werden in den Produktkatalog von ActiveCampaign übertragen (Produktblöcke und Empfehlungen in E-Mails). Varianten werden als eigene Produkte übertragen; deaktivierte oder gelöschte Produkte werden ausgeblendet.",
+                    "changed": "Die Katalogoptionen wurden geändert. Synchronisieren Sie den Katalog, um sie auf alle Produkte anzuwenden.",
+                    "channel": "Verkaufskanal des Katalogs",
+                    "channelHelp": "Sprache, Währung, Preise und URLs stammen aus diesem Verkaufskanal. Produkte, die dort nicht sichtbar sind, verwenden den ersten zugewiesenen Verkaufskanal, in dem sie sichtbar sind.",
+                    "channelPlaceholder": "Erster zugewiesener Verkaufskanal",
+                    "categories": "Nur Produkte in diesen Kategorien",
+                    "categoriesHelp": "Unterkategorien sind eingeschlossen. Leer: alle Produkte.",
+                    "categoriesPlaceholder": "Alle Kategorien",
+                    "onlyAvailable": "Nur verfügbare Produkte",
+                    "onlyAvailableHelp": "Aus: Produkte ohne Bestand werden mit ihrem Lagerstatus übertragen.",
+                    "counts": "Produkte: {synced} synchronisiert, {pending} ausstehend, {failed} fehlgeschlagen, {skipped} übersprungen.",
+                    "syncButton": "Katalog synchronisieren",
+                    "syncStarted": "Die Synchronisation des Katalogs wurde gestartet."
                 }
             },
             "delete": {

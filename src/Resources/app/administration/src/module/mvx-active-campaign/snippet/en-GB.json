@@ -154,6 +154,23 @@
                     "counts": "Orders: {synced} synced, {pending} pending, {failed} failed, {skipped} skipped.",
                     "importButton": "Import historical orders",
                     "importStarted": "The import of historical orders has started."
+                },
+                "catalog": {
+                    "card": "Product catalog",
+                    "unavailable": "The ActiveCampaign plan of this account has no e-commerce (DeepData). The product catalog is not sent.",
+                    "text": "Active, visible products of the assigned sales channels are sent to the ActiveCampaign product catalog (product blocks and recommendations in e-mails). Variants are sent as separate products; deactivated or deleted products are hidden.",
+                    "changed": "The catalog options were changed. Synchronise the catalog to apply them to all products.",
+                    "channel": "Catalog sales channel",
+                    "channelHelp": "Language, currency, prices and URLs come from this sales channel. Products not visible there use the first assigned sales channel they are visible in.",
+                    "channelPlaceholder": "First assigned sales channel",
+                    "categories": "Only products in these categories",
+                    "categoriesHelp": "Subcategories are included. Empty: all products.",
+                    "categoriesPlaceholder": "All categories",
+                    "onlyAvailable": "Only available products",
+                    "onlyAvailableHelp": "Off: products out of stock are sent with their stock status.",
+                    "counts": "Products: {synced} synced, {pending} pending, {failed} failed, {skipped} skipped.",
+                    "syncButton": "Synchronise catalog",
+                    "syncStarted": "The catalog synchronisation has started."
                 }
             },
             "delete": {

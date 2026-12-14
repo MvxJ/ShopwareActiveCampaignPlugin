@@ -418,6 +418,87 @@
             </sw-card>
             {% endblock %}
 
+            {% block mvx_active_campaign_connection_detail_catalog %}
+            <sw-card
+                v-if="isCatalogOn"
+                class="mvx-active-campaign-connection-detail__catalog"
+                :title="$tc('mvx-active-campaign.connection.detail.catalog.card')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-connection-detail-catalog"
+            >
+                <sw-alert
+                    v-if="deepDataUnavailable"
+                    variant="warning"
+                >
+                    {{ $tc('mvx-active-campaign.connection.detail.catalog.unavailable') }}
+                </sw-alert>
+
+                <template v-else>
+                    <sw-alert
+                        v-if="catalogChanged"
+                        variant="info"
+                    >
+                        {{ $tc('mvx-active-campaign.connection.detail.catalog.changed') }}
+                    </sw-alert>
+
+                    <p class="mvx-active-campaign-connection-detail__catalog-text">
+                        {{ $tc('mvx-active-campaign.connection.detail.catalog.text') }}
+                    </p>
+
+                    <sw-entity-single-select
+                        :value="form.catalogSalesChannelId"
+                        entity="sales_channel"
+                        :criteria="catalogChannelCriteria"
+                        :label="$tc('mvx-active-campaign.connection.detail.catalog.channel')"
+                        :help-text="$tc('mvx-active-campaign.connection.detail.catalog.channelHelp')"
+                        :placeholder="$tc('mvx-active-campaign.connection.detail.catalog.channelPlaceholder')"
+                        :disabled="!canEdit"
+                        show-clearable-button
+                        @update:value="form.catalogSalesChannelId = $event || null"
+                    />
+
+                    <sw-entity-multi-id-select
+                        :ids="form.catalogCategoryIds"
+                        :repository="categoryRepository"
+                        :label="$tc('mvx-active-campaign.connection.detail.catalog.categories')"
+                        :help-text="$tc('mvx-active-campaign.connection.detail.catalog.categoriesHelp')"
+                        :placeholder="$tc('mvx-active-campaign.connection.detail.catalog.categoriesPlaceholder')"
+                        :disabled="!canEdit"
+                        @update:ids="form.catalogCategoryIds = $event"
+                    />
+
+                    <sw-switch-field
+                        v-model:value="form.catalogOnlyAvailable"
+                        :label="$tc('mvx-active-campaign.connection.detail.catalog.onlyAvailable')"
+                        :help-text="$tc('mvx-active-campaign.connection.detail.catalog.onlyAvailableHelp')"
+                        :disabled="!canEdit"
+                        bordered
+                    />
+
+                    <div
+                        v-if="!isCreate"
+                        class="mvx-active-campaign-connection-detail__catalog-sync"
+                    >
+                        <p v-if="productCounts">
+                            {{ $tc('mvx-active-campaign.connection.detail.catalog.counts', 0, {
+                                synced: productCounts.synced || 0,
+                                pending: productCounts.pending || 0,
+                                failed: productCounts.failed || 0,
+                                skipped: productCounts.skipped || 0,
+                            }) }}
+                        </p>
+                        <sw-button
+                            :disabled="!canEdit || !connection || !connection.deepDataConnectionId"
+                            :is-loading="isSyncingCatalog"
+                            @click="onSyncCatalog"
+                        >
+                            {{ $tc('mvx-active-campaign.connection.detail.catalog.syncButton') }}
+                        </sw-button>
+                    </div>
+                </template>
+            </sw-card>
+            {% endblock %}
+
             {% block mvx_active_campaign_connection_detail_events %}
             <sw-card
                 :title="$tc('mvx-active-campaign.connection.detail.eventsCard')"

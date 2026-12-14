@@ -11,9 +11,9 @@ class MvxActiveCampaignReindexService extends ApiService {
      *
      * @param {string[]} types contact, order, product
      */
-    reindex(types = []) {
+    reindex(types = [], connectionId = null) {
         return this.httpClient
-            .post(`_action/${this.getApiBasePath()}/reindex`, { types }, { headers: this.getBasicHeaders() })
+            .post(`_action/${this.getApiBasePath()}/reindex`, connectionId ? { types, connectionId } : { types }, { headers: this.getBasicHeaders() })
             .then((response) => ApiService.handleResponse(response));
     }
 }
