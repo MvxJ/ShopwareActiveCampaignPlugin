@@ -6,9 +6,11 @@ namespace Mvx\ActiveCampaign\Sync\State\Entity;
 
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Sync\State\SyncStatus;
+use Shopware\Core\Checkout\Customer\Aggregate\CustomerWishlistProduct\CustomerWishlistProductDefinition;
 use Shopware\Core\Checkout\Customer\CustomerDefinition;
 use Shopware\Core\Checkout\Order\OrderDefinition;
 use Shopware\Core\Content\Newsletter\Aggregate\NewsletterRecipient\NewsletterRecipientDefinition;
+use Shopware\Core\Content\Product\Aggregate\ProductReview\ProductReviewDefinition;
 use Shopware\Core\Content\Product\ProductDefinition;
 use Shopware\Core\Framework\Api\Context\AdminApiSource;
 use Shopware\Core\Framework\Context;
@@ -72,6 +74,8 @@ final class SyncStateDefinition extends EntityDefinition
             new ReferenceVersionField(OrderDefinition::class, 'order_version_id'),
             new FkField('product_id', 'productId', ProductDefinition::class),
             new ReferenceVersionField(ProductDefinition::class, 'product_version_id'),
+            new FkField('customer_wishlist_product_id', 'customerWishlistProductId', CustomerWishlistProductDefinition::class),
+            new FkField('product_review_id', 'productReviewId', ProductReviewDefinition::class),
             (new StringField('remote_type', 'remoteType', 32))->addFlags(new Required()),
             new StringField('remote_id', 'remoteId', 64),
             new JsonField('remote_refs', 'remoteRefs'),
@@ -89,6 +93,8 @@ final class SyncStateDefinition extends EntityDefinition
             new ManyToOneAssociationField('newsletterRecipient', 'newsletter_recipient_id', NewsletterRecipientDefinition::class, 'id', false),
             new ManyToOneAssociationField('order', 'order_id', OrderDefinition::class, 'id', false),
             new ManyToOneAssociationField('product', 'product_id', ProductDefinition::class, 'id', false),
+            new ManyToOneAssociationField('customerWishlistProduct', 'customer_wishlist_product_id', CustomerWishlistProductDefinition::class, 'id', false),
+            new ManyToOneAssociationField('productReview', 'product_review_id', ProductReviewDefinition::class, 'id', false),
         ]));
     }
 

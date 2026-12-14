@@ -14,6 +14,8 @@ enum SyncEntity: string
     case NewsletterRecipient = 'newsletter_recipient';
     case Order = 'order';
     case Product = 'product';
+    case WishlistProduct = 'customer_wishlist_product';
+    case ProductReview = 'product_review';
 
     public function fkColumn(): string
     {

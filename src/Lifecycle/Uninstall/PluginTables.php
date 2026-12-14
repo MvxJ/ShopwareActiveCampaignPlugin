@@ -21,6 +21,7 @@ final class PluginTables
         'activecampaign_report_state',
         'activecampaign_sync_run',
         'activecampaign_crm_account',
+        'activecampaign_custom_object_schema',
         'activecampaign_remote_metadata',
         'activecampaign_form_submission',
         'activecampaign_webhook_event',

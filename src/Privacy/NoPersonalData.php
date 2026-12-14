@@ -28,6 +28,8 @@ final class NoPersonalData
         'activecampaign_sync_run',
         // CRM accounts are companies (name and VAT id), linked to ActiveCampaign account ids only
         'activecampaign_crm_account',
+        // ActiveCampaign schema ids and slugs of the custom object types
+        'activecampaign_custom_object_schema',
     ];
 
     /**

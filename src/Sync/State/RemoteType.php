@@ -16,4 +16,5 @@ enum RemoteType: string
     case Product = 'product';
     case Account = 'account';
     case Deal = 'deal';
+    case CustomObjectRecord = 'custom_object';
 }

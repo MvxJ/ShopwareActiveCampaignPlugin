@@ -173,6 +173,7 @@ final class TestPayloadBuilder implements PayloadBuilderInterface
                 LEFT JOIN `product_translation` pt ON pt.`product_id` = p.`parent_id` AND pt.`product_version_id` = p.`version_id`
                     AND pt.`language_id` = UNHEX(\'' . Defaults::LANGUAGE_SYSTEM . '\')
                 WHERE p.`id` IN (:ids) AND p.`version_id` = :live',
+            SyncEntity::WishlistProduct, SyncEntity::ProductReview => throw new \LogicException('Custom object records have their own builders.'),
         };
     }
 }

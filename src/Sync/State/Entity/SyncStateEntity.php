@@ -8,9 +8,11 @@ use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
 use Mvx\ActiveCampaign\Sync\State\RemoteType;
 use Mvx\ActiveCampaign\Sync\State\SyncEntity;
 use Mvx\ActiveCampaign\Sync\State\SyncStatus;
+use Shopware\Core\Checkout\Customer\Aggregate\CustomerWishlistProduct\CustomerWishlistProductEntity;
 use Shopware\Core\Checkout\Customer\CustomerEntity;
 use Shopware\Core\Checkout\Order\OrderEntity;
 use Shopware\Core\Content\Newsletter\Aggregate\NewsletterRecipient\NewsletterRecipientEntity;
+use Shopware\Core\Content\Product\Aggregate\ProductReview\ProductReviewEntity;
 use Shopware\Core\Content\Product\ProductEntity;
 use Shopware\Core\Framework\DataAbstractionLayer\Entity;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityIdTrait;
@@ -36,6 +38,10 @@ final class SyncStateEntity extends Entity
     protected ?string $productId = null;
 
     protected ?string $productVersionId = null;
+
+    protected ?string $customerWishlistProductId = null;
+
+    protected ?string $productReviewId = null;
 
     protected string $remoteType = '';
 
@@ -71,6 +77,10 @@ final class SyncStateEntity extends Entity
     protected ?OrderEntity $order = null;
 
     protected ?ProductEntity $product = null;
+
+    protected ?CustomerWishlistProductEntity $customerWishlistProduct = null;
+
+    protected ?ProductReviewEntity $productReview = null;
 
     public function getConnectionId(): string
     {
@@ -120,6 +130,16 @@ final class SyncStateEntity extends Entity
     public function getProductVersionId(): ?string
     {
         return $this->productVersionId;
+    }
+
+    public function getCustomerWishlistProductId(): ?string
+    {
+        return $this->customerWishlistProductId;
+    }
+
+    public function getProductReviewId(): ?string
+    {
+        return $this->productReviewId;
     }
 
     public function getRemoteType(): RemoteType

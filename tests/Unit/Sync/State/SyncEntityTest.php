@@ -21,7 +21,12 @@ final class SyncEntityTest extends TestCase
         static::assertNull(SyncEntity::NewsletterRecipient->versionColumn());
         static::assertSame('order_version_id', SyncEntity::Order->versionColumn());
         static::assertSame('product_version_id', SyncEntity::Product->versionColumn());
-        static::assertSame(['customer_id', 'newsletter_recipient_id', 'order_id', 'product_id'], SyncEntity::fkColumns());
+        static::assertNull(SyncEntity::WishlistProduct->versionColumn());
+        static::assertNull(SyncEntity::ProductReview->versionColumn());
+        static::assertSame(
+            ['customer_id', 'newsletter_recipient_id', 'order_id', 'product_id', 'customer_wishlist_product_id', 'product_review_id'],
+            SyncEntity::fkColumns(),
+        );
     }
 
     public function testOnlyEnqueueDispatches(): void
