@@ -44,7 +44,7 @@ final readonly class BulkImportStatusHandler
             if ($writer === null) {
                 throw new \LogicException(\sprintf('No bulk writer for %s %s.', $message->entity->value, $message->remoteType->value));
             }
-            $outcome = $writer->resolve($this->clientProvider->forConnection($message->connectionId), $message->batchId, $entityIds);
+            $outcome = $writer->resolve($this->clientProvider->forConnection($message->connectionId), $message->connectionId, $message->batchId, $entityIds);
         } catch (DbalException $error) {
             throw $error;
         } catch (\Throwable $error) {

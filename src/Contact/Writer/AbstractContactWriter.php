@@ -12,6 +12,7 @@ use Mvx\ActiveCampaign\Api\Resource\Contact\ContactPayload;
 use Mvx\ActiveCampaign\Api\Resource\Contact\ListStatus;
 use Mvx\ActiveCampaign\Contact\Consent\NewsletterConsent;
 use Mvx\ActiveCampaign\Contact\Request\ContactRequestFactory;
+use Mvx\ActiveCampaign\Contact\Tag\ContactTagWriter;
 use Mvx\ActiveCampaign\Sync\Engine\RemoteWriterInterface;
 use Mvx\ActiveCampaign\Sync\Engine\WriteResult;
 use Mvx\ActiveCampaign\Sync\State\RemoteType;
@@ -31,14 +32,17 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *     contact/sync, with lists and note sent again.
  *  2. lists: contactLists only for statuses that differ from the last sent ones; on withdrawn consent
  *     also every list the contact was last subscribed to.
- *  3. note with the link to the customer in the administration, once per contact.
+ *  3. tags (ContactTagWriter): only tags that differ from the plugin's record; tags the plugin did
+ *     not add are never removed.
+ *  4. note with the link to the customer in the administration, once per contact.
  *
- * Remote references: email (last sent), lists ({list id: status}), noteId.
+ * Remote references: email (last sent), lists ({list id: status}), tags, noteId.
  */
 abstract class AbstractContactWriter implements RemoteWriterInterface
 {
     public function __construct(
         private readonly ContactRequestFactory $requests,
+        private readonly ContactTagWriter $tags,
         #[Autowire(service: 'monolog.logger.activecampaign')]
         private readonly LoggerInterface $logger,
     ) {
@@ -88,6 +92,9 @@ abstract class AbstractContactWriter implements RemoteWriterInterface
             }
         }
 
+        $hadTags = $sameContact && \is_array($refs['tags'] ?? null) && $refs['tags'] !== [];
+        $tags = $this->tags->apply($client, $key, $contactId, $request->tags, $hadTags ? $refs['tags'] : null);
+
         $noteId = $sameContact && is_scalar($refs['noteId'] ?? null) ? (string) $refs['noteId'] : null;
         if ($noteId === null && $request->noteUrl !== null) {
             $note = $client->notes()->create([
@@ -98,11 +105,16 @@ abstract class AbstractContactWriter implements RemoteWriterInterface
             $noteId = is_scalar($note['id'] ?? null) ? (string) $note['id'] : null;
         }
 
-        return new WriteResult((string) $contactId, [
+        $patch = [
             'email' => $request->contact->email,
             'lists' => (object) $known,
             'noteId' => $noteId,
-        ]);
+        ];
+        if ($tags !== [] || $hadTags || \array_key_exists('tags', $refs)) {
+            $patch['tags'] = $tags;
+        }
+
+        return new WriteResult((string) $contactId, $patch);
     }
 
     /**

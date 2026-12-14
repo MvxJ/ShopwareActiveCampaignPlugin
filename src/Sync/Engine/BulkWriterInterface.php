@@ -35,5 +35,5 @@ interface BulkWriterInterface
      *
      * @param list<string> $entityIds
      */
-    public function resolve(ActiveCampaignClient $client, string $batchId, array $entityIds): ?BulkOutcome;
+    public function resolve(ActiveCampaignClient $client, string $connectionId, string $batchId, array $entityIds): ?BulkOutcome;
 }

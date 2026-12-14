@@ -84,6 +84,7 @@ final readonly class BulkSyncHandler
 
             $payloads = [];
             $hashes = [];
+            $single = [];
             foreach ($keys as $entityId => $key) {
                 $payload = $built[$entityId] ?? null;
                 if ($payload === null) {
@@ -103,9 +104,17 @@ final readonly class BulkSyncHandler
                     continue;
                 }
 
+                if ($writer instanceof BulkEligibilityInterface && !$writer->acceptsBulk($payload->payload, $states[$entityId] ?? null)) {
+                    $single[] = (string) $entityId;
+
+                    continue;
+                }
+
                 $payloads[$entityId] = $payload->payload;
                 $hashes[$entityId] = $payload->hash;
             }
+
+            $this->dispatcher->dispatchRecordMessages($message->remoteType, $message->entity, $message->connectionId, $single, Lane::Bulk);
 
             if ($payloads === []) {
                 return;

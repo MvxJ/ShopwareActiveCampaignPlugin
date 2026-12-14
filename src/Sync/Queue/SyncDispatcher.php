@@ -62,6 +62,21 @@ final readonly class SyncDispatcher
             return (int) ceil(\count($entityIds) / BulkSyncMessage::MAX_IDS);
         }
 
+        return $this->dispatchRecordMessages($remoteType, $entity, $connectionId, $entityIds, $lane);
+    }
+
+    /**
+     * Record messages (one write per record) also on the bulk lane, without the bulk writer.
+     *
+     * @param list<string> $entityIds hex ids
+     */
+    public function dispatchRecordMessages(RemoteType $remoteType, SyncEntity $entity, string $connectionId, array $entityIds, Lane $lane): int
+    {
+        $entityIds = array_values(array_unique($entityIds));
+        if ($entityIds === []) {
+            return 0;
+        }
+
         $class = self::MESSAGES[$remoteType->value] ?? throw new \InvalidArgumentException(\sprintf('No sync message for remote type %s.', $remoteType->value));
         foreach (array_chunk($entityIds, AbstractSyncRecordsMessage::MAX_IDS) as $chunk) {
             $this->dispatch(new $class($connectionId, $entity, $chunk, $lane), $lane === Lane::Live ? $this->debounceSeconds * 1000 : 0);

@@ -252,6 +252,28 @@ final readonly class SyncStateStore
     }
 
     /**
+     * Saves remote references of a write that failed half way (JSON merge patch), so that a retry
+     * knows what was already done in ActiveCampaign. Status and hashes are not touched.
+     *
+     * @param array<string, mixed> $remoteRefsPatch
+     */
+    public function patchRemoteRefs(SyncStateKey $key, array $remoteRefsPatch): void
+    {
+        $this->connection->executeStatement(
+            'UPDATE `' . self::TABLE . '`
+             SET `remote_refs` = JSON_MERGE_PATCH(COALESCE(`remote_refs`, \'{}\'), :patch)
+             WHERE `entity_name` = :entity AND `entity_id` = :entityId AND `connection_id` = :connectionId AND `remote_type` = :remoteType',
+            [
+                'patch' => json_encode((object) $remoteRefsPatch, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION),
+                'entity' => $key->entity->value,
+                'entityId' => Uuid::fromHexToBytes($key->entityId),
+                'connectionId' => Uuid::fromHexToBytes($key->connectionId),
+                'remoteType' => $key->remoteType->value,
+            ],
+        );
+    }
+
+    /**
      * The built payload equals the last one sent: nothing is sent, a queued change of the same data
      * is resolved (synced, no pending hash).
      */

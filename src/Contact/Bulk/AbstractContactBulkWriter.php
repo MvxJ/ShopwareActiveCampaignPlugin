@@ -10,11 +10,17 @@ use Mvx\ActiveCampaign\Api\Resource\BulkImport\BulkContact;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
 use Mvx\ActiveCampaign\Contact\Request\ContactRequestFactory;
 use Mvx\ActiveCampaign\Contact\Source\ContactRecordLoader;
+use Mvx\ActiveCampaign\Contact\Tag\ContactTagCollector;
+use Mvx\ActiveCampaign\Contact\Tag\ContactTagWriter;
+use Mvx\ActiveCampaign\Contact\Tag\TagPlan;
+use Mvx\ActiveCampaign\Sync\Engine\BulkEligibilityInterface;
 use Mvx\ActiveCampaign\Sync\Engine\BulkOutcome;
 use Mvx\ActiveCampaign\Sync\Engine\BulkSubmission;
 use Mvx\ActiveCampaign\Sync\Engine\BulkWriterInterface;
 use Mvx\ActiveCampaign\Sync\Engine\WriteResult;
 use Mvx\ActiveCampaign\Sync\State\RemoteType;
+use Mvx\ActiveCampaign\Sync\State\SyncStateRecord;
+use Shopware\Core\Framework\Context;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -26,13 +32,15 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * GET /import/info reports successes by contact id and failures by e-mail address only: failed rows
  * are matched by address, every other record of a completed batch counts as synced without a
  * contact id (the next live write finds the contact by e-mail). The note is not created by a bulk
- * import; list statuses are sent again by the next live write.
+ * import; list statuses are sent again by the next live write. Tags are added by the import;
+ * contacts with tags applied before are written record by record (removals).
  */
-abstract class AbstractContactBulkWriter implements BulkWriterInterface
+abstract class AbstractContactBulkWriter implements BulkWriterInterface, BulkEligibilityInterface
 {
     public function __construct(
         private readonly ContactRequestFactory $requests,
         private readonly ContactRecordLoader $loader,
+        private readonly ContactTagCollector $tags,
         #[Autowire(param: 'mvx_active_campaign.contacts.bulk_exclude_automations')]
         private readonly bool $excludeAutomations = true,
     ) {
@@ -41,6 +49,15 @@ abstract class AbstractContactBulkWriter implements BulkWriterInterface
     public function remoteType(): RemoteType
     {
         return RemoteType::Contact;
+    }
+
+    /**
+     * bulk_import adds tags but cannot remove them: a contact the plugin already tagged is written
+     * record by record.
+     */
+    public function acceptsBulk(array $payload, ?SyncStateRecord $state): bool
+    {
+        return ContactTagWriter::parse($state?->remoteRefs['tags'] ?? null) === [];
     }
 
     public function submit(ActiveCampaignClient $client, ConnectionEntity $connection, array $payloads): array
@@ -76,7 +93,7 @@ abstract class AbstractContactBulkWriter implements BulkWriterInterface
      *       waiting|claimed|active|completed|failed|interrupted or false, success = contact ids,
      *       failure = e-mail addresses)
      */
-    public function resolve(ActiveCampaignClient $client, string $batchId, array $entityIds): ?BulkOutcome
+    public function resolve(ActiveCampaignClient $client, string $connectionId, string $batchId, array $entityIds): ?BulkOutcome
     {
         $raw = $client->bulkImport()->info($batchId)->raw;
         $status = $raw['status'] ?? null;
@@ -94,15 +111,40 @@ abstract class AbstractContactBulkWriter implements BulkWriterInterface
 
         $synced = [];
         $failed = [];
-        foreach ($this->loader->load($this->entity(), $entityIds) as $entityId => $record) {
+        $records = $this->loader->load($this->entity(), $entityIds);
+        $plans = $status === 'completed' ? $this->tags->collect($records, $connectionId, Context::createCLIContext()) : [];
+        foreach ($records as $entityId => $record) {
             if (isset($failedEmails[$record->email])) {
                 $failed[$entityId] = 'ActiveCampaign rejected the row of ' . $record->email . ' in bulk batch ' . $batchId . '.';
             } elseif ($status === 'completed') {
-                $synced[$entityId] = new WriteResult(null, ['email' => $record->email]);
+                $refs = ['email' => $record->email];
+                if (isset($plans[$entityId]) && $plans[$entityId]->add !== []) {
+                    $refs['tags'] = self::bulkTagRefs($plans[$entityId], $this->tags->prefix($connectionId));
+                }
+                $synced[$entityId] = new WriteResult(null, $refs);
             }
         }
 
         // records of failed or interrupted batches that were not reported are retried with backoff
         return new BulkOutcome($synced, $failed);
+    }
+
+    /**
+     * Tags added by bulk_import (planned again from the current data, ids unknown). It cannot tell
+     * whether a tag was already on the contact: only tags with the connection's (non-empty) prefix
+     * count as the plugin's own and may be removed later; others are never removed.
+     *
+     * @return list<array{n: string, id: null, ct: null, own: bool}>
+     */
+    private static function bulkTagRefs(TagPlan $plan, string $prefix): array
+    {
+        $prefix = TagPlan::key($prefix);
+
+        return array_map(static fn (string $name): array => [
+            'n' => TagPlan::key($name),
+            'id' => null,
+            'ct' => null,
+            'own' => $prefix !== '' && str_starts_with(TagPlan::key($name), $prefix),
+        ], $plan->add);
     }
 }
