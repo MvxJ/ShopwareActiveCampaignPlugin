@@ -28,7 +28,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Rule`        | Rule Builder conditions                                                      |
 | `Cms`         | CMS element data resolvers and structs (forms)                               |
 | `Form`        | CMS form use cases: slot config, validation, submissions, double opt-in, queue, contact form (module cmsForms) |
-| `Admin`       | Administration API controllers                                               |
+| `Admin`       | Administration API controllers and the dashboard reader                      |
+| `Log`         | Event log: Monolog handler, table access, pruning                            |
 | `Storefront`  | Storefront controllers, page extensions and tracking                        |
 | `StoreApi`    | Store API routes                                                             |
 | `Command`     | Console commands                                                             |
@@ -37,8 +38,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.18.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Crm`, `Ecom`, `Flow`, `Form`,
-`Indexer`, `Lifecycle`, `Mapping`, `Migration`, `Rule`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
+Present in 0.19.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Crm`, `Ecom`, `Flow`, `Form`,
+`Indexer`, `Lifecycle`, `Log`, `Mapping`, `Migration`, `Rule`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
 
 ### Dependency direction
 
@@ -56,7 +57,10 @@ Rule (conditions, data, refresh) ──► Sync, Connection, Contact\Tag\Remote,
 Crm (builders, writers, metadata, setup, deal event) ──► Sync, Mapping, Contact\Source, Connection, Ecom (amounts), Webhook\Event, Api
 Flow\Execution\CrmActionExecutor ──► Crm, Indexer\RecordChangeProcessor; Connection\Write ──► Crm\Settings (value object)
 Contact\Tag\Rule ──► Rule\Condition (the evaluator ignores rules with ActiveCampaign conditions)
-Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config
+Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config (Admin\Dashboard also reads Log and Webhook\Inbox)
+Sync\Engine (FailureRecorder, OperationRetrier) ──► Connection\Write\ConnectionStatusRecorder ──► Log (category only)
+Sync\Resync ──► Indexer\RecordChangeProcessor; Contact\Insight ──► Sync, Connection, Api
+Log depends on Api\Logging\Redactor only; every layer logs through the channel `activecampaign`
 ```
 
 - `Subscriber` may use `Indexer\RecordChangeProcessor` (the one way to queue a record change).
@@ -830,6 +834,46 @@ ActiveCampaignWebhookReceivedEvent (deal_update) ─► Crm\Event\DealWebhookSub
 - Migration 1798416000: `crm_settings`, `activecampaign_crm_account`, `activecampaign_remote_metadata.parent_remote_id`.
 - Cut: Shopware B2B Components (quotes, employees), inbound account/deal mappings, deletes of
   accounts and deals, automatic notes on state changes, several pipelines per connection.
+
+## Administration
+
+```
+Admin\Controller\DashboardController ─ Admin\Dashboard\DashboardReader (SQL per connection, CooldownRegistry, Log\LogStore, WebhookEventStore, SyncRunStore, messenger.receiver_locator)
+Admin\Controller\SyncStateController ─ SyncStateStore::findByIds|resetEntities, FailedSyncRetrier::retryIds, PayloadFactory (current payload), RecordChangeProcessor
+Admin\Controller\ResyncController ─ Sync\Resync\ConnectionResyncer ─► ConnectionResyncMessage (bulk lane) ─► ConnectionResyncHandler ─► RecordChangeProcessor (Lane::Bulk)
+Sync\Resync\AutoResyncSubscriber (connection active/modules, assignment insert, ConnectionRecoveredEvent) ─► ConnectionResyncer (trigger auto, debounced)
+Admin\Controller\RecordInsightController ─ Contact\Insight\ContactInsightReader (live, cache.app 60 s) · order: sync state only
+monolog channel activecampaign ─► Log\DatabaseLogHandler (≥ notice or context audit) ─► activecampaign_log · sync_prune ─► Log\LogPruner
+```
+
+- **Resync runs** (`activecampaign_sync_run`): one row per run (connection, optional sales channel,
+  remote types, force, trigger manual/auto/setup, total, processed). The handler walks root ids per
+  entity (customer, newsletter recipient, order live version, product by visibility of itself or its
+  parent) in id order over the channels of the connection, at most 1 000 per message, and queues the
+  next step; with `force` it forgets the sent hashes of each page first (`resetEntities`). Automatic
+  runs are skipped while a run of the same scope is queued or running.
+- **Current payload**: the sync record detail builds the payload now with `PayloadFactory` (same
+  context as the handler) and redacts it; sent payloads are not stored by design.
+- **Event log**: `packages/mvx_active_campaign_monolog.php` adds a `service` handler with its own
+  name for the channel `activecampaign`, so it merges with the shop's monolog configuration. The
+  handler keeps notices and above plus records with the context flag `audit`, drops `request`,
+  `response`, `payload` and `exception` (class only), redacts the rest, derives category and code
+  from the context (`category`, `code`, `errorCode`, `status`) and never throws. The dashboard counts
+  `http_429` entries per account (`context.account`).
+- **Credentials**: `Connection\Write\ConnectionStatusRecorder` sets `invalid_credentials` on the first
+  `authentication` failure (conditional update, logged once); `ConnectionTestRunner` resets it and
+  dispatches `ConnectionRecoveredEvent` when a test succeeds after a failure status.
+- **ACL**: key `activecampaign` (parent `marketing`); routes check entity privileges, writes need
+  `activecampaign_connection:update` (customer/order data: `customer:read`/`order:read` plus
+  `activecampaign_sync_state:read`). `AdministrationApiTest` collects every write route of the plugin
+  from the router and expects 403 for a viewer; read-only POST routes are listed there explicitly.
+- **Administration code**: pure helpers `sync-status.js` and `sync-filters.js` (tested with
+  `node --test`), shared `mvx-ac-status-badge`, `mvx-ac-record-tab` for the customer and order tabs
+  (child routes through `routeMiddleware`, tab items in `sw_customer_detail_content_tab_after` and
+  `sw_order_detail_content_tabs_extension`, both present in 6.6.10 and 6.7.17), list columns through
+  `getCustomerColumns`/`getOrderColumns` and the `defaultCriteria`/`orderCriteria` computed properties.
+  Reports (task 20) add a route in the module with privilege `activecampaign.viewer` and a link in the
+  dashboard block `mvx_active_campaign_dashboard_navigation_links`.
 
 ## Dates
 

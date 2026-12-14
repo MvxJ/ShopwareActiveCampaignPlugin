@@ -23,7 +23,8 @@ bin/console cache:clear
 ```
 
 Configuration: *Extensions > My extensions > ActiveCampaign Integration > Configure*.
-The status page is under *Settings > Extensions > ActiveCampaign*; on the command line:
+The module is under *Marketing > ActiveCampaign* (also linked from *Settings > Extensions*), see
+[Administration](#administration); on the command line:
 
 ```bash
 bin/console mvx-active-campaign:status [--sales-channel=<id>]
@@ -54,7 +55,7 @@ Diagnostics: `debugLogging` and `logPayloads` (payloads may contain personal dat
 ## Connections
 
 An ActiveCampaign *connection* is one account (API URL and API key) assigned to one or more sales
-channels: *Settings > Extensions > ActiveCampaign > Manage connections*. Several connections, also
+channels: *Marketing > ActiveCampaign > Connections*. Several connections, also
 to different accounts, can exist side by side.
 
 - **One account per sales channel**: a sales channel belongs to at most one connection. A channel
@@ -217,7 +218,7 @@ API, imports and state transitions (order, payment and delivery states are part 
   `--only` takes a comma-separated list of indexer names (no wildcards). Options of the contact
   indexer: `activecampaign.contact.contact`, `activecampaign.contact.ecom-customer` and
   `activecampaign.contact.order-aggregates` (re-hash customers when their orders change). In the
-  administration: *Settings > Extensions > ActiveCampaign > Full synchronisation* (needs the
+  administration: *Marketing > ActiveCampaign > Maintenance > Full synchronisation* (needs the
   connection editor permission), or `POST /api/_action/mvx-active-campaign/reindex` with
   `{"types": ["contact", "order", "product"]}` (no types: all). Both run on the message queue.
 - **Not automatic**: changing a mapping or a module switch does not resend existing records; start a
@@ -909,6 +910,67 @@ Not verified on a live account (`@todo sandbox`): the answer of `POST /contactAu
 contact already in the automation (taken as done on 422), the form host and embed code of
 floating and modal forms, and whether `GET /forms` reports the form type (the element lets you
 choose it).
+
+## Administration
+
+*Marketing > ActiveCampaign* (route `mvx.active.campaign.dashboard`; *Settings > Extensions* links to it):
+
+- **Dashboard**: per connection the status, synced/pending/failed/given-up/skipped counts and the last
+  sync per type, the last five errors, the rate limit pause and the 429 answers of the last 24 hours
+  (event log), webhook and tracking setup, pending resync prompts (mappings, tag rules, catalog) and
+  the latest resync run; the depth of the `activecampaign`, `activecampaign_bulk` and `failed`
+  transports (n/a when a transport cannot count). Quick actions: retry failed, resync. Refreshes every
+  30 seconds while the tab is visible. *Maintenance* holds the module flags, the plugin version and
+  the global full synchronisation.
+- **Connection page** with tabs: General, Contacts and lists (list mapping editor, field mapping,
+  tags, import report), E-commerce and CRM, Tracking and webhooks, Forms and events, Sync. The Sync tab
+  starts a resync of the connection per type and sales channel, optionally sending everything again
+  (forgets the sent payload hashes), and shows the progress of the latest runs
+  (`activecampaign_sync_run`).
+- **Automatic resync**: switching a connection on, switching a module on, assigning a sales channel
+  or a successful test after invalid credentials starts a run for that scope (unchanged records send
+  nothing; no second run while one of the same scope is queued or running). Mapping, tag rule and
+  catalog changes keep their prompts, because they resend many contacts.
+- **Sync records**: the sync state rows with filters (connection, type, record, status, given up,
+  error code, date range), retry and "send again" for selected rows (at most 500 per call) and a
+  detail with error, attempts, ActiveCampaign references and the **current payload**: built now from
+  the current data, so it may differ from the payload that was sent. Sent payloads are not stored
+  (no additional personal data).
+- **Event log** (`activecampaign_log`): warnings and errors of the `activecampaign` log channel and
+  audited actions (retries, resends, resyncs, "sync now"); context redacted, request and response
+  bodies never stored; deleted after `logRetentionDays` days (default 30) by the task `sync_prune`.
+- **Customer detail > ActiveCampaign**: contact (link to ActiveCampaign), tags, lists with status,
+  automations, lead scores and the last ten activities, live from ActiveCampaign (cached 60 seconds;
+  on an API error the stored sync state is shown with the error code), the sync state per type and
+  "Sync now" (forgets the sent payload and queues the customer on the live lane).
+- **Order detail > ActiveCampaign**: e-commerce order and deal state, links to the deal and contact
+  (stored data only) and "Sync now".
+- **Customer and order lists**: an *ActiveCampaign* column with the worst sync status of the record.
+- A rejected API key during sync (HTTP 401/403) marks the connection `invalid_credentials` once and
+  logs it (category `auth`); the next successful connection test sets it back.
+
+Privileges (*Settings > Users & permissions*, group Marketing, key `activecampaign`):
+
+| Role    | Can                                                                                    |
+|---------|----------------------------------------------------------------------------------------|
+| viewer  | read everything above (dashboard, connections, mappings, sync records, log)            |
+| editor  | change connections and mappings, retry, resend, resync, "sync now" (`activecampaign_connection:update`) |
+| creator | create connections                                                                    |
+| deleter | delete connections                                                                    |
+
+Customer, order and product viewers can read the sync state of their records (tab and column). The
+admin routes check the entity privileges; every write route returns 403 for a viewer. Roles of 0.18
+and earlier (`mvx_active_campaign*` keys) are migrated by `Migration1798588800MigrateAclKeys`.
+
+Admin API (`/api/_action/mvx-active-campaign/...`): `GET dashboard`, `GET sync-state/{id}`,
+`POST sync-state/retry|reset {ids}`, `POST resync {connectionId, salesChannelId?, types?, force?}`,
+`GET resync/{connectionId}`, `GET customer/{id}`, `POST customer/{id}/sync`, `GET order/{id}`,
+`POST order/{id}/sync`. Sync records and log entries are read through the DAL
+(`activecampaign_sync_state`, `activecampaign_log`).
+
+Not verified on a live account (`@todo sandbox`): the shapes of `contacts/{id}/contactLists`,
+`scoreValues` and `activities` used by the customer tab, and the application URL
+`https://<account>.activehosted.com/app/contacts/<id>` (derived from the API host).
 
 ## ActiveCampaign API client
 
