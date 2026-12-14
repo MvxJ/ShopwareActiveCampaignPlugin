@@ -72,8 +72,8 @@ to different accounts, can exist side by side.
   ActiveCampaign (external id = connection id, name and link = domain of the first sales channel).
   A failure is shown as a warning and retried on the next save.
 - **Deleting** in the administration removes the DeepData connection (and with it its e-commerce
-  customers and orders) in ActiveCampaign first; if that fails, the connection is kept unless
-  "delete in the shop only" is chosen. Deleting through the plain Admin API removes it locally only.
+  customers and orders) and the connection's webhooks in ActiveCampaign first; if that fails, the
+  connection is kept unless "delete in the shop only" is chosen. Deleting through the plain Admin API removes it locally only.
 
 ### Encryption of API keys
 
@@ -567,6 +567,74 @@ duplicate event name, whether the `setAccount` id equals the event `actid` (ther
 `actid` is never derived), the names of the prism cookies (not listed in the cookie group), and
 whether a `setEmail` before `process` identifies the visitor.
 
+## Two-way sync (webhooks)
+
+With the module *Webhooks* on (plugin configuration and connection switch), every connection
+registers one webhook in ActiveCampaign, and changes made there come back to Shopware: above all
+unsubscribes (GDPR).
+
+- **Endpoint**: `POST <base URL>/api/mvx-active-campaign/webhook/<connection id>/<token>` (API
+  route without authentication, works without a storefront). The token is random per connection
+  and stored encrypted; *Rotate token* in the connection's *Webhooks* card replaces it and updates
+  the webhook at once (the old URL stops working). Deliveries are also signed (header
+  `X-Mvx-Signature`, HMAC-SHA256 with a secret derived from the token); a wrong token or signature
+  gets 403 and a warning in the `activecampaign` log (without token or body), more than 30 failures
+  per minute and IP get 429. Valid deliveries are never throttled.
+- **Base URL**: the plugin setting *Webhook base URL*, else `APP_URL`. ActiveCampaign calls only
+  public https URLs on port 443; the card warns about http or local addresses. For local testing
+  use a tunnel (e.g. `cloudflared tunnel --url http://localhost:8067`) and enter its https URL as
+  base URL. Reverse proxies must let `POST /api/mvx-active-campaign/webhook/*` through.
+- **Fast answer, work in the queue**: the endpoint stores the delivery in an inbox
+  (`activecampaign_webhook_event`) and answers 202; a queue message on the live lane applies it (a
+  running worker needs well under a minute). A delivery repeated by ActiveCampaign is stored once and
+  applied once. ActiveCampaign never retries a delivery: while the shop is down, events are lost; the
+  retry task requeues stored events whose message was lost. Inbox rows are deleted after 7 days
+  (failed ones after 30).
+- **What comes back**:
+  - *unsubscribe* from a consent list (a newsletter mapping matches the recipient, else the default
+    list, or a customer mapping that requires consent; "all lists"): the newsletter recipients of
+    the address become `optOut`. An unsubscribe from a list that does not require consent changes
+    no Shopware consent, but the contact sync no longer sets that list active, until the customer
+    gives newsletter consent again in Shopware or subscribes again in ActiveCampaign.
+  - *subscribe* to a consent list: `optOut`/`notSet` recipients become `optIn` only when the source
+    is in *Subscribes that grant newsletter consent* (default: the contact itself on an
+    ActiveCampaign form). Recipients are never created.
+  - *update*: contact field mappings with the direction *ActiveCampaign → Shopware* or *Both*
+    write first name, last name, title, birthday and customer custom fields (only reversible
+    transformations: trim, yes/no, value map with distinct values, date format). E-mail changes
+    are ignored.
+  - *contact_tag_added/removed* and the tags of *update*: stored per contact
+    (`customer.activeCampaignRemoteContacts`, read only, for Rule Builder conditions); customer tags
+    are not changed.
+  - *bounce*: stored per contact; the connection option *Bounces* can unsubscribe the newsletter on
+    a hard bounce.
+  - *deal_update* (with the CRM module): only `ActiveCampaignWebhookReceivedEvent` is dispatched,
+    as for every processed event, for later Flow Builder and CRM features.
+  - Contacts unknown in Shopware are ignored; events older than the recorded list status are
+    ignored as stale.
+- **No loop**: the webhook never subscribes the source `api`, so the plugin's own API writes are
+  not reported (changes of other API integrations are not reported either). Webhook changes are
+  written with the plugin's indexer skipped and recorded as already sent in the sync state, so
+  nothing is sent back. When the contact had other unsent changes, those are synchronised normally
+  without the webhook's list status. With several consent lists, the other lists follow on the next
+  change of the record.
+- **Registration**: created, updated (URL, events) or removed with the hourly metadata refresh,
+  after changes of the connection, its sales channels or the webhook settings, with *Register now*
+  in the card, or `bin/console mvx-active-campaign:webhooks:refresh [--connection=<id>]`. A webhook
+  deactivated by ActiveCampaign is created again. Deleting the connection and uninstalling the
+  plugin (also with *keep user data*; a reinstall registers it again) delete the webhooks of the
+  connection; webhooks of other tools are never touched. Deactivating the plugin does not remove
+  them (events are lost while it is inactive).
+- **Cleanup command**: `bin/console mvx-active-campaign:cleanup-remote [--connection=<id>]
+  [--only=webhooks|deepData|all] [--orphans] [--dry-run]` removes the data of connections in
+  ActiveCampaign without deleting them; `--orphans` also removes webhooks of connections that no
+  longer exist. While the module is on, the next refresh registers the webhook again.
+
+Not verified on a live account (`@todo sandbox`): the field names of the deliveries (field id or
+personalization tag in `contact[fields]`, the tag of tag events, `bounce[type]`), the time zone of
+`date_time` (read as UTC without an offset), the encoding of the signature (hex and base64 are
+accepted) and the shape of the signature header in the webhook request.
+
 ## ActiveCampaign API client
 
 `Mvx\ActiveCampaign\Api` is the only code that talks to ActiveCampaign. A client is created per
@@ -704,7 +772,8 @@ Built assets (`src/Resources/public`, `src/Resources/app/*/dist`) are not commit
 Implement `Lifecycle\Uninstall\UninstallCleanerInterface` and register the cleaner in
 `UninstallCleanerFactory::create()`. Cleaners must only use public core services, because the plugin
 is already deactivated during uninstall. Remote cleaners (ActiveCampaign API) use a priority of at
-least `UninstallCleanerInterface::REMOTE_PRIORITY` and fail softly; local cleaners use 0 or lower.
+least `UninstallCleanerInterface::REMOTE_PRIORITY`, fail softly and also run with "keep user data"
+(`UninstallCleanerFactory::remote()`); local cleaners use 0 or lower.
 
 ### CI
 

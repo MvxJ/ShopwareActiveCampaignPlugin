@@ -20,6 +20,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Ecom`        | DeepData customers, orders, abandoned carts and the product catalog (modules deepData, abandonedCart, productCatalog) |
 | `Mapping`     | Mapping of Shopware entities to ActiveCampaign payloads                     |
 | `Tracking`    | Tracking consent, tracked events and the ActiveCampaign tracking setup (modules siteTracking, eventTracking) |
+| `Webhook`     | Webhooks from ActiveCampaign: endpoint, inbox, handlers, loop prevention, registration (module webhooks) |
 | `Indexer`     | Entity indexers that detect changes and dispatch sync messages              |
 | `Subscriber`  | Event subscribers that dispatch sync messages                                |
 | `Flow`        | Flow Builder actions                                                         |
@@ -34,8 +35,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.13.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Contact`, `Ecom`, `Indexer`, `Lifecycle`,
-`Mapping`, `Migration`, `Storefront`, `Subscriber`, `Sync`, `Tracking`.
+Present in 0.14.0: `Admin`, `Api`, `Command`, `Config`, `Connection`, `Contact`, `Ecom`, `Indexer`, `Lifecycle`,
+`Mapping`, `Migration`, `Storefront`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
 
 ### Dependency direction
 
@@ -45,6 +46,7 @@ Subscriber, Indexer, Flow, Rule, Cms ──► Sync ──► Connection ──�
 Contact (builders, writers, reactions) ──► Sync, Mapping, Connection, Api, Indexer\RecordChangeProcessor
 Ecom (builders, writers, carts, reactions) ──► Sync, Connection, Api, Contact\Consent
 Tracking (consent, reaction, handler, setup) ──► Sync, Connection, Api, Subscriber\BusinessEvent
+Webhook (endpoint, inbox, handlers, setup) ──► Sync, Connection, Mapping, Api, Indexer\RecordChangeProcessor
 Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config
 ```
 
@@ -109,7 +111,7 @@ hosts other than `api-us1`.
 - Deleting (`DELETE /api/_action/mvx-active-campaign/connection/{id}`) runs every
   `Removal\ConnectionRemoteCleanupInterface` (auto-tagged) before the local delete. Contract for
   webhooks: URLs registered for a connection contain `/mvx-active-campaign/webhook/<connection id>`,
-  so a webhook cleanup can find exactly the connection's webhooks.
+  so a webhook cleanup can find exactly the connection's webhooks (`Removal\WebhookCleanup`).
 
 ## Sync data model
 
@@ -372,8 +374,12 @@ Admin\Controller\FieldMappingController ─ Source\SourceCatalog (+ CustomFieldC
   in `PreWriteValidationEvent` and sets `activecampaign_connection.field_mapping_changed_at` (write
   protected) after the write. The resync route starts `Reindexer::reindex(['contact'], [ecom-customer
   skipped])` and clears it; it covers every connection, but unchanged hashes send nothing.
-- Account and deal targets reuse `FieldValueResolver` when the CRM module adds their contributors;
-  the `in` direction is reserved for webhooks.
+- Account and deal targets reuse `FieldValueResolver` when the CRM module adds their contributors.
+- The directions `in` and `both` are used by webhooks (see *Webhooks*): `MappingWriteValidator`
+  allows them only for contact targets other than the e-mail address, writable sources
+  (`SourceCatalog::isInboundWritable()`: customer first and last name, title, birthday, customer
+  custom fields; the catalog entry carries `inbound` for the administration) and reversible
+  transformations (`Transform\InboundValueConverter`).
 
 ## Tags
 
@@ -548,6 +554,80 @@ Sync\Metadata (hourly, TrackingSetupTrigger on writes, admin route) ─► Track
   tracked `order_placed` event.
 - Columns `custom_tracking_events` and `tracking_setup` (write protected), migration 1797897600.
 
+## Webhooks
+
+```
+ActiveCampaign ─POST form─► Webhook\Controller\WebhookController (api scope, auth_required false)
+   size 413 · FailedAuthThrottle 429 · WebhookTokenStore (hash_equals) 403 · WebhookSignatureVerifier 403
+   · connection/module off 202 "ignored" · Inbox\WebhookEventStore::insert (INSERT IGNORE, dedupe) ─► 202
+   ─► ProcessWebhookEventMessage (live lane) ─► Queue\ProcessWebhookEventHandler
+        ─► Handler\{Subscription,Update,Tag,Bounce,Deal}EventHandler (tagged, by type)
+             Inbound\ContactRecordFinder (sync state remote id, else e-mail; channels of the connection)
+             Inbound\RemoteContactStore (activecampaign_remote_contact, row lock)
+             Inbound\NewsletterStatusApplier · Inbound\CustomerFieldApplier (mappings in/both)
+             Inbound\EchoSuppressor ─► SyncStateStore::adoptRemoteChange | RecordChangeProcessor
+        ─► Event\ActiveCampaignWebhookReceivedEvent (after the writes, processed events)
+Sync\Metadata (hourly, WebhookSetupTrigger on writes, admin, CLI) ─► Setup\WebhookRegistrar ─► webhook_setup
+Connection\Removal\WebhookCleanup · Lifecycle\Uninstall\WebhookUninstallCleaner · Command\CleanupRemoteCommand
+```
+
+- **URL contract**: `<base>/api/mvx-active-campaign/webhook/<connection id>/<token>`
+  (`Setup\WebhookUrlBuilder`; base = setting `webhookBaseUrl`, else `APP_URL`). The task text's
+  `/activecampaign/webhook/...` is superseded by the contract of the connection removal. An API
+  route with `auth_required: false` (checked on 6.6.10 and 6.7.17: `ApiRouteScope` accepts the
+  `SystemSource` of unauthenticated requests) needs no storefront, sales channel domain or CSRF
+  token.
+- **Token and signature**: 32 random bytes, base64url, `SecretField::WebhookToken` (encrypted like
+  the API key). The webhook carries a signature header (`X-Mvx-Signature`, secret =
+  HMAC-SHA256("signature", token)); a request with the header must match it (hex or base64, `@todo
+  sandbox`), a request without relies on the token. GET responses blank the secret, so the registrar
+  compares URL, name, events, sources and list only; a new token changes the URL.
+- **Answers**: never 410 (ActiveCampaign would disable the webhook for good); an inactive connection
+  or module gets 202 `ignored`. Only failed authentications are throttled (30/min/IP in the rate
+  limiter pool): ActiveCampaign does not retry, a refused valid delivery is lost.
+- **Inbox** `activecampaign_webhook_event` (FK cascade on the connection): dedupe hash = sha256 of
+  the form data with sorted keys, UNIQUE (connection, hash); status `received|processed|ignored|failed`
+  with a reason (`unknown_contact`, `stale`, `connection_inactive`, ...). The row is committed before
+  the 202. The `sync_retry` task requeues `received` rows older than 2 minutes
+  (`WebhookEventRequeuer`), `sync_prune` deletes finished rows after 7 days, failed after 30.
+- **Remote contact** `activecampaign_remote_contact` (FK cascade on connection, customer, recipient;
+  UNIQUE connection + remote id): `list_statuses` `{list id: {status, at, source}}`, `tags` (names),
+  `bounce_type`, `bounced_at`. DAL definition read only; `customer.activeCampaignRemoteContacts`.
+  List events older than the recorded `at` of their list are ignored (`stale`).
+- **Consent lists** (`NewsletterStatusApplier`): matching newsletter mappings, else the default
+  list, plus customer mappings with `requiresConsent`; list 0 / none = all lists. Unsubscribe:
+  recipients `optOut`. Subscribe: `optOut|notSet` → `optIn` (confirmedAt = event time) only for
+  sources in `webhook_subscribe_sources` (default `["public"]`). Free lists only record the remote
+  status; `Contact\Consent\RemoteOptOutGuard` (one query per batch) makes `ListStatusPlanner` omit a
+  free list the customer unsubscribed from until a newsletter consent newer than the opt-out exists
+  (or a subscribe event sets the list active again).
+- **Loop prevention**: sources never include `api`. `EchoSuppressor` builds the contact payloads
+  of the found records, runs the writes in system scope with the indexer skip
+  `activecampaign.contact` (core indexers still run), builds them again and calls
+  `SyncStateStore::adoptRemoteChange(key, oldHash, newHash, refsPatch)`: a conditional update
+  (`payload_hash = old AND status = synced`) that stores the new hash and patches `remoteRefs.lists`
+  with the webhook's list status. Records that were not in sync get the patch and go through
+  `RecordChangeProcessor`, so the writer does not send the webhook's list status back. DeepData
+  customers (marketing flag) are processed normally. A DAL write dispatches no
+  `NewsletterUnsubscribeEvent`, so business event reactions do not run.
+- **Registration** (`WebhookRegistrar`, a `MetadataRefresherInterface`): on = connection switch and
+  the plugin setting for one of the connection's channels. Events: subscribe, unsubscribe, update,
+  bounce, contact_tag_added/removed, plus deal_update with the CRM module; sources public, admin,
+  system; list 0. Missing → POST, different → PUT, duplicates and off → DELETE (404 = done). The
+  result (`{checkedAt, enabled, baseUrlWarning, webhookId, url (masked), events, sources, error}`) is
+  stored in `webhook_setup` (write protected). `WebhookSetupTrigger` queues the refresh after writes
+  of name, active, modules, channels and of the settings `webhooks`, `crm`, `webhookBaseUrl`. Inactive
+  connections are not refreshed (their endpoint answers `ignored`).
+- **Removal**: `Connection\Removal\WebhookCleanup` (step `webhooks` of the delete). Uninstall:
+  `WebhookUninstallCleaner` (remote priority, built by hand: secret key from the environment or
+  `kernel.secret`, in-memory rate limiter, no API logging, the plugin's HTTP client when it still
+  exists), also with *keep user data* (`UninstallCleanerFactory::remote()`).
+- Connection columns `webhook_token_ciphertext`/`_hint` (unmapped), `webhook_setup`,
+  `webhook_subscribe_sources`, `webhook_bounce_action` (`record|unsubscribe`); migration 1797984000.
+- **Not handled** (scope): sent/open/click/forward/reply, creating records, e-mail changes, writing
+  customer tags, deal mapping, Flow triggers, removal on plugin deactivation, the `api` source and a
+  periodic reconciliation of list statuses.
+
 ## Dates
 
 All dates the plugin writes with plain SQL are UTC, like DAL dates: `SyncStateStore` converts every
@@ -576,7 +656,7 @@ Bundle configuration (Messenger) lives in `src/Resources/config/packages/*.php` 
 ## Lifecycle
 
 - **Install / update**: Shopware writes the defaults from `config.xml`; migrations run automatically.
-- **Uninstall with "keep user data"**: nothing is removed.
+- **Uninstall with "keep user data"**: only the remote cleaners run (the webhooks are removed).
 - **Full uninstall**: Shopware removes the plugin migrations and the configuration keys from
   `config.xml`; the plugin then runs its uninstall cleaner chain.
 
@@ -595,8 +675,9 @@ Cleaners run by descending priority:
 
 Remote cleaners run first, while credentials and local data still exist.
 
-Remote cleanup of connections at uninstall (DeepData connections, webhooks) is not implemented yet;
-it will be added as a remote cleaner together with the webhook registration.
+Remote cleaners also run on an uninstall with "keep user data" (`UninstallCleanerFactory::remote()`).
+Current remote cleaner: `WebhookUninstallCleaner` (webhooks of every connection). DeepData
+connections are not removed on uninstall (use `mvx-active-campaign:cleanup-remote --only=all`).
 
 Current local cleaners: `ScheduledTaskCleaner` (`scheduled_task` rows in the plugin namespace),
 `SystemConfigCleaner` (every key `MvxActiveCampaign.%`, also keys written by code),
