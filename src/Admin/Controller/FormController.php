@@ -11,6 +11,8 @@ use Mvx\ActiveCampaign\Connection\ConnectionClientProvider;
 use Mvx\ActiveCampaign\Connection\ConnectionResolver;
 use Mvx\ActiveCampaign\Connection\Credentials\ConnectionUnavailableException;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
+use Mvx\ActiveCampaign\Coupon\Campaign\CouponCampaign;
+use Mvx\ActiveCampaign\Coupon\Campaign\CouponCampaignStore;
 use Mvx\ActiveCampaign\Form\Embed\EmbedUrlBuilder;
 use Mvx\ActiveCampaign\Form\Submission\SubmissionStore;
 use Mvx\ActiveCampaign\Mapping\Field\Remote\RemoteField;
@@ -42,6 +44,7 @@ final readonly class FormController
         private SubmissionStore $submissions,
         #[Autowire(service: 'cache.app')]
         private CacheInterface $cache,
+        private CouponCampaignStore $couponCampaigns,
     ) {
     }
 
@@ -58,6 +61,12 @@ final readonly class FormController
             return new JsonResponse($remote + [
                 'fields' => array_values(array_map(static fn (RemoteField $field): array => $field->toArray(), $this->remoteFields->all($connection->getId()))),
                 'embedHostSuggestion' => EmbedUrlBuilder::suggestHost($connection->getApiUrl()),
+                'couponCampaigns' => array_map(static fn (CouponCampaign $campaign): array => [
+                    'id' => $campaign->id,
+                    'key' => $campaign->key,
+                    'name' => $campaign->name,
+                    'active' => $campaign->active,
+                ], $this->couponCampaigns->list($connection->getId())),
             ]);
         });
     }

@@ -11,6 +11,11 @@ use Mvx\ActiveCampaign\Api\Resource\Contact\ListStatus;
 use Mvx\ActiveCampaign\Connection\ConnectionClientProvider;
 use Mvx\ActiveCampaign\Connection\ConnectionResolver;
 use Mvx\ActiveCampaign\Contact\Tag\Remote\TagResolver;
+use Mvx\ActiveCampaign\Coupon\Assignment\CouponSource;
+use Mvx\ActiveCampaign\Coupon\Campaign\CouponCampaignStore;
+use Mvx\ActiveCampaign\Coupon\CouponModule;
+use Mvx\ActiveCampaign\Coupon\Issue\CouponIssuer;
+use Mvx\ActiveCampaign\Coupon\Issue\CouponSubject;
 use Mvx\ActiveCampaign\Form\Submission\SubmissionRecord;
 use Mvx\ActiveCampaign\Form\Submission\SubmissionStatus;
 use Mvx\ActiveCampaign\Form\Submission\SubmissionStore;
@@ -20,9 +25,10 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * Sends a queued form submission in four repeatable steps: contact sync (non-empty values only, so
+ * Sends a queued form submission in repeatable steps: contact sync (non-empty values only, so
  * existing ActiveCampaign data is never blanked), list subscription, tags (created on demand, not
- * owned by the record sync) and the automation. Finished steps are stored in the payload, so a
+ * owned by the record sync), the coupon code of the form's coupon campaign (written into the
+ * contact's field) and the automation. Finished steps are stored in the payload, so a
  * retry continues where the last attempt failed.
  */
 #[AsMessageHandler]
@@ -35,6 +41,9 @@ final readonly class SubmitFormHandler
         private TagResolver $tags,
         private OperationRetrier $retrier,
         private ClockInterface $clock,
+        private CouponIssuer $coupons,
+        private CouponCampaignStore $campaigns,
+        private CouponModule $couponModule,
     ) {
     }
 
@@ -100,12 +109,29 @@ final readonly class SubmitFormHandler
             });
         }
 
+        // the code is in the contact's field before the automation starts, so its first e-mail can use it
+        $couponCampaignId = $record->couponCampaignId();
+        if ($couponCampaignId !== null) {
+            $step('coupon', fn () => $this->coupon($client, $record, $couponCampaignId, $contactId));
+        }
+
         $automationId = $record->automationId();
         if ($automationId !== null) {
             $step('automation', static fn () => $client->contactAutomations()->add($contactId, $automationId));
         }
 
         $this->store->finish($record->id, SubmissionStatus::Sent, null, $this->clock->now());
+    }
+
+    private function coupon(ActiveCampaignClient $client, SubmissionRecord $record, string $campaignId, int $contactId): void
+    {
+        $campaign = $this->campaigns->find($campaignId);
+        if ($campaign === null || $campaign->connectionId !== $record->connectionId
+            || !$this->couponModule->isOn($this->resolver->get($record->connectionId, Context::createCLIContext()))) {
+            // the campaign was deleted or the module switched off after the form was set up
+            return;
+        }
+        $this->coupons->issue($client, $campaign, new CouponSubject((string) $record->email, $contactId), CouponSource::Form);
     }
 
     /**

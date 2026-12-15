@@ -49,7 +49,13 @@ final class FormConfigParser
             self::string($config, 'buttonText'),
             self::string($config, 'successMessage'),
             $visibility,
+            self::uuid(self::string($config, 'couponCampaignId')),
         );
+    }
+
+    private static function uuid(string $value): ?string
+    {
+        return Uuid::isValid($value) ? strtolower($value) : null;
     }
 
     /**

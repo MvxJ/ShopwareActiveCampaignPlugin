@@ -30,6 +30,8 @@ final class NoPersonalData
         'activecampaign_crm_account',
         // ActiveCampaign schema ids and slugs of the custom object types
         'activecampaign_custom_object_schema',
+        // coupon campaigns: promotion, field and pool settings
+        'activecampaign_coupon_campaign',
     ];
 
     /**

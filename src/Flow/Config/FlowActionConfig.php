@@ -21,8 +21,9 @@ use Shopware\Core\Framework\Uuid\Uuid;
  *  - create_deal: connectionId, pipelineId, pipelineName, stageId, stageName (all optional but the connection)
  *  - add_note: text (static text, no Twig)
  *  - create_task: connectionId, title, dueDays (0-365, default 2), assigneeId, assigneeName, taskTypeId, taskTypeName
+ *  - issue_coupon: connectionId, campaignId (coupon campaign of the connection), campaignName
  *
- * Names (listName, automationName, fieldLabel, pipelineName, ...) are only shown in the administration.
+ * Names (listName, automationName, fieldLabel, pipelineName, campaignName, ...) are only shown in the administration.
  */
 final class FlowActionConfig
 {
@@ -153,6 +154,14 @@ final class FlowActionConfig
                 $result['assigneeName'] = self::text($config['assigneeName'] ?? null);
                 $result['taskTypeId'] = self::id($config['taskTypeId'] ?? null);
                 $result['taskTypeName'] = self::text($config['taskTypeName'] ?? null);
+                break;
+            case FlowActionType::IssueCoupon:
+                $campaignId = \is_string($config['campaignId'] ?? null) ? strtolower($config['campaignId']) : '';
+                if (!Uuid::isValid($campaignId)) {
+                    $errors[] = 'campaignId: choose a coupon campaign.';
+                }
+                $result['campaignId'] = $campaignId;
+                $result['campaignName'] = self::text($config['campaignName'] ?? null);
                 break;
         }
 

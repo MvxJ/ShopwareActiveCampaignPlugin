@@ -90,5 +90,14 @@ final class FlowActionConfigTest extends TestCase
         );
         static::assertTrue(FlowActionType::CreateTask->isCrm());
         static::assertFalse(FlowActionType::AddNote->isConnectionBound());
+
+        $campaignId = str_repeat('c', 32);
+        static::assertSame(
+            ['config' => ['connectionId' => $connectionId, 'campaignId' => $campaignId, 'campaignName' => 'Welcome'], 'errors' => []],
+            FlowActionConfig::normalize(FlowActionType::IssueCoupon, ['connectionId' => $connectionId, 'campaignId' => strtoupper($campaignId), 'campaignName' => 'Welcome']),
+        );
+        static::assertSame(['campaignId: choose a coupon campaign.'], FlowActionConfig::normalize(FlowActionType::IssueCoupon, ['connectionId' => $connectionId])['errors']);
+        static::assertTrue(FlowActionType::IssueCoupon->isConnectionBound());
+        static::assertFalse(FlowActionType::IssueCoupon->needsConsent());
     }
 }

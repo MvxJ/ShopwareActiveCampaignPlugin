@@ -75,6 +75,7 @@ final readonly class FormSubmitter
                 'listId' => $config->listId,
                 'tags' => $config->tags,
                 'automationId' => $config->automationId,
+                'couponCampaignId' => $config->couponCampaignId,
                 'done' => [],
             ],
             $consent,

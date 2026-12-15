@@ -7,10 +7,12 @@ namespace Mvx\ActiveCampaign\Health;
 use Mvx\ActiveCampaign\Config\ConfigKey;
 use Mvx\ActiveCampaign\Sync\Queue\QueueInspector;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
  * Health check of the integration (command mvx-active-campaign:health, admin API route health):
- * active connections, failed records and the age of the oldest queued message. Database only, no
+ * active connections, failed records, the age of the oldest queued message and the checks of
+ * HealthCheckContributorInterface implementations (coupon pools). Database only, no
  * ActiveCampaign call. A database error gives UNKNOWN.
  */
 final readonly class HealthChecker
@@ -21,6 +23,9 @@ final readonly class HealthChecker
         private ConnectionStateReader $states,
         private QueueInspector $queues,
         private SystemConfigService $config,
+        /** @var iterable<HealthCheckContributorInterface> */
+        #[AutowireIterator(HealthCheckContributorInterface::TAG)]
+        private iterable $contributors = [],
     ) {
     }
 
@@ -35,11 +40,17 @@ final readonly class HealthChecker
                 $connections = array_values(array_filter($connections, static fn (array $connection): bool => $connection['active']));
             }
             $queues = $this->queues->inspect($now);
+            $extra = [];
+            foreach ($this->contributors as $contributor) {
+                $extra = [...$extra, ...$contributor->checks($connectionId === null ? null : [strtolower($connectionId)])];
+            }
         } catch (\Throwable $e) {
             return HealthReport::unknown('health data unavailable: ' . $e->getMessage(), $now);
         }
 
-        return HealthEvaluator::evaluate($connections, $queues, new HealthThresholds($maxFailed, $maxAgeMinutes, $this->alertMinutes()), $now);
+        $report = HealthEvaluator::evaluate($connections, $queues, new HealthThresholds($maxFailed, $maxAgeMinutes, $this->alertMinutes()), $now);
+
+        return $extra === [] ? $report : new HealthReport([...$report->checks, ...$extra], $now);
     }
 
     public function alertMinutes(): int

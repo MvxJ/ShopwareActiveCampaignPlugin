@@ -22,6 +22,7 @@ enum Module: string
     case CmsForms = 'cmsForms';
     case FlowBuilder = 'flowBuilder';
     case RuleBuilder = 'ruleBuilder';
+    case Coupons = 'coupons';
 
     public function configKey(): string
     {

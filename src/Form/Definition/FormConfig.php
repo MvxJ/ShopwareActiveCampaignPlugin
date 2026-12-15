@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Form\Definition;
 
 /**
- * Server-side configuration of a native form element, read from the CMS slot. Lists, tags and the
- * automation always come from here, never from the submitted request.
+ * Server-side configuration of a native form element, read from the CMS slot. Lists, tags, the
+ * coupon campaign and the automation always come from here, never from the submitted request.
  */
 final readonly class FormConfig
 {
@@ -28,6 +28,7 @@ final readonly class FormConfig
         public string $buttonText,
         public string $successMessage,
         public FormVisibility $visibility,
+        public ?string $couponCampaignId = null,
     ) {
     }
 

@@ -10,7 +10,7 @@ namespace Mvx\ActiveCampaign\Form\Submission;
 final readonly class SubmissionRecord
 {
     /**
-     * @param array<string, mixed> $payload fields, listId, tags, automationId, done, contactId
+     * @param array<string, mixed> $payload fields, listId, tags, automationId, couponCampaignId, done, contactId
      */
     public function __construct(
         public string $id,
@@ -50,6 +50,11 @@ final readonly class SubmissionRecord
     public function automationId(): ?int
     {
         return \is_int($this->payload['automationId'] ?? null) ? $this->payload['automationId'] : null;
+    }
+
+    public function couponCampaignId(): ?string
+    {
+        return \is_string($this->payload['couponCampaignId'] ?? null) ? $this->payload['couponCampaignId'] : null;
     }
 
     /**

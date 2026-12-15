@@ -36,6 +36,9 @@ final class FakeActiveCampaign
 
     private int $nextId = 1000;
 
+    /** @var array<int, array<int, string>> custom field values: contact id => field id => value */
+    public array $fieldValues = [];
+
     /** @var array<int, string> tags of every account: id => name */
     public array $tags = [];
 
@@ -401,6 +404,7 @@ final class FakeActiveCampaign
 
         return match (true) {
             $method === 'POST' && $path === 'contact/sync' && $email !== null => self::json(['contact' => ['id' => (string) $this->upsert($email), 'email' => $email]]),
+            $method === 'GET' && $id !== null => isset($this->contacts[$id]) ? self::json(['contact' => ['id' => (string) $id, 'email' => $this->contacts[$id]]]) : self::json(['message' => 'No Result found'], 404),
             $method === 'PUT' && $id !== null => $this->updateContact($id, $email),
             $method === 'DELETE' && $id !== null => isset($this->contacts[$id]) ? $this->deleteContact($id) : self::json(['message' => 'No Result found'], 404),
             $method === 'GET' && $path === 'contacts' => self::json(['contacts' => $this->findContacts($query['email'] ?? null), 'meta' => ['total' => '0']]),
@@ -591,6 +595,17 @@ final class FakeActiveCampaign
      */
     private function fieldEndpoint(string $method, string $path, array $body): MockResponse
     {
+        if ($method === 'POST' && $path === 'fieldValues') {
+            $value = \is_array($body['fieldValue'] ?? null) ? $body['fieldValue'] : [];
+            $contact = is_numeric($value['contact'] ?? null) ? (int) $value['contact'] : 0;
+            $field = is_numeric($value['field'] ?? null) ? (int) $value['field'] : 0;
+            if (!isset($this->contacts[$contact])) {
+                return self::json(['message' => 'No Result found for Subscriber with id ' . $contact], 404);
+            }
+            $this->fieldValues[$contact][$field] = \is_scalar($value['value'] ?? null) ? (string) $value['value'] : '';
+
+            return self::json(['fieldValue' => ['id' => (string) $this->nextId++, 'contact' => (string) $contact, 'field' => (string) $field, 'value' => $this->fieldValues[$contact][$field]]], 201);
+        }
         if ($method === 'GET' && $path === 'fields') {
             $fields = $options = $relations = [];
             foreach ($this->fields as $id => $field) {

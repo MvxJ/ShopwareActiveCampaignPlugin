@@ -6,6 +6,7 @@ namespace Mvx\ActiveCampaign\Tests\Integration\Sync\Engine;
 
 use Doctrine\DBAL\Connection;
 use Mvx\ActiveCampaign\Contact\Tag\Change\TagRecheckTask;
+use Mvx\ActiveCampaign\Coupon\Pool\CouponPoolTask;
 use Mvx\ActiveCampaign\Ecom\Cart\CartScanTask;
 use Mvx\ActiveCampaign\Ecom\Cart\SyncCartHandler;
 use Mvx\ActiveCampaign\Ecom\Cart\SyncCartMessage;
@@ -137,6 +138,7 @@ final class QueueRoutingTest extends TestCase
             TagRecheckTask::getTaskName() => 86400,
             RuleDataRefreshTask::getTaskName() => 3600,
             ReportSnapshotTask::getTaskName() => 21600,
+            CouponPoolTask::getTaskName() => 900,
         ], $tasks);
     }
 }

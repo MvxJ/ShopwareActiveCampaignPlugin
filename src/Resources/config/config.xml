@@ -128,6 +128,16 @@
             <helpText lang="pl-PL">Udostępnia warunki ActiveCampaign w Rule Builderze.</helpText>
             <defaultValue>false</defaultValue>
         </input-field>
+        <input-field type="bool">
+            <name>coupons</name>
+            <label>Coupon codes</label>
+            <label lang="de-DE">Gutscheincodes</label>
+            <label lang="pl-PL">Kody rabatowe</label>
+            <helpText>Give each ActiveCampaign contact a unique Shopware promotion code (coupon campaigns of the connection).</helpText>
+            <helpText lang="de-DE">Jedem ActiveCampaign-Kontakt einen eigenen Shopware-Aktionscode geben (Gutscheinkampagnen der Verbindung).</helpText>
+            <helpText lang="pl-PL">Przydziela każdemu kontaktowi ActiveCampaign unikalny kod promocji Shopware (kampanie kuponów połączenia).</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
     </card>
     <card>
         <title>Tracking</title>

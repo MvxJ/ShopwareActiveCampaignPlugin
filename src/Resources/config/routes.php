@@ -12,4 +12,5 @@ return static function (RoutingConfigurator $routes): void {
     $routes->import('../../Storefront/Form/', 'attribute');
     $routes->import('../../Storefront/Tracking/', 'attribute');
     $routes->import('../../Webhook/Controller/', 'attribute');
+    $routes->import('../../Coupon/Controller/', 'attribute');
 };

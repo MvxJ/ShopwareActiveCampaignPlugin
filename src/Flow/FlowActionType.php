@@ -8,7 +8,7 @@ namespace Mvx\ActiveCampaign\Flow;
  * The plugin's Flow Builder actions. The action name is action.mvx_active_campaign.<value>. Ids of
  * lists, automations and custom fields belong to one ActiveCampaign account, so their configs carry
  * the connection id (connection bound); tag and event names work on every connection. Deal, note
- * and task actions belong to the CRM module.
+ * and task actions belong to the CRM module; issue_coupon belongs to the coupons module.
  */
 enum FlowActionType: string
 {
@@ -25,6 +25,7 @@ enum FlowActionType: string
     case CreateDeal = 'create_deal';
     case AddNote = 'add_note';
     case CreateTask = 'create_task';
+    case IssueCoupon = 'issue_coupon';
 
     public function actionName(): string
     {

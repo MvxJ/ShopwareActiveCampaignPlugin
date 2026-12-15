@@ -19,12 +19,14 @@ use Mvx\ActiveCampaign\Contact\Request\ContactRequestFactory;
 use Mvx\ActiveCampaign\Contact\Tag\Change\TagRecheckTask;
 use Mvx\ActiveCampaign\Contact\Tag\Remote\RemoteTagStore;
 use Mvx\ActiveCampaign\Contact\Tag\Remote\TagIdStoreInterface;
+use Mvx\ActiveCampaign\Coupon\Pool\CouponPoolTask;
 use Mvx\ActiveCampaign\Ecom\Cart\CartScanTask;
 use Mvx\ActiveCampaign\Flow\Action\AddAutomationAction;
 use Mvx\ActiveCampaign\Flow\Action\AddNoteAction;
 use Mvx\ActiveCampaign\Flow\Action\AddTagAction;
 use Mvx\ActiveCampaign\Flow\Action\CreateDealAction;
 use Mvx\ActiveCampaign\Flow\Action\CreateTaskAction;
+use Mvx\ActiveCampaign\Flow\Action\IssueCouponAction;
 use Mvx\ActiveCampaign\Flow\Action\RemoveAutomationAction;
 use Mvx\ActiveCampaign\Flow\Action\RemoveTagAction;
 use Mvx\ActiveCampaign\Flow\Action\SubscribeListAction;
@@ -167,6 +169,8 @@ return static function (ContainerConfigurator $configurator): void {
         ->public();
     $services->load('Mvx\\ActiveCampaign\\Webhook\\Controller\\', '../../Webhook/Controller/')
         ->public();
+    $services->load('Mvx\\ActiveCampaign\\Coupon\\Controller\\', '../../Coupon/Controller/')
+        ->public();
     // Store API routes are controllers (public); the abstract routes are the extension points.
     $services->load('Mvx\\ActiveCampaign\\StoreApi\\Route\\', '../../StoreApi/Route/*Route.php')
         ->public();
@@ -254,7 +258,7 @@ return static function (ContainerConfigurator $configurator): void {
             ->arg('$inner', service('.inner'));
     }
 
-    foreach ([SyncRetryTask::class, SyncPruneTask::class, HealthCheckTask::class, MetadataRefreshTask::class, TagRecheckTask::class, CartScanTask::class, RuleDataRefreshTask::class, ReportSnapshotTask::class] as $task) {
+    foreach ([SyncRetryTask::class, SyncPruneTask::class, HealthCheckTask::class, MetadataRefreshTask::class, TagRecheckTask::class, CartScanTask::class, RuleDataRefreshTask::class, ReportSnapshotTask::class, CouponPoolTask::class] as $task) {
         $services->set($task)->tag('shopware.scheduled.task');
     }
 
@@ -270,7 +274,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->alias(TagIdStoreInterface::class, RemoteTagStore::class);
 
     // Flow Builder actions: the core collects them by tag and looks them up by the key (6.6 and 6.7).
-    foreach ([AddTagAction::class, RemoveTagAction::class, SubscribeListAction::class, UnsubscribeListAction::class, AddAutomationAction::class, RemoveAutomationAction::class, TrackEventAction::class, UpdateFieldAction::class, CreateDealAction::class, AddNoteAction::class, CreateTaskAction::class] as $action) {
+    foreach ([AddTagAction::class, RemoveTagAction::class, SubscribeListAction::class, UnsubscribeListAction::class, AddAutomationAction::class, RemoveAutomationAction::class, TrackEventAction::class, UpdateFieldAction::class, CreateDealAction::class, AddNoteAction::class, CreateTaskAction::class, IssueCouponAction::class] as $action) {
         $services->set($action)
             ->tag('flow.action', ['key' => $action::getName(), 'priority' => 500]);
     }

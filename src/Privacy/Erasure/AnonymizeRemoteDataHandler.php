@@ -16,12 +16,14 @@ use Mvx\ActiveCampaign\Sync\Engine\OperationRetrier;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\Context;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * Anonymises a contact (PUT contacts/{id} with the placeholder address, empty names, phone and mapped
- * fields, every known list unsubscribed, the Shopware note deleted) and an e-commerce customer (same
- * address, acceptsMarketing off). Orders stay. A record that is already gone (404) counts as done.
+ * Anonymises a contact (PUT contacts/{id} with the placeholder address, empty names, phone, mapped
+ * fields and the fields of AnonymizedFieldSourceInterface (coupon codes), every known list
+ * unsubscribed, the Shopware note deleted) and an e-commerce customer (same address,
+ * acceptsMarketing off). Orders stay. A record that is already gone (404) counts as done.
  *
  * @todo sandbox: whether ActiveCampaign accepts the .invalid placeholder domain and a partial PUT of an
  *       e-commerce customer. A rejected placeholder (422) deletes the contact instead and logs it.
@@ -39,6 +41,9 @@ final readonly class AnonymizeRemoteDataHandler
         private EmailHasher $hasher,
         #[Autowire(service: 'monolog.logger.activecampaign')]
         private LoggerInterface $logger,
+        /** @var iterable<AnonymizedFieldSourceInterface> */
+        #[AutowireIterator(AnonymizedFieldSourceInterface::TAG)]
+        private iterable $fieldSources = [],
     ) {
     }
 
@@ -65,6 +70,21 @@ final readonly class AnonymizeRemoteDataHandler
         });
     }
 
+    /**
+     * Mapped fields and the fields of AnonymizedFieldSourceInterface implementations (coupon fields).
+     *
+     * @return list<int>
+     */
+    public function fieldIds(string $connectionId): array
+    {
+        $ids = array_keys($this->fields->mappings($connectionId));
+        foreach ($this->fieldSources as $source) {
+            $ids = [...$ids, ...$source->fieldIds($connectionId)];
+        }
+
+        return array_values(array_unique($ids));
+    }
+
     public function placeholder(string $seed): string
     {
         return 'erased-' . substr($this->hasher->hash($seed), 0, 16) . '@' . self::DOMAIN;
@@ -89,7 +109,7 @@ final readonly class AnonymizeRemoteDataHandler
     private function contact(ActiveCampaignClient $client, AnonymizeRemoteDataMessage $message, int $contactId, string $email): void
     {
         try {
-            $client->rest()->put('contacts/' . $contactId, self::contactBody($email, array_keys($this->fields->mappings($message->connectionId))));
+            $client->rest()->put('contacts/' . $contactId, self::contactBody($email, $this->fieldIds($message->connectionId)));
         } catch (NotFoundException) {
             return;
         } catch (ValidationException $error) {

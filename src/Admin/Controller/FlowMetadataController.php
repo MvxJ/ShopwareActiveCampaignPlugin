@@ -10,6 +10,8 @@ use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
 use Mvx\ActiveCampaign\Connection\ConnectionResolver;
 use Mvx\ActiveCampaign\Connection\Credentials\ConnectionUnavailableException;
+use Mvx\ActiveCampaign\Coupon\Campaign\CouponCampaign;
+use Mvx\ActiveCampaign\Coupon\Campaign\CouponCampaignStore;
 use Mvx\ActiveCampaign\Crm\Metadata\CrmMetadataRefresher;
 use Mvx\ActiveCampaign\Flow\Config\FlowActionConfig;
 use Mvx\ActiveCampaign\Mapping\Field\FieldMappingProvider;
@@ -45,6 +47,7 @@ final readonly class FlowMetadataController
         private FieldMetadataRefresher $fieldRefresher,
         private FieldMappingProvider $mappings,
         private CrmMetadataRefresher $crmRefresher,
+        private CouponCampaignStore $couponCampaigns,
     ) {
     }
 
@@ -123,6 +126,13 @@ final readonly class FlowMetadataController
             'stages' => $items(RemoteMetadataKind::Stage),
             'users' => $items(RemoteMetadataKind::User),
             'taskTypes' => $items(RemoteMetadataKind::TaskType),
+            // issue_coupon (coupons module)
+            'couponCampaigns' => array_map(static fn (CouponCampaign $campaign): array => [
+                'id' => $campaign->id,
+                'key' => $campaign->key,
+                'name' => $campaign->name,
+                'active' => $campaign->active,
+            ], $this->couponCampaigns->list($connectionId)),
             'refreshedAt' => $this->metadata->refreshedAt($connectionId, RemoteMetadataKind::List)?->format(\DATE_ATOM),
         ];
     }

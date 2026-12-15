@@ -15,6 +15,8 @@ final class PluginTables
      * @var list<string>
      */
     public const ALL = [
+        'activecampaign_coupon_assignment',
+        'activecampaign_coupon_campaign',
         'activecampaign_list_preference',
         'activecampaign_erasure',
         'activecampaign_log',
