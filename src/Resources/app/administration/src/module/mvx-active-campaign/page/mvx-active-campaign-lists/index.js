@@ -29,6 +29,8 @@ Shopware.Component.register('mvx-active-campaign-lists', {
             isLoading: true,
             isSaving: false,
             deleted: [],
+            labelsMapping: null,
+            labelsLanguageId: Shopware.Context.api.systemLanguageId,
         };
     },
 
@@ -115,6 +117,9 @@ Shopware.Component.register('mvx-active-campaign-lists', {
             mapping.audience = 'any';
             mapping.active = true;
             mapping.requiresConsent = true;
+            mapping.customerManageable = false;
+            mapping.offerAtSignup = false;
+            mapping.position = 0;
             this.mappings.add(mapping);
         },
 
@@ -129,6 +134,40 @@ Shopware.Component.register('mvx-active-campaign-lists', {
             mapping.listId = listId;
             const list = this.lists.find((entry) => String(entry.id) === String(listId));
             mapping.listName = list ? list.name : null;
+        },
+
+        onManageableChange(mapping, value) {
+            mapping.customerManageable = value;
+            if (!value) {
+                mapping.offerAtSignup = false;
+            }
+        },
+
+        openLabels(mapping) {
+            this.labelsLanguageId = Shopware.Context.api.systemLanguageId;
+            this.labelsMapping = mapping;
+        },
+
+        closeLabels() {
+            this.labelsMapping = null;
+        },
+
+        labelText(field) {
+            const labels = (this.labelsMapping && this.labelsMapping.labels) || {};
+            const entry = labels[this.labelsLanguageId] || {};
+
+            return entry[field] || '';
+        },
+
+        setLabelText(field, value) {
+            const labels = { ...((this.labelsMapping && this.labelsMapping.labels) || {}) };
+            const entry = { ...(labels[this.labelsLanguageId] || {}), [field]: value || '' };
+            if (!entry.label && !entry.description) {
+                delete labels[this.labelsLanguageId];
+            } else {
+                labels[this.labelsLanguageId] = entry;
+            }
+            this.labelsMapping.labels = Object.keys(labels).length ? labels : null;
         },
 
         save() {

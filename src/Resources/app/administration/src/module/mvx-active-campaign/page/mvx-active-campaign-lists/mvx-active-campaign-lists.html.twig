@@ -48,6 +48,9 @@
                             <th>{{ $tc('mvx-active-campaign.lists.customerGroup') }}</th>
                             <th>{{ $tc('mvx-active-campaign.lists.list') }}</th>
                             <th>{{ $tc('mvx-active-campaign.lists.requiresConsent') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.lists.customerManageable') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.lists.offerAtSignup') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.lists.position') }}</th>
                             <th>{{ $tc('mvx-active-campaign.lists.active') }}</th>
                             <th></th>
                         </tr>
@@ -111,11 +114,40 @@
                             </td>
                             <td>
                                 <sw-checkbox-field
+                                    :value="mapping.customerManageable"
+                                    :disabled="!canEdit"
+                                    @update:value="onManageableChange(mapping, $event)"
+                                />
+                            </td>
+                            <td>
+                                <sw-checkbox-field
+                                    v-model:value="mapping.offerAtSignup"
+                                    :disabled="!canEdit || !mapping.customerManageable"
+                                />
+                            </td>
+                            <td>
+                                <sw-number-field
+                                    v-model:value="mapping.position"
+                                    number-type="int"
+                                    :min="0"
+                                    :disabled="!canEdit || !mapping.customerManageable"
+                                />
+                            </td>
+                            <td>
+                                <sw-checkbox-field
                                     v-model:value="mapping.active"
                                     :disabled="!canEdit"
                                 />
                             </td>
                             <td>
+                                <sw-button
+                                    v-if="mapping.customerManageable"
+                                    size="small"
+                                    :disabled="!canEdit"
+                                    @click="openLabels(mapping)"
+                                >
+                                    {{ $tc('mvx-active-campaign.lists.labels') }}
+                                </sw-button>
                                 <sw-button
                                     size="small"
                                     variant="danger"
@@ -138,6 +170,41 @@
                     {{ $tc('mvx-active-campaign.lists.add') }}
                 </sw-button>
             </sw-card>
+
+            <sw-modal
+                v-if="labelsMapping"
+                :title="$tc('mvx-active-campaign.lists.labelsTitle')"
+                @modal-close="closeLabels"
+            >
+                <p>{{ $tc('mvx-active-campaign.lists.labelsHelp') }}</p>
+                <sw-entity-single-select
+                    v-model:value="labelsLanguageId"
+                    entity="language"
+                    :label="$tc('mvx-active-campaign.lists.language')"
+                />
+                <sw-text-field
+                    :value="labelText('label')"
+                    :label="$tc('mvx-active-campaign.lists.label')"
+                    :placeholder="labelsMapping.listName || ''"
+                    :disabled="!canEdit"
+                    @update:value="setLabelText('label', $event)"
+                />
+                <sw-textarea-field
+                    :value="labelText('description')"
+                    :label="$tc('mvx-active-campaign.lists.description')"
+                    :disabled="!canEdit"
+                    @update:value="setLabelText('description', $event)"
+                />
+                <template #modal-footer>
+                    <sw-button
+                        variant="primary"
+                        size="small"
+                        @click="closeLabels"
+                    >
+                        {{ $tc('global.default.close') }}
+                    </sw-button>
+                </template>
+            </sw-modal>
         </sw-card-view>
     </template>
 </sw-page>
