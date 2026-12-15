@@ -1,0 +1,175 @@
+name: Nightly
+
+# Newest Shopware patch releases, E2E on 6.6, the performance suite and the contract test against an
+# ActiveCampaign sandbox account. Runs every night and on demand; never on pull requests.
+on:
+    schedule:
+        - cron: '0 2 * * *'
+    workflow_dispatch:
+        inputs:
+            contacts:
+                description: Contacts of the load test
+                default: '100000'
+
+concurrency:
+    group: nightly
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+env:
+    EXTENSION_NAME: MvxActiveCampaign
+
+jobs:
+    versions:
+        name: Resolve the newest Shopware releases
+        runs-on: ubuntu-latest
+        outputs:
+            shopware-66: ${{ steps.resolve.outputs.shopware-66 }}
+            shopware-67: ${{ steps.resolve.outputs.shopware-67 }}
+        steps:
+            - id: resolve
+              run: |
+                  versions="$(curl -fsS https://repo.packagist.org/p2/shopware/core.json | jq -r '.packages["shopware/core"][].version')"
+                  for minor in 6.6 6.7; do
+                      tag="$(grep -E "^v${minor//./\\.}\.[0-9]+\.[0-9]+$" <<< "$versions" | sort -V | tail -n 1)"
+                      echo "shopware-${minor//./}=${tag}" >> "$GITHUB_OUTPUT"
+                      echo "Shopware ${minor}: ${tag}" >> "$GITHUB_STEP_SUMMARY"
+                  done
+
+    integration:
+        name: Integration (Shopware ${{ matrix.shopware }})
+        needs: versions
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                shopware: ['6.6', '6.7']
+        steps:
+            - name: Set up Shopware with the extension
+              uses: shopware/github-actions/setup-extension@main
+              with:
+                  extensionName: ${{ env.EXTENSION_NAME }}
+                  shopwareVersion: ${{ matrix.shopware == '6.6' && needs.versions.outputs.shopware-66 || needs.versions.outputs.shopware-67 }}
+                  phpVersion: '8.3'
+                  install: true
+                  allow-insecure-versions: true
+
+            - name: PHPUnit (integration)
+              working-directory: custom/plugins/${{ env.EXTENSION_NAME }}
+              run: php ../../../vendor/bin/phpunit --testsuite Integration
+
+    # dockware publishes images some time after a Shopware release: the newest 6.6 image is pinned.
+    e2e-66:
+        name: E2E 6.6
+        uses: ./.github/workflows/e2e.yml
+        with:
+            shopware-version: '6.6.10.32'
+
+    performance:
+        name: Performance (contact sync load test)
+        needs: versions
+        runs-on: ubuntu-latest
+        timeout-minutes: 120
+        steps:
+            - name: Set up Shopware with the extension
+              uses: shopware/github-actions/setup-extension@main
+              with:
+                  extensionName: ${{ env.EXTENSION_NAME }}
+                  shopwareVersion: ${{ needs.versions.outputs.shopware-67 }}
+                  phpVersion: '8.3'
+                  install: true
+                  allow-insecure-versions: true
+
+            - name: PHPUnit (performance)
+              working-directory: custom/plugins/${{ env.EXTENSION_NAME }}
+              env:
+                  MVX_PERF_CONTACTS: ${{ inputs.contacts || '100000' }}
+                  MVX_TEST_RATE_LIMIT_DEFAULT_MS: 250
+                  MVX_TEST_RATE_LIMIT_BULK_MULTI_MS: 600
+                  MVX_TEST_RATE_LIMIT_BULK_SINGLE_MS: 3000
+              run: php -d memory_limit=-1 ../../../vendor/bin/phpunit --testsuite Performance
+
+            - name: Metrics
+              if: always()
+              working-directory: custom/plugins/${{ env.EXTENSION_NAME }}
+              run: |
+                  if [[ -f build/perf.json ]]; then
+                      { echo '### Performance'; echo '```json'; cat build/perf.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+                  fi
+
+            - uses: actions/upload-artifact@v7
+              if: always()
+              with:
+                  name: perf
+                  path: custom/plugins/${{ env.EXTENSION_NAME }}/build/perf.json
+                  if-no-files-found: ignore
+
+    # Runs only with the sandbox secrets (AC_SANDBOX_URL, AC_SANDBOX_KEY); forks and repositories
+    # without them skip the job. A failure opens or updates one issue labelled contract-regression.
+    contract:
+        name: Contract (ActiveCampaign sandbox)
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            issues: write
+        env:
+            AC_SANDBOX_URL: ${{ secrets.AC_SANDBOX_URL }}
+            AC_SANDBOX_KEY: ${{ secrets.AC_SANDBOX_KEY }}
+            GH_TOKEN: ${{ github.token }}
+            GH_REPO: ${{ github.repository }}
+        steps:
+            - name: Check for the sandbox secrets
+              id: secrets
+              run: echo "present=${{ env.AC_SANDBOX_URL != '' && env.AC_SANDBOX_KEY != '' }}" >> "$GITHUB_OUTPUT"
+
+            - uses: actions/checkout@v7
+              if: steps.secrets.outputs.present == 'true'
+
+            - uses: shivammathur/setup-php@v2
+              if: steps.secrets.outputs.present == 'true'
+              with:
+                  php-version: '8.3'
+                  coverage: none
+
+            - name: Install dependencies
+              if: steps.secrets.outputs.present == 'true'
+              env:
+                  COMPOSER_NO_SECURITY_BLOCKING: 1
+              run: composer update --no-interaction --no-progress --prefer-dist
+
+            - name: PHPUnit (contract)
+              id: contract
+              if: steps.secrets.outputs.present == 'true'
+              env:
+                  MVX_TEST_STANDALONE: 1
+                  AC_CONTRACT_RECORD: 1
+              run: vendor/bin/phpunit --testsuite Contract --fail-on-skipped
+
+            - uses: actions/upload-artifact@v7
+              if: always() && steps.secrets.outputs.present == 'true'
+              with:
+                  name: contract-responses
+                  path: build/contract
+                  if-no-files-found: ignore
+
+            - name: Report a regression
+              if: failure() && steps.contract.outcome == 'failure'
+              run: |
+                  run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+                  gh label create contract-regression --color B60205 --description 'ActiveCampaign API changed' 2>/dev/null || true
+                  issue="$(gh issue list --label contract-regression --state open --json number --jq '.[0].number')"
+                  if [[ -n "$issue" ]]; then
+                      gh issue comment "$issue" --body "The contract test failed again: ${run_url}"
+                  else
+                      gh issue create --label contract-regression --title 'ActiveCampaign API contract regression' \
+                          --body "The nightly contract test against the ActiveCampaign sandbox failed: ${run_url}. The recorded responses are in the contract-responses artifact."
+                  fi
+
+            - name: Close a resolved regression
+              if: success() && steps.contract.outcome == 'success'
+              run: |
+                  for issue in $(gh issue list --label contract-regression --state open --json number --jq '.[].number'); do
+                      gh issue close "$issue" --comment "The contract test passes again: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+                  done
