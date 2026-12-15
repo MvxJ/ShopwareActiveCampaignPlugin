@@ -174,7 +174,44 @@ GitHub Actions:
   required checks of the main branch (branch protection).
 - `nightly.yml` (02:00 UTC and on demand): integration tests on the newest 6.6 and 6.7 patch
   releases, E2E on 6.6, the performance suite with 100,000 contacts and the contract test.
-- `release.yml`: pushing a tag `v*` publishes a release zip.
+- `release.yml`: pushing a tag `v*` publishes a release zip; a manual run is a dry run (see
+  [Versioning and release](#versioning-and-release)).
+
+## Versioning and release
+
+The plugin follows [semantic versioning](https://semver.org/). Until the first Shopware Store release
+it stays on `0.x` (one minor version per finished feature). From `1.0.0` on:
+
+- **patch** (`1.0.1`): bug fixes, no new configuration and no behaviour change for merchants;
+- **minor** (`1.1.0`): new features or ActiveCampaign modules, new configuration with backwards
+  compatible defaults, new Shopware minor versions;
+- **major** (`2.0.0`): dropping a Shopware minor line or PHP version, removing or changing an
+  extension point ([extension-points.md](extension-points.md)), removing configuration.
+
+The version lives in `composer.json` (`version`) and every release has a `# X.Y.Z` entry in
+`CHANGELOG_en-GB.md` and `CHANGELOG_de-DE.md` (the Shopware Store reads these two; short
+merchant-facing bullets). The prepared `1.0.0` entry and the release checklist are in
+[docs/store](../store/release-checklist.md).
+
+Release steps:
+
+1. Bump `composer.json` `version` and add the changelog entries in one commit on `main`.
+2. Run the release workflow manually (*Actions > Release > Run workflow*, `dry_run` on): it checks the
+   version and the changelog, validates the extension, builds the zip and uploads it as a workflow
+   artifact without publishing anything.
+3. Push the tag `vX.Y.Z`. The workflow fails when the tag does not match the `composer.json` version
+   or a changelog has no `# X.Y.Z` entry; otherwise it creates the GitHub release with the zip.
+4. Upload the zip in the Shopware Account (see [docs/store/release-checklist.md](../store/release-checklist.md)).
+
+Store screenshots are produced by a Playwright script against the E2E shop, see
+[docs/store/screenshots.md](../store/screenshots.md).
+
+## Documentation
+
+The user guide (`docs/user-guide/{en,de,pl}`, English is the source, German and Polish have the same
+file names and headings), these developer documents and the Store texts (`docs/store`) are plain
+Markdown and are not part of the zip. `npm run lint:docs` checks every relative link and anchor of the
+Markdown files (also in CI).
 
 ## Commit messages
 
