@@ -743,7 +743,8 @@
             "triggers": {
                 "manual": "Ręcznie",
                 "auto": "Automatycznie",
-                "setup": "Konfiguracja"
+                "setup": "Konfiguracja",
+                "migration": "Migracja"
             },
             "runStatus": {
                 "queued": "W kolejce",
@@ -1166,6 +1167,97 @@
             "createFields": "Utwórz pola",
             "fieldsCreated": "Pola utworzone w ActiveCampaign.",
             "actionFailed": "Akcja nie powiodła się."
+        },
+        "migration": {
+            "title": "Migracja z innej integracji",
+            "cardHelp": "Przechodzisz z innej integracji ActiveCampaign (np. Mothership lub Automation People)? Połącz istniejące kontakty, klientów e-commerce, zamówienia i pola zamiast tworzyć duplikaty.",
+            "open": "Otwórz migrację",
+            "help": "Migracja odczytuje, co poprzednia integracja zostawiła w ActiveCampaign, pokazuje raport z próbnego przebiegu i łączy rekordy dopiero po Twoim potwierdzeniu. W ActiveCampaign nic nie jest usuwane ani zmieniane.",
+            "detectTitle": "Wykryj poprzednią integrację",
+            "detect": "Wykryj",
+            "connectionsTitle": "Połączenia DeepData innych integracji",
+            "columnIntegration": "Integracja",
+            "columnName": "Nazwa",
+            "columnOrders": "Zamówienia",
+            "columnCustomers": "Klienci",
+            "columnLastOrder": "Ostatnie zamówienie",
+            "contactsFound": "{count} kontaktów w ActiveCampaign.",
+            "modeLabel": "Tryb",
+            "mode": {
+                "adopt": "Przejmij połączenie DeepData",
+                "parallel": "Zachowaj oba połączenia DeepData",
+                "contacts_only": "Tylko kontakty i pola"
+            },
+            "modeHelp": {
+                "adopt": "Wtyczka zapisuje do połączenia DeepData poprzedniej integracji. Klienci, zamówienia i historia przychodów zostają; istniejące zamówienia są aktualizowane, nigdy tworzone drugi raz.",
+                "parallel": "Wtyczka zachowuje własne połączenie DeepData i nie zmienia starego. Zamówienia, które są już w starym połączeniu, nie są wysyłane ponownie, więc przychód nie liczy się podwójnie.",
+                "contacts_only": "Bez zmian w DeepData: kontakty są łączone po adresie e-mail, a pola mapowane."
+            },
+            "legacyLabel": "Połączenie DeepData poprzedniej integracji",
+            "legacyHelp": "Wykrywanie to przypuszczenie; sprawdź nazwę i liczbę zamówień i wybierz połączenie samodzielnie.",
+            "fieldsTitle": "Pola poprzedniej integracji",
+            "fieldsHelp": "Zaznaczone pola będą od teraz zasilane przez wtyczkę. Same pola zostają, więc oparte na nich automatyzacje działają dalej. Pola bez źródła zostają bez zmian.",
+            "keepField": "brak źródła, bez zmian",
+            "noFields": "Nie znaleziono pól integracji sklepowych.",
+            "startSync": "Uruchom synchronizację po migracji",
+            "dryRun": "Uruchom próbny przebieg",
+            "status": {
+                "dry_run": "Próbny przebieg w toku",
+                "reviewed": "Raport próbnego przebiegu",
+                "applying": "Migracja w toku",
+                "done": "Migracja zakończona",
+                "failed": "Migracja nie powiodła się"
+            },
+            "progress": "Bieżący krok: {phase}. Strona odświeża się sama.",
+            "resume": "Wznów",
+            "failed": "Ostatni przebieg nie powiódł się:",
+            "outcome": {
+                "matched": "Dopasowane",
+                "new": "Nowe",
+                "conflict": "Konflikty",
+                "ac_only": "Tylko w ActiveCampaign",
+                "unmapped": "Niezmapowane"
+            },
+            "kind": {
+                "contact": "Kontakty",
+                "ecom_customer": "Klienci e-commerce",
+                "order": "Zamówienia",
+                "field": "Pola"
+            },
+            "reason": {
+                "ac_unsubscribed": "Wypisany w ActiveCampaign, zapisany w Shopware (wypisanie zostaje)",
+                "ambiguous": "Kilka zamówień Shopware ma ten numer",
+                "email_mismatch": "Adres e-mail różni się od zamówienia w Shopware"
+            },
+            "applied": "Zastosowano: {applied}",
+            "exportCsv": "Eksportuj CSV",
+            "exportJson": "Eksportuj JSON",
+            "apply": "Zastosuj migrację",
+            "newDryRun": "Nowy próbny przebieg",
+            "expired": "Ten próbny przebieg jest starszy niż 24 godziny. Przed zastosowaniem uruchom nowy.",
+            "itemsTitle": "Pozycje raportu",
+            "columnKind": "Rodzaj",
+            "columnOutcome": "Wynik",
+            "columnRecord": "Rekord",
+            "columnReason": "Powód",
+            "all": "Wszystkie",
+            "page": "Strona {page} z {pages} ({total})",
+            "applyTitle": "Zastosuj migrację",
+            "applyText": {
+                "adopt": "Połączenie przejmuje połączenie DeepData poprzedniej integracji i łączy dopasowane kontakty, klientów i zamówienia. Następna synchronizacja je aktualizuje zamiast tworzyć nowe.",
+                "parallel": "Dopasowane kontakty zostają połączone, a zamówienia, które są już w starym połączeniu DeepData, są wyłączone z importu.",
+                "contacts_only": "Dopasowane kontakty zostają połączone, a wybrane pola zmapowane."
+            },
+            "cancel": "Anuluj",
+            "confirmApply": "Zastosuj teraz",
+            "applyStarted": "Migracja jest stosowana.",
+            "actionFailed": "Akcja nie powiodła się.",
+            "warning": {
+                "disablePrevious": "Wyłącz poprzednią integrację, zanim zastosujesz migrację. Jeśli obie działają jednocześnie, kontakty i zamówienia są zapisywane podwójnie.",
+                "recent_writes": "Poprzednia integracja zapisała zamówienie w ciągu ostatniej godziny. Wygląda na to, że nadal działa.",
+                "already_synced": "Wtyczka wysłała już rekordy e-commerce tego połączenia. Przejęcie teraz innego połączenia DeepData zostawi je we własnym połączeniu wtyczki.",
+                "no_candidate": "Nie znaleziono połączenia DeepData innej integracji. Kontakty i pola nadal można zmigrować."
+            }
         }
     },
     "sw-privileges": {

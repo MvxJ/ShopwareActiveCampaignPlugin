@@ -63,6 +63,25 @@
             />
             {% endblock %}
 
+            {% block mvx_active_campaign_connection_detail_migration %}
+            <sw-card
+                v-if="!isCreate"
+                v-show="isTab('sync')"
+                :title="$tc('mvx-active-campaign.migration.title')"
+                position-identifier="mvx-active-campaign-connection-detail-migration"
+            >
+                <p class="mvx-active-campaign-connection-detail__module-hint">
+                    {{ $tc('mvx-active-campaign.migration.cardHelp') }}
+                </p>
+                <router-link
+                    class="mvx-active-campaign-connection-detail__migration-link"
+                    :to="{ name: 'mvx.active.campaign.migration', params: { id: connectionId } }"
+                >
+                    {{ $tc('mvx-active-campaign.migration.open') }}
+                </router-link>
+            </sw-card>
+            {% endblock %}
+
             {% block mvx_active_campaign_connection_detail_lists %}
             <sw-card
                 v-if="!isCreate"

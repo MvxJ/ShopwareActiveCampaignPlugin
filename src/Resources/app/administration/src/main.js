@@ -14,6 +14,7 @@ import './service/mvx-active-campaign-admin.service';
 import './service/mvx-active-campaign-coupon.service';
 import './service/mvx-active-campaign-product-alert.service';
 import './service/mvx-active-campaign-channel-consent.service';
+import './service/mvx-active-campaign-migration.service';
 import './module/mvx-active-campaign';
 import './module/sw-cms';
 import './module/sw-flow';

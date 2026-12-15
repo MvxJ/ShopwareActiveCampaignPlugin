@@ -743,7 +743,8 @@
             "triggers": {
                 "manual": "Manual",
                 "auto": "Automatic",
-                "setup": "Setup"
+                "setup": "Setup",
+                "migration": "Migration"
             },
             "runStatus": {
                 "queued": "Queued",
@@ -1166,6 +1167,97 @@
             "createFields": "Create fields",
             "fieldsCreated": "Fields created in ActiveCampaign.",
             "actionFailed": "The action failed."
+        },
+        "migration": {
+            "title": "Migration from another integration",
+            "cardHelp": "Switching from another ActiveCampaign integration (for example Mothership or Automation People)? Link the existing contacts, e-commerce customers, orders and fields instead of creating duplicates.",
+            "open": "Open the migration",
+            "help": "The migration reads what the previous integration left in ActiveCampaign, shows a dry run report and only links the records after your confirmation. Nothing is deleted or changed in ActiveCampaign.",
+            "detectTitle": "Detect the previous integration",
+            "detect": "Detect",
+            "connectionsTitle": "DeepData connections of other integrations",
+            "columnIntegration": "Integration",
+            "columnName": "Name",
+            "columnOrders": "Orders",
+            "columnCustomers": "Customers",
+            "columnLastOrder": "Last order",
+            "contactsFound": "{count} contacts in ActiveCampaign.",
+            "modeLabel": "Mode",
+            "mode": {
+                "adopt": "Take over the DeepData connection",
+                "parallel": "Keep both DeepData connections",
+                "contacts_only": "Contacts and fields only"
+            },
+            "modeHelp": {
+                "adopt": "The plugin writes into the DeepData connection of the previous integration. Its customers, orders and revenue history stay; existing orders are updated, never created twice.",
+                "parallel": "The plugin keeps its own DeepData connection and leaves the old one untouched. Orders that are already in the old connection are not sent again, so revenue is not counted twice.",
+                "contacts_only": "No change to DeepData: contacts are linked by e-mail address and the fields are mapped."
+            },
+            "legacyLabel": "DeepData connection of the previous integration",
+            "legacyHelp": "Detection is a guess; check the name and the number of orders and choose the connection yourself.",
+            "fieldsTitle": "Fields of the previous integration",
+            "fieldsHelp": "Selected fields are fed by the plugin from now on. The fields themselves are kept, so automations based on them keep working. Fields without a source stay as they are.",
+            "keepField": "no source, kept as it is",
+            "noFields": "No fields of shop integrations found.",
+            "startSync": "Start a synchronisation after the migration",
+            "dryRun": "Start dry run",
+            "status": {
+                "dry_run": "Dry run in progress",
+                "reviewed": "Dry run report",
+                "applying": "Migration in progress",
+                "done": "Migration done",
+                "failed": "Migration failed"
+            },
+            "progress": "Current step: {phase}. The page updates by itself.",
+            "resume": "Resume",
+            "failed": "The last run failed:",
+            "outcome": {
+                "matched": "Matched",
+                "new": "New",
+                "conflict": "Conflicts",
+                "ac_only": "Only in ActiveCampaign",
+                "unmapped": "Not mapped"
+            },
+            "kind": {
+                "contact": "Contacts",
+                "ecom_customer": "E-commerce customers",
+                "order": "Orders",
+                "field": "Fields"
+            },
+            "reason": {
+                "ac_unsubscribed": "Unsubscribed in ActiveCampaign, subscribed in Shopware (the opt-out is kept)",
+                "ambiguous": "Several Shopware orders have this number",
+                "email_mismatch": "The e-mail address differs from the Shopware order"
+            },
+            "applied": "Applied: {applied}",
+            "exportCsv": "Export CSV",
+            "exportJson": "Export JSON",
+            "apply": "Apply migration",
+            "newDryRun": "New dry run",
+            "expired": "This dry run is older than 24 hours. Start a new dry run before applying.",
+            "itemsTitle": "Report lines",
+            "columnKind": "Kind",
+            "columnOutcome": "Result",
+            "columnRecord": "Record",
+            "columnReason": "Reason",
+            "all": "All",
+            "page": "Page {page} of {pages} ({total})",
+            "applyTitle": "Apply the migration",
+            "applyText": {
+                "adopt": "The connection takes over the DeepData connection of the previous integration and links the matched contacts, customers and orders. The next synchronisation updates them instead of creating new ones.",
+                "parallel": "The matched contacts are linked and the orders already in the old DeepData connection are excluded from the import.",
+                "contacts_only": "The matched contacts are linked and the selected fields are mapped."
+            },
+            "cancel": "Cancel",
+            "confirmApply": "Apply now",
+            "applyStarted": "The migration is being applied.",
+            "actionFailed": "The action failed.",
+            "warning": {
+                "disablePrevious": "Switch the previous integration off before you apply the migration. If both run at the same time, contacts and orders are written twice.",
+                "recent_writes": "The previous integration wrote an order within the last hour. It still seems to be running.",
+                "already_synced": "The plugin already sent e-commerce records of this connection. Taking over another DeepData connection now leaves them in the plugin's own connection.",
+                "no_candidate": "No DeepData connection of another integration was found. Contacts and fields can still be migrated."
+            }
         }
     },
     "sw-privileges": {

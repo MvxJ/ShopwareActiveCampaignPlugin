@@ -1,0 +1,361 @@
+{% block mvx_active_campaign_migration %}
+<sw-page class="mvx-active-campaign-migration">
+    <template #smart-bar-header>
+        <h2>{{ $tc('mvx-active-campaign.migration.title') }}</h2>
+    </template>
+
+    <template #content>
+        <sw-card-view>
+            {% block mvx_active_campaign_migration_detect %}
+            <sw-card
+                v-if="step === 'detect'"
+                :title="$tc('mvx-active-campaign.migration.detectTitle')"
+                :is-loading="isLoading || isWorking"
+                position-identifier="mvx-active-campaign-migration-detect"
+            >
+                <p class="mvx-active-campaign-migration__help">{{ $tc('mvx-active-campaign.migration.help') }}</p>
+                <sw-alert
+                    variant="warning"
+                    class="mvx-active-campaign-migration__concurrent"
+                >
+                    {{ $tc('mvx-active-campaign.migration.warning.disablePrevious') }}
+                </sw-alert>
+                <sw-alert
+                    v-if="run && run.status === 'failed'"
+                    variant="error"
+                >
+                    {{ $tc('mvx-active-campaign.migration.failed') }} {{ run.error }}
+                </sw-alert>
+
+                <div class="mvx-active-campaign-migration__actions">
+                    <sw-button
+                        class="mvx-active-campaign-migration__detect"
+                        variant="primary"
+                        :disabled="!canEdit || isWorking"
+                        @click="onDetect"
+                    >
+                        {{ $tc('mvx-active-campaign.migration.detect') }}
+                    </sw-button>
+                </div>
+
+                <template v-if="detected">
+                    <sw-alert
+                        v-for="warning in detectionWarnings"
+                        :key="warning"
+                        :variant="warning === 'no_candidate' ? 'info' : 'warning'"
+                    >
+                        {{ $tc(`mvx-active-campaign.migration.warning.${warning}`) }}
+                    </sw-alert>
+
+                    <h3>{{ $tc('mvx-active-campaign.migration.connectionsTitle') }}</h3>
+                    <table
+                        v-if="detected.connections.length > 0"
+                        class="mvx-active-campaign-migration__table mvx-active-campaign-migration__connections"
+                    >
+                        <thead>
+                            <tr>
+                                <th>{{ $tc('mvx-active-campaign.migration.columnIntegration') }}</th>
+                                <th>{{ $tc('mvx-active-campaign.migration.columnName') }}</th>
+                                <th>{{ $tc('mvx-active-campaign.migration.columnOrders') }}</th>
+                                <th>{{ $tc('mvx-active-campaign.migration.columnCustomers') }}</th>
+                                <th>{{ $tc('mvx-active-campaign.migration.columnLastOrder') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr
+                                v-for="connection in detected.connections"
+                                :key="connection.id"
+                            >
+                                <td>{{ connection.label }} ({{ connection.service }})</td>
+                                <td>{{ connection.name }} (#{{ connection.id }})</td>
+                                <td>{{ connection.orders }}</td>
+                                <td>{{ connection.customers }}</td>
+                                <td>{{ connection.lastOrderAt || '-' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p>{{ $tc('mvx-active-campaign.migration.contactsFound', 0, { count: detected.contacts }) }}</p>
+
+                    <div class="mvx-active-campaign-migration__grid">
+                        <sw-single-select
+                            v-model:value="selection.mode"
+                            class="mvx-active-campaign-migration__mode"
+                            :options="modeOptions"
+                            :label="$tc('mvx-active-campaign.migration.modeLabel')"
+                            :help-text="$tc(`mvx-active-campaign.migration.modeHelp.${selection.mode}`)"
+                        />
+                        <sw-single-select
+                            v-if="needsLegacy"
+                            v-model:value="selection.legacyConnectionId"
+                            class="mvx-active-campaign-migration__legacy"
+                            :options="connectionOptions"
+                            :label="$tc('mvx-active-campaign.migration.legacyLabel')"
+                            :help-text="$tc('mvx-active-campaign.migration.legacyHelp')"
+                        />
+                    </div>
+
+                    <h3>{{ $tc('mvx-active-campaign.migration.fieldsTitle') }}</h3>
+                    <p class="mvx-active-campaign-migration__help">{{ $tc('mvx-active-campaign.migration.fieldsHelp') }}</p>
+                    <table
+                        v-if="detected.fields.length > 0"
+                        class="mvx-active-campaign-migration__table"
+                    >
+                        <tbody>
+                            <tr
+                                v-for="field in detected.fields"
+                                :key="field.id"
+                            >
+                                <td>
+                                    <sw-checkbox-field
+                                        :value="selection.fields.includes(field.id)"
+                                        :disabled="!field.source"
+                                        @update:value="toggleField(field.id, $event)"
+                                    />
+                                </td>
+                                <td>{{ field.title }} <code>%{{ field.perstag }}%</code></td>
+                                <td>{{ field.source || $tc('mvx-active-campaign.migration.keepField') }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p v-else>{{ $tc('mvx-active-campaign.migration.noFields') }}</p>
+
+                    <sw-switch-field
+                        v-model:value="selection.startSync"
+                        :label="$tc('mvx-active-campaign.migration.startSync')"
+                    />
+
+                    <div class="mvx-active-campaign-migration__actions">
+                        <sw-button
+                            class="mvx-active-campaign-migration__dry-run"
+                            variant="primary"
+                            :disabled="!canDryRun || isWorking"
+                            @click="onDryRun"
+                        >
+                            {{ $tc('mvx-active-campaign.migration.dryRun') }}
+                        </sw-button>
+                    </div>
+                </template>
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_migration_progress %}
+            <sw-card
+                v-if="running"
+                :title="$tc(`mvx-active-campaign.migration.status.${run.status}`)"
+                position-identifier="mvx-active-campaign-migration-progress"
+            >
+                <p>{{ $tc('mvx-active-campaign.migration.progress', 0, { phase: run.phase || '-' }) }}</p>
+                <div class="mvx-active-campaign-migration__actions">
+                    <sw-button
+                        size="small"
+                        :disabled="!canEdit"
+                        @click="onResume"
+                    >
+                        {{ $tc('mvx-active-campaign.migration.resume') }}
+                    </sw-button>
+                </div>
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_migration_report %}
+            <sw-card
+                v-if="step === 'review' || step === 'done'"
+                :title="$tc(`mvx-active-campaign.migration.status.${run.status}`)"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-migration-report"
+            >
+                <sw-alert variant="warning">
+                    {{ $tc('mvx-active-campaign.migration.warning.disablePrevious') }}
+                </sw-alert>
+                <sw-alert
+                    v-for="warning in detectionWarnings"
+                    :key="warning"
+                    variant="warning"
+                >
+                    {{ $tc(`mvx-active-campaign.migration.warning.${warning}`) }}
+                </sw-alert>
+
+                <div class="mvx-active-campaign-migration__tiles">
+                    <div
+                        v-for="tile in tiles"
+                        :key="tile.key"
+                        :class="`mvx-active-campaign-migration__tile mvx-active-campaign-migration__tile--${tile.key}`"
+                    >
+                        <strong>{{ tile.value }}</strong>
+                        {{ $tc(`mvx-active-campaign.migration.outcome.${tile.key}`) }}
+                    </div>
+                </div>
+
+                <table class="mvx-active-campaign-migration__table">
+                    <thead>
+                        <tr>
+                            <th></th>
+                            <th>{{ $tc('mvx-active-campaign.migration.outcome.matched') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.migration.outcome.new') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.migration.outcome.conflict') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.migration.outcome.ac_only') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.migration.outcome.unmapped') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="row in reportRows"
+                            :key="row.kind"
+                        >
+                            <td>{{ $tc(`mvx-active-campaign.migration.kind.${row.kind}`) }}</td>
+                            <td>{{ row.matched }}</td>
+                            <td>{{ row.new }}</td>
+                            <td>{{ row.conflict }}</td>
+                            <td>{{ row.acOnly }}</td>
+                            <td>{{ row.unmapped }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <p v-if="run.status === 'done'">{{ $tc('mvx-active-campaign.migration.applied', 0, { applied: JSON.stringify(run.counts.applied || {}) }) }}</p>
+
+                <div class="mvx-active-campaign-migration__actions">
+                    <sw-button
+                        size="small"
+                        @click="onExport('csv')"
+                    >
+                        {{ $tc('mvx-active-campaign.migration.exportCsv') }}
+                    </sw-button>
+                    <sw-button
+                        size="small"
+                        @click="onExport('json')"
+                    >
+                        {{ $tc('mvx-active-campaign.migration.exportJson') }}
+                    </sw-button>
+                    <sw-button
+                        v-if="step === 'review'"
+                        class="mvx-active-campaign-migration__apply"
+                        variant="primary"
+                        :disabled="!canEdit || !run.canApply || isWorking"
+                        @click="showApply = true"
+                    >
+                        {{ $tc('mvx-active-campaign.migration.apply') }}
+                    </sw-button>
+                    <sw-button
+                        size="small"
+                        :disabled="!canEdit"
+                        @click="onNewMigration"
+                    >
+                        {{ $tc('mvx-active-campaign.migration.newDryRun') }}
+                    </sw-button>
+                </div>
+                <p
+                    v-if="step === 'review' && !run.canApply"
+                    class="mvx-active-campaign-migration__help"
+                >
+                    {{ $tc('mvx-active-campaign.migration.expired') }}
+                </p>
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_migration_items %}
+            <sw-card
+                v-if="step === 'review' || step === 'done'"
+                :title="$tc('mvx-active-campaign.migration.itemsTitle')"
+                position-identifier="mvx-active-campaign-migration-items"
+            >
+                <div class="mvx-active-campaign-migration__grid">
+                    <sw-single-select
+                        :value="filter.kind"
+                        :options="kindOptions"
+                        :label="$tc('mvx-active-campaign.migration.columnKind')"
+                        :placeholder="$tc('mvx-active-campaign.migration.all')"
+                        @update:value="onFilter('kind', $event)"
+                    />
+                    <sw-single-select
+                        :value="filter.outcome"
+                        :options="outcomeOptions"
+                        :label="$tc('mvx-active-campaign.migration.columnOutcome')"
+                        :placeholder="$tc('mvx-active-campaign.migration.all')"
+                        @update:value="onFilter('outcome', $event)"
+                    />
+                </div>
+                <table class="mvx-active-campaign-migration__table mvx-active-campaign-migration__items">
+                    <thead>
+                        <tr>
+                            <th>{{ $tc('mvx-active-campaign.migration.columnKind') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.migration.columnOutcome') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.migration.columnRecord') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.migration.columnReason') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="item in items"
+                            :key="item.id"
+                        >
+                            <td>{{ $tc(`mvx-active-campaign.migration.kind.${item.kind}`) }}</td>
+                            <td>
+                                <sw-label
+                                    :variant="outcomeVariant(item.outcome)"
+                                    appearance="pill"
+                                >
+                                    {{ $tc(`mvx-active-campaign.migration.outcome.${item.outcome}`) }}
+                                </sw-label>
+                            </td>
+                            <td>{{ item.email || item.detail.title || '' }} {{ item.orderNumber || '' }} (#{{ item.remoteId }})</td>
+                            <td>{{ reason(item) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div
+                    v-if="pages > 1"
+                    class="mvx-active-campaign-migration__actions"
+                >
+                    <sw-button
+                        size="x-small"
+                        :disabled="page <= 1"
+                        @click="onPage(page - 1)"
+                    >
+                        &lsaquo;
+                    </sw-button>
+                    <span>{{ $tc('mvx-active-campaign.migration.page', 0, { page, pages, total }) }}</span>
+                    <sw-button
+                        size="x-small"
+                        :disabled="page >= pages"
+                        @click="onPage(page + 1)"
+                    >
+                        &rsaquo;
+                    </sw-button>
+                </div>
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_migration_apply_modal %}
+            <sw-modal
+                v-if="showApply"
+                :title="$tc('mvx-active-campaign.migration.applyTitle')"
+                @modal-close="showApply = false"
+            >
+                <sw-alert variant="warning">
+                    {{ $tc('mvx-active-campaign.migration.warning.disablePrevious') }}
+                </sw-alert>
+                <p>{{ $tc(`mvx-active-campaign.migration.applyText.${run.mode}`) }}</p>
+                <template #modal-footer>
+                    <sw-button
+                        size="small"
+                        @click="showApply = false"
+                    >
+                        {{ $tc('mvx-active-campaign.migration.cancel') }}
+                    </sw-button>
+                    <sw-button
+                        class="mvx-active-campaign-migration__confirm"
+                        size="small"
+                        variant="primary"
+                        :disabled="isWorking"
+                        @click="onApply"
+                    >
+                        {{ $tc('mvx-active-campaign.migration.confirmApply') }}
+                    </sw-button>
+                </template>
+            </sw-modal>
+            {% endblock %}
+        </sw-card-view>
+    </template>
+</sw-page>
+{% endblock %}

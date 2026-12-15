@@ -743,7 +743,8 @@
             "triggers": {
                 "manual": "Manuell",
                 "auto": "Automatisch",
-                "setup": "Einrichtung"
+                "setup": "Einrichtung",
+                "migration": "Migration"
             },
             "runStatus": {
                 "queued": "Eingereiht",
@@ -1166,6 +1167,97 @@
             "createFields": "Felder anlegen",
             "fieldsCreated": "Felder in ActiveCampaign angelegt.",
             "actionFailed": "Die Aktion ist fehlgeschlagen."
+        },
+        "migration": {
+            "title": "Migration von einer anderen Integration",
+            "cardHelp": "Sie wechseln von einer anderen ActiveCampaign-Integration (zum Beispiel Mothership oder Automation People)? Verknüpfen Sie die vorhandenen Kontakte, E-Commerce-Kunden, Bestellungen und Felder, statt Duplikate anzulegen.",
+            "open": "Migration öffnen",
+            "help": "Die Migration liest, was die bisherige Integration in ActiveCampaign hinterlassen hat, zeigt einen Bericht als Probelauf und verknüpft die Datensätze erst nach Ihrer Bestätigung. In ActiveCampaign wird nichts gelöscht oder geändert.",
+            "detectTitle": "Bisherige Integration erkennen",
+            "detect": "Erkennen",
+            "connectionsTitle": "DeepData-Verbindungen anderer Integrationen",
+            "columnIntegration": "Integration",
+            "columnName": "Name",
+            "columnOrders": "Bestellungen",
+            "columnCustomers": "Kunden",
+            "columnLastOrder": "Letzte Bestellung",
+            "contactsFound": "{count} Kontakte in ActiveCampaign.",
+            "modeLabel": "Modus",
+            "mode": {
+                "adopt": "DeepData-Verbindung übernehmen",
+                "parallel": "Beide DeepData-Verbindungen behalten",
+                "contacts_only": "Nur Kontakte und Felder"
+            },
+            "modeHelp": {
+                "adopt": "Das Plugin schreibt in die DeepData-Verbindung der bisherigen Integration. Kunden, Bestellungen und Umsatzhistorie bleiben erhalten; vorhandene Bestellungen werden aktualisiert, nie doppelt angelegt.",
+                "parallel": "Das Plugin behält seine eigene DeepData-Verbindung und lässt die alte unverändert. Bestellungen, die bereits in der alten Verbindung sind, werden nicht erneut gesendet, damit der Umsatz nicht doppelt zählt.",
+                "contacts_only": "Keine Änderung an DeepData: Kontakte werden über die E-Mail-Adresse verknüpft und die Felder zugeordnet."
+            },
+            "legacyLabel": "DeepData-Verbindung der bisherigen Integration",
+            "legacyHelp": "Die Erkennung ist eine Vermutung; prüfen Sie Name und Anzahl der Bestellungen und wählen Sie die Verbindung selbst.",
+            "fieldsTitle": "Felder der bisherigen Integration",
+            "fieldsHelp": "Ausgewählte Felder werden ab jetzt vom Plugin befüllt. Die Felder selbst bleiben erhalten, darauf basierende Automationen funktionieren weiter. Felder ohne Quelle bleiben unverändert.",
+            "keepField": "keine Quelle, bleibt unverändert",
+            "noFields": "Keine Felder von Shop-Integrationen gefunden.",
+            "startSync": "Nach der Migration eine Synchronisation starten",
+            "dryRun": "Probelauf starten",
+            "status": {
+                "dry_run": "Probelauf läuft",
+                "reviewed": "Bericht des Probelaufs",
+                "applying": "Migration läuft",
+                "done": "Migration abgeschlossen",
+                "failed": "Migration fehlgeschlagen"
+            },
+            "progress": "Aktueller Schritt: {phase}. Die Seite aktualisiert sich selbst.",
+            "resume": "Fortsetzen",
+            "failed": "Der letzte Lauf ist fehlgeschlagen:",
+            "outcome": {
+                "matched": "Zugeordnet",
+                "new": "Neu",
+                "conflict": "Konflikte",
+                "ac_only": "Nur in ActiveCampaign",
+                "unmapped": "Nicht zugeordnet"
+            },
+            "kind": {
+                "contact": "Kontakte",
+                "ecom_customer": "E-Commerce-Kunden",
+                "order": "Bestellungen",
+                "field": "Felder"
+            },
+            "reason": {
+                "ac_unsubscribed": "In ActiveCampaign abgemeldet, in Shopware angemeldet (die Abmeldung bleibt bestehen)",
+                "ambiguous": "Mehrere Shopware-Bestellungen haben diese Nummer",
+                "email_mismatch": "Die E-Mail-Adresse weicht von der Shopware-Bestellung ab"
+            },
+            "applied": "Übernommen: {applied}",
+            "exportCsv": "CSV exportieren",
+            "exportJson": "JSON exportieren",
+            "apply": "Migration anwenden",
+            "newDryRun": "Neuer Probelauf",
+            "expired": "Dieser Probelauf ist älter als 24 Stunden. Starten Sie vor dem Anwenden einen neuen Probelauf.",
+            "itemsTitle": "Berichtszeilen",
+            "columnKind": "Art",
+            "columnOutcome": "Ergebnis",
+            "columnRecord": "Datensatz",
+            "columnReason": "Grund",
+            "all": "Alle",
+            "page": "Seite {page} von {pages} ({total})",
+            "applyTitle": "Migration anwenden",
+            "applyText": {
+                "adopt": "Die Verbindung übernimmt die DeepData-Verbindung der bisherigen Integration und verknüpft die zugeordneten Kontakte, Kunden und Bestellungen. Die nächste Synchronisation aktualisiert sie, statt neue anzulegen.",
+                "parallel": "Die zugeordneten Kontakte werden verknüpft und die Bestellungen, die bereits in der alten DeepData-Verbindung sind, vom Import ausgenommen.",
+                "contacts_only": "Die zugeordneten Kontakte werden verknüpft und die ausgewählten Felder zugeordnet."
+            },
+            "cancel": "Abbrechen",
+            "confirmApply": "Jetzt anwenden",
+            "applyStarted": "Die Migration wird angewendet.",
+            "actionFailed": "Die Aktion ist fehlgeschlagen.",
+            "warning": {
+                "disablePrevious": "Schalten Sie die bisherige Integration ab, bevor Sie die Migration anwenden. Laufen beide gleichzeitig, werden Kontakte und Bestellungen doppelt geschrieben.",
+                "recent_writes": "Die bisherige Integration hat in der letzten Stunde eine Bestellung geschrieben. Sie scheint noch zu laufen.",
+                "already_synced": "Das Plugin hat bereits E-Commerce-Datensätze dieser Verbindung gesendet. Wird jetzt eine andere DeepData-Verbindung übernommen, bleiben diese in der eigenen Verbindung des Plugins.",
+                "no_candidate": "Keine DeepData-Verbindung einer anderen Integration gefunden. Kontakte und Felder können trotzdem migriert werden."
+            }
         }
     },
     "sw-privileges": {
