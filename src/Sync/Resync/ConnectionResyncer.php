@@ -38,7 +38,7 @@ final readonly class ConnectionResyncer
     {
         $connectionId = strtolower($connectionId);
         $salesChannelId = $salesChannelId === null ? null : strtolower($salesChannelId);
-        $types = $this->syncedTypes($types);
+        $types = $this->resolveTypes($types);
         if ($types === []) {
             return null;
         }
@@ -106,11 +106,13 @@ final readonly class ConnectionResyncer
     }
 
     /**
-     * @param list<RemoteType> $types
+     * Remote types a run with these types would sync (those with a payload builder).
+     *
+     * @param list<RemoteType> $types empty: every remote type
      *
      * @return list<RemoteType>
      */
-    private function syncedTypes(array $types): array
+    public function resolveTypes(array $types): array
     {
         $result = [];
         foreach ($types === [] ? RemoteType::cases() : $types as $type) {

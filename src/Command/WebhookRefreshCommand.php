@@ -18,7 +18,11 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-#[AsCommand(name: 'mvx-active-campaign:webhooks:refresh', description: 'Registers, updates or removes the ActiveCampaign webhooks of the connections now')]
+#[AsCommand(
+    name: 'mvx-active-campaign:webhooks:refresh',
+    description: 'Registers, updates or removes the ActiveCampaign webhooks of the connections now',
+    aliases: ['mvx-active-campaign:webhooks:register'],
+)]
 final class WebhookRefreshCommand extends Command
 {
     public function __construct(
@@ -32,7 +36,17 @@ final class WebhookRefreshCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('connection', 'c', InputOption::VALUE_REQUIRED, 'Connection ID (default: every active connection)');
+        $this
+            ->addOption('connection', 'c', InputOption::VALUE_REQUIRED, 'Connection ID (default: every active connection)')
+            ->setHelp(<<<'HELP'
+                Registers the webhook of each connection in ActiveCampaign (or updates its events and URL);
+                removes it when the webhook module of the connection is off.
+
+                  <info>%command.full_name%</info>
+                  <info>%command.full_name% --connection=0190c0ffee...</info>
+
+                Exit codes: 0 done, 1 a connection failed or is unusable, 2 invalid options.
+                HELP);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int

@@ -387,6 +387,25 @@ final readonly class SyncStateStore
     }
 
     /**
+     * Number of rows findFailed() would return without a limit.
+     */
+    public function countFailed(string $connectionId, ?SyncEntity $entity, bool $includeGivenUp): int
+    {
+        $sql = 'SELECT COUNT(*) FROM `' . self::TABLE . '` WHERE `connection_id` = :connectionId AND `status` = :status';
+        $parameters = ['connectionId' => Uuid::fromHexToBytes($connectionId), 'status' => SyncStatus::Failed->value];
+        if (!$includeGivenUp) {
+            $sql .= ' AND `next_attempt_at` IS NOT NULL';
+        }
+        if ($entity !== null) {
+            $sql .= ' AND `entity_name` = :entity';
+            $parameters['entity'] = $entity->value;
+        }
+        $count = $this->connection->fetchOne($sql, $parameters);
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
+
+    /**
      * Records a failed attempt (attempts + 1). A null $nextAttemptAt means the sync gave up; the
      * queue layer decides about the number of attempts and the backoff. The message is redacted and
      * truncated.

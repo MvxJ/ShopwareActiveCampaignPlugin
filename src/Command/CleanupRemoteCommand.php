@@ -52,7 +52,17 @@ final class CleanupRemoteCommand extends Command
             ->addOption('connection', 'c', InputOption::VALUE_REQUIRED, 'Connection ID (default: every active connection)')
             ->addOption('only', null, InputOption::VALUE_REQUIRED, 'webhooks, deepData or all', 'webhooks')
             ->addOption('orphans', null, InputOption::VALUE_NONE, 'Also delete webhooks of connections that no longer exist')
-            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Only list the webhooks that would be deleted');
+            ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Only list the webhooks that would be deleted')
+            ->addOption('force', 'f', InputOption::VALUE_NONE, 'Do not ask for confirmation')
+            ->setHelp(<<<'HELP'
+                Deletes what the connections created in ActiveCampaign. Asks for confirmation unless
+                <info>--dry-run</info>, <info>--force</info> or <info>--no-interaction</info> is given.
+
+                  <info>%command.full_name% --dry-run --orphans</info>
+                  <info>%command.full_name% --connection=0190c0ffee... --only=all --force</info>
+
+                Exit codes: 0 done, 1 a connection failed or aborted, 2 invalid options.
+                HELP);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -67,6 +77,9 @@ final class CleanupRemoteCommand extends Command
         }
         $steps = self::ONLY[$only];
         $dryRun = (bool) $input->getOption('dry-run');
+        if (!$dryRun && !Confirmation::confirmed($input, $io, \sprintf('Delete %s of %d connection(s) in ActiveCampaign%s?', $only, \count($ids), $input->getOption('orphans') ? ' and orphaned webhooks' : ''), (bool) $input->getOption('force'))) {
+            return self::FAILURE;
+        }
 
         $failed = false;
         $context = Context::createCLIContext();

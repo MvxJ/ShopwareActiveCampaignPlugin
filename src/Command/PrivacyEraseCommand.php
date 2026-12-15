@@ -29,7 +29,18 @@ final class PrivacyEraseCommand extends Command
     {
         $this
             ->addOption('email', null, InputOption::VALUE_REQUIRED, 'E-mail address of the person')
-            ->addOption('mode', null, InputOption::VALUE_REQUIRED, 'delete, anonymize or keep (local data only)', ContactDeleteMode::Delete->value);
+            ->addOption('mode', null, InputOption::VALUE_REQUIRED, 'delete, anonymize or keep (local data only)', ContactDeleteMode::Delete->value)
+            ->addOption('force', 'f', InputOption::VALUE_NONE, 'Do not ask for confirmation')
+            ->setHelp(<<<'HELP'
+                Erases the person in every connection: removes or anonymises the ActiveCampaign contact
+                (queued) and deletes the plugin's local data of the address. Not reversible; asks for
+                confirmation unless <info>--force</info> or <info>--no-interaction</info> is given.
+
+                  <info>%command.full_name% --email=jane@example.com</info>
+                  <info>%command.full_name% --email=jane@example.com --mode=anonymize --force</info>
+
+                Exit codes: 0 erased, 1 aborted, 2 invalid options.
+                HELP);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -41,6 +52,10 @@ final class PrivacyEraseCommand extends Command
             $io->error('Pass --email=<address> and --mode=delete|anonymize|keep.');
 
             return self::INVALID;
+        }
+
+        if (!Confirmation::confirmed($input, $io, \sprintf('Erase the ActiveCampaign data of %s (mode %s)? This cannot be undone.', trim($email), $mode->value), (bool) $input->getOption('force'))) {
+            return self::FAILURE;
         }
 
         $result = $this->eraser->erase($this->subjects->forEmail($email), $mode, ErasureSource::Cli);

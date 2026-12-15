@@ -405,7 +405,7 @@ final class WebhookTest extends TestCase
         static::assertStringContainsString('would delete orphaned webhook 1', $cleanup->getDisplay());
         static::assertCount(2, $this->activeCampaign->webhooks, 'dry run');
 
-        static::assertSame(0, $cleanup->execute(['--connection' => $this->connectionId, '--orphans' => true]));
+        static::assertSame(0, $cleanup->execute(['--connection' => $this->connectionId, '--orphans' => true], ['interactive' => false]));
         static::assertSame([], $this->activeCampaign->webhooks);
     }
 
