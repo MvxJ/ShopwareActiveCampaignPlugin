@@ -11,6 +11,8 @@ declare(strict_types=1);
  * Control endpoints for the tests:
  *   POST /__fake/reset     {"accounts": {"host": "token"}}   forget everything, register accounts
  *   GET  /__fake/state                                         requests, contacts, tags, events, ...
+ *   POST /__fake/seed-other-integration {"orders": {"10001": "a@example.com"}, "contacts": [...], "unsubscribed": "...", "listId": 1}
+ *                                                              data of another integration (Mothership)
  *
  * Environment: MVX_FAKE_AC_STATE (state file), MVX_FAKE_AC_AUTOLOAD (vendor/autoload.php that has
  * symfony/http-client, e.g. the shop's).
@@ -49,6 +51,16 @@ if (str_starts_with($path, '/__fake/')) {
         foreach ($accounts as $host => $accountToken) {
             $fake->account((string) $host, $string($accountToken));
         }
+    }
+    if ($path === '/__fake/seed-other-integration') {
+        $data = json_decode($input, true);
+        $data = \is_array($data) ? $data : [];
+        $orders = [];
+        foreach (\is_array($data['orders'] ?? null) ? $data['orders'] : [] as $number => $email) {
+            $orders[(string) $number] = $string($email);
+        }
+        $contacts = array_values(array_map(static fn (mixed $email): string => $string($email), \is_array($data['contacts'] ?? null) ? $data['contacts'] : []));
+        $fake->seedOtherIntegration($orders, $contacts, \is_string($data['unsubscribed'] ?? null) ? $data['unsubscribed'] : null, is_numeric($data['listId'] ?? null) ? (int) $data['listId'] : 1);
     }
     $status = 200;
     $contentType = 'application/json';

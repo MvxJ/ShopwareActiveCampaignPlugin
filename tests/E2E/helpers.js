@@ -20,6 +20,17 @@ export async function resetFake() {
 }
 
 /**
+ * Puts the data of another integration (Mothership) into the fake: its DeepData connection with
+ * customers and orders (order number => e-mail), contacts and three of its fields.
+ */
+export async function seedOtherIntegration(data) {
+    const context = await request.newContext();
+    const response = await context.post(`${fakeUrl}/__fake/seed-other-integration`, { data });
+    expect(response.ok()).toBeTruthy();
+    await context.dispose();
+}
+
+/**
  * Public state of the fake: requests, contacts, tags, contactTags, trackedEvents, ...
  */
 export async function fakeState() {
