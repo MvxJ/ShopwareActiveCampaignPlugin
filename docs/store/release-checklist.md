@@ -58,6 +58,13 @@ covers the response shapes once the secrets `AC_SANDBOX_URL` and `AC_SANDBOX_KEY
       event (and a second alert after `contactGapMinutes` shows the new values); the README recipe works
       as written
 
+- [ ] **SMS/WhatsApp consents**: whether `contact/sync` + `contactLists` (status 1) on an SMS list skips
+      ActiveCampaign's SMS confirmation text (keep the SMS list off by default and the admin warning
+      otherwise); whether `update` webhooks deliver the values of `SW_SMS_CONSENT` /
+      `SW_WHATSAPP_CONSENT` in `contact[fields]` and whether an SMS STOP reply arrives as `unsubscribe` of
+      the SMS list; that an automation condition `SW_SMS_CONSENT is granted` and the E.164 phone work for
+      a real SMS send
+
 Fix what differs, remove the `@todo sandbox` markers and the "Not verified" notes in
 [reference.md](../developer/reference.md).
 

@@ -49,6 +49,7 @@ accounts per shop. Administration in English, German and Polish.
 - Contacts and lists with consent from Shopware's double opt-in, list mappings per sales channel,
   language and customer group
 - Newsletter topics: customers manage their lists in the account and at signup
+- Phone numbers in E.164 and separate SMS/WhatsApp consents (signup, checkout, account, forms) as ActiveCampaign contact fields, withdrawals synced at once
 - Custom field mapping with transformations, preview and field creation
 - Tags from Rule Builder rules and events, manually added tags stay untouched
 - E-commerce DeepData: customers, orders, refunds and cancellations, historical import
@@ -69,6 +70,7 @@ accounts per shop. Administration in English, German and Polish.
 | Module | What it does | ActiveCampaign plan | Default |
 |---|---|---|---|
 | Contacts and lists | Contacts with consent, list mappings, newsletter topics | every plan | on |
+| SMS & WhatsApp consents | E.164 phone numbers, separate SMS/WhatsApp consents as contact fields | every plan (SMS add-on to send) | off |
 | Field mapping and tags | Custom fields, tag rules, event tags | every plan | with contacts |
 | E-commerce (DeepData) | Customers, orders, historical import, abandoned carts | plan with e-commerce | off |
 | Product catalog | Products for e-mail product blocks | plan with e-commerce | off |

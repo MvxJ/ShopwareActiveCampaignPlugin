@@ -250,7 +250,8 @@ contacts; the e-mail address (lowercased) is the key, the contact id is kept in 
 - **One contact per address**: a newsletter recipient with a customer account (same address, same
   sales channel, not a guest) is the customer's contact; the recipient itself is never sent.
   Customers go to the connection of the sales channel they registered in.
-- **Fields**: e-mail, first and last name, phone of the default billing address. Custom field values
+- **Fields**: e-mail, first and last name, phone of the default billing address in E.164 (see
+  *Phone numbers and SMS/WhatsApp consents*). Custom field values
   come from `Contact\Field\ContactFieldContributorInterface` services, see *Field mapping*.
 - **Consent** comes from Shopware's `newsletter_recipient.status`: `direct` and `optIn` are consent,
   `optOut` is withdrawn, `notSet` (double opt-in mail sent, not confirmed) and no subscription are
@@ -1177,6 +1178,74 @@ Store API: see [store-api.md](store-api.md#product-alerts). Admin API
 **Not verified on a live account** (`@todo sandbox`): whether event tracking records the event for a
 contact created a moment before, whether an automation e-mail reaches a contact that is only on the
 notification list, and whether the e-mail shows the fields written right before the event.
+
+## Phone numbers and SMS/WhatsApp consents
+
+Part of the module `contacts`; the consents are off by default (per connection, column
+`channel_consent_settings`). User guide: [Phone numbers and SMS/WhatsApp consents](../user-guide/en/19-sms-whatsapp.md).
+
+**E.164.** `Contact\Phone\PhoneNormalizer` converts every phone before it is sent (contact payloads,
+CMS forms, consents): spaces, `-./()` and an extension are removed, `00` becomes `+`, a number with
+`+` is kept; a national number gets the calling code of the country (billing address, else the sales
+channel's country, else `defaultPhoneCountry` of the settings), drops one trunk prefix (`0`; `1` in
+North America, `8` in Russia/Kazakhstan/Lithuania, `80` in Belarus, `06` in Hungary; Italy, San
+Marino and Vatican City keep the `0`) and is not prefixed twice when it already starts with the calling
+code and is too long to be national. `Contact\Phone\CallingCodes` knows about 60 countries with the
+length range of national numbers. The result must match `^\+[1-9]\d{7,14}$`; otherwise the phone is
+not sent (`null`, debug log `phone_unnormalizable`), the raw value stays in Shopware. When
+`libphonenumber\PhoneNumberUtil` is installed by the project it is used instead (no dependency of the
+plugin). With the data minimisation switch `personalData.phone` off no phone is sent, the consents are
+inactive and the connection write that switches the phone off while the consents are on is refused.
+
+**Data.** `activecampaign_channel_consent`: one row per sales channel, address (lower case) and channel
+(`sms`, `whatsapp`) with `status` (`granted`, `withdrawn`), the E.164 `phone` of the grant, `source`
+(`registration`, `checkout`, `account`, `store_api`, `form`, `activecampaign`), `consent_text` and
+`text_version` (SHA-256 of the text), `ip_hash` (HMAC with the app secret), `granted_at`,
+`withdrawn_at` and `history` (the previous 20 states). Consent is the shop's legal fact, so rows belong
+to the sales channel, not to a connection. `customer_id` is set to `NULL` when the customer is deleted;
+the row stays until an erasure. A changed customer e-mail moves the rows.
+
+**Capture** (never bundled with the e-mail consent; the checkbox is never pre-ticked):
+
+- registration and checkout: body field `mvxActiveCampaign: {channels: {sms: bool, whatsapp: bool},
+  phone}` of `/account/register` and `/checkout/order` (storefront partial
+  `component/mvx-active-campaign/channel-consent.html.twig`); `Contact\ChannelConsent\ChannelConsentValidator`
+  adds the constraint `E164Phone` (code `MVX_AC_PHONE_INVALID`, pointer `/mvxActiveCampaign/phone`) to
+  `customer.create` and `order.create` when a box is ticked, `ChannelConsentRecorder` stores the grant
+  (phone of the field, else of the billing address);
+- account page *Newsletter topics* (card *SMS & WhatsApp*) and the Store API route
+  `/store-api/mvx-active-campaign/channel-consents` (`Contact\ChannelConsent\CustomerChannelConsents`);
+- CMS forms: element config `channelConsent` (`off`, `sms`, `sms_whatsapp`), `smsConsentText`,
+  `whatsappConsentText`; it needs a `phone` field. The submit stores the ticked channels with the texts
+  and the E.164 phone in the submission payload; `SubmitFormHandler` records the consent (source
+  `form`) when it processes the submission (after the e-mail double opt-in) and sends the fields and
+  tags with the form contact.
+
+Every change goes through `ChannelConsentUpdater` (repeated grants with the same phone and text and
+withdrawals without a grant change nothing), dispatches `ChannelConsentChangedEvent` and queues the
+contact sync of the address's customer and newsletter recipient (live lane).
+
+**Sync.** `ChannelConsentPlanner` (one query per batch) adds to the contact payload: the phone (granted
+consent, else the billing number), the fields `SW_SMS_CONSENT` / `SW_WHATSAPP_CONSENT` (`granted`, or
+`""` after a withdrawal) and `SW_*_CONSENT_DATE` (date of the last change; created when the feature is
+switched on or with *Create fields*), the tag `sw-sms-consent` / `sw-whatsapp-consent` while granted
+(removed by the tag sync on withdrawal), and with the optional `smsListId` the SMS list (status 1 on a
+grant with phone, 2 on a withdrawal). Without a consent row nothing of this is sent, so a contact
+without consent never gets the flag and values ActiveCampaign owns are untouched.
+
+**Inbound.** `Webhook\Inbound\ChannelConsentWebhookApplier`: an `unsubscribe` from the SMS list withdraws
+SMS; an `update` whose `SW_SMS_CONSENT` / `SW_WHATSAPP_CONSENT` is empty withdraws that channel (source
+`activecampaign`). Grants from ActiveCampaign are never accepted. The withdrawal runs outside the echo
+suppression, so the next sync also removes the tag and the list.
+
+Admin API (`/api/_action/mvx-active-campaign/channel-consents/{connectionId}`, ACL
+`activecampaign_connection:read` / `:update`): `GET` status (settings, `phoneAllowed`, fields, lists),
+`PUT /settings` (400 `PHONE_NOT_SENT` while the phone is not sent; creates the fields), `POST /fields`.
+The customer's record tab shows the consents.
+
+**Not verified on a live account** (`@todo sandbox`): whether `contact/sync` + `contactLists` on an SMS
+list skips ActiveCampaign's SMS confirmation; whether webhooks of type `update` deliver the values of
+`SW_*_CONSENT` in `contact[fields]`; whether an SMS STOP reply arrives as `unsubscribe` of the SMS list.
 
 ## Administration
 

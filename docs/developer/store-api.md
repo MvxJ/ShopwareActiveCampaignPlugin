@@ -9,7 +9,9 @@ key (`sw-access-key`); customer routes also need a logged-in context (`sw-contex
 |---|---|---|
 | Newsletter topics (preferences) | `GET`, `PATCH /store-api/mvx-active-campaign/preferences` | Logged-in customers only (no guests); 20 changes per 10 minutes; 400 for a list the customer cannot manage, 403 without a customer, 404 without manageable lists |
 | Consent at registration and checkout | body field `mvxActiveCampaign: {consent, lists}` of `/store-api/account/register` and `/store-api/checkout/order` | Only the chosen lists are stored |
-| CMS form submit | `POST /store-api/mvx-active-campaign/form/{slotId}` | `{fields, consent, hp}`, optional `entity`, `entityId`, `storefrontUrl`; 200 `pending_confirmation` or `accepted`, 400 with `source.pointer`, 404, 429 |
+| SMS/WhatsApp consent at registration and checkout | body field `mvxActiveCampaign: {channels: {sms, whatsapp}, phone}` of the same routes | Separate from `consent`; a ticked channel needs a phone that converts to E.164 (400 `MVX_AC_PHONE_INVALID`, pointer `/mvxActiveCampaign/phone`) |
+| SMS/WhatsApp consents | `GET`, `PATCH /store-api/mvx-active-campaign/channel-consents` | See [SMS and WhatsApp consents](#sms-and-whatsapp-consents) |
+| CMS form submit | `POST /store-api/mvx-active-campaign/form/{slotId}` | `{fields, consent, channelConsents?: {sms, whatsapp}, hp}`, optional `entity`, `entityId`, `storefrontUrl`; 200 `pending_confirmation` or `accepted`, 400 with `source.pointer`, 404, 429 |
 | CMS form confirmation | `POST /store-api/mvx-active-campaign/form/confirm` | `{id, token}` from the double opt-in link; set *Form confirmation URL* in the plugin configuration |
 | Tracking consent | `GET`, `POST /store-api/mvx-active-campaign/tracking-consent` | Stored in the context token; without it Store API requests are never tracked |
 | Custom tracking events | `POST /store-api/mvx-active-campaign/track-event` | `{name, data?}`; allowlist of the connection, consent required, 30 per minute |
@@ -45,3 +47,22 @@ Errors: 400 `MVX_ACTIVE_CAMPAIGN__PRODUCT_ALERT_ALREADY_AVAILABLE`, `_INVALID_EM
 off), `_NOT_FOUND`; 429 `_TOO_MANY_REQUESTS`. A headless frontend registers its domain in the sales
 channel and handles the confirmation and unsubscribe paths with these routes. Behaviour:
 [reference.md](reference.md#product-alerts-back-in-stock-price-drop).
+
+## SMS and WhatsApp consents
+
+```bash
+# consents of the logged-in customer (no guests)
+curl "$SHOP/store-api/mvx-active-campaign/channel-consents" -H "sw-access-key: $KEY" -H "sw-context-token: $TOKEN"
+# 200 {"available": true, "phone": "+48600123456", "channels": [{"channel": "sms", "label": "...", "status": "granted" | "withdrawn" | "none", "phone": "...", "grantedAt": "...", "withdrawnAt": null}]}
+
+# grant (phone optional: current consent phone, else billing number) and withdraw
+curl -X PATCH "$SHOP/store-api/mvx-active-campaign/channel-consents" -H "sw-access-key: $KEY" -H "sw-context-token: $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"channels": {"sms": true, "whatsapp": false}, "phone": "600 123 456"}'
+```
+
+The stored consent text is the label of the response (the merchant's text or the snippet in the
+context language). Errors: 400 `MVX_AC_PHONE_INVALID`, `MVX_ACTIVE_CAMPAIGN__CHANNEL_CONSENT_INVALID_BODY`
+(unknown or not offered channel); 403 without a customer; 404
+`MVX_ACTIVE_CAMPAIGN__CHANNEL_CONSENT_NOT_AVAILABLE` (consents off, not offered on the account page, or
+the connection does not send phone numbers); 429 `_TOO_MANY_REQUESTS` (shares the limit of the
+preferences route). Behaviour: [reference.md](reference.md#phone-numbers-and-smswhatsapp-consents).

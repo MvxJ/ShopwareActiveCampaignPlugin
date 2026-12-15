@@ -52,6 +52,7 @@ Mehrere ActiveCampaign-Konten pro Shop. Administration auf Deutsch, Englisch und
 - Kontakte und Listen mit Einwilligung aus dem Double-Opt-In von Shopware, Listenzuordnungen pro
   Verkaufskanal, Sprache und Kundengruppe
 - Newsletter-Themen: Kunden verwalten ihre Listen im Kundenkonto und bei der Registrierung
+- Telefonnummern in E.164 und getrennte SMS-/WhatsApp-Einwilligungen (Registrierung, Checkout, Kundenkonto, Formulare) als ActiveCampaign-Kontaktfelder, Widerrufe sofort synchronisiert
 - Zuordnung eigener Felder mit Transformationen, Vorschau und Feldanlage
 - Tags aus Rule-Builder-Regeln und Ereignissen, manuell gesetzte Tags bleiben unberührt
 - E-Commerce DeepData: Kunden, Bestellungen, Erstattungen und Stornos, historischer Import
@@ -72,6 +73,7 @@ Mehrere ActiveCampaign-Konten pro Shop. Administration auf Deutsch, Englisch und
 | Modul | Funktion | ActiveCampaign-Tarif | Standard |
 |---|---|---|---|
 | Kontakte und Listen | Kontakte mit Einwilligung, Listenzuordnungen, Newsletter-Themen | jeder Tarif | an |
+| SMS- & WhatsApp-Einwilligungen | Telefonnummern in E.164, getrennte SMS-/WhatsApp-Einwilligungen als Kontaktfelder | jeder Tarif (Versand: SMS-Add-on) | aus |
 | Feldzuordnung und Tags | Eigene Felder, Tag-Regeln, Ereignis-Tags | jeder Tarif | mit Kontakten |
 | E-Commerce (DeepData) | Kunden, Bestellungen, historischer Import, abgebrochene Warenkörbe | Tarif mit E-Commerce | aus |
 | Produktkatalog | Produkte für Produktblöcke in E-Mails | Tarif mit E-Commerce | aus |
