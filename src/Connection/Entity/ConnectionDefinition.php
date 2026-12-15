@@ -119,6 +119,8 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(self::system(new DateTimeField('last_tested_at', 'lastTestedAt'))),
             self::api(self::system(new StringField('last_test_error', 'lastTestError', 1024))),
             self::api(self::system(new JsonField('features', 'features'))),
+            self::api(self::system(new DateTimeField('unhealthy_since', 'unhealthySince'))),
+            self::api(self::system(new DateTimeField('health_alerted_at', 'healthAlertedAt'))),
             self::api(new StringField('default_list_id', 'defaultListId', 64)),
             self::api(new JsonField('default_tags', 'defaultTags')),
             self::api(new StringField('tag_prefix', 'tagPrefix', 32)),

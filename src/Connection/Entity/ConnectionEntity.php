@@ -71,6 +71,10 @@ final class ConnectionEntity extends Entity
 
     protected ?\DateTimeInterface $deepDataSince = null;
 
+    protected ?\DateTimeInterface $unhealthySince = null;
+
+    protected ?\DateTimeInterface $healthAlertedAt = null;
+
     protected string $ecomCancelledMode = 'zero';
 
     protected int $ecomImportMonths = ConnectionDefinition::DEFAULT_IMPORT_MONTHS;
@@ -287,6 +291,19 @@ final class ConnectionEntity extends Entity
     public function getDeepDataSince(): ?\DateTimeInterface
     {
         return $this->deepDataSince;
+    }
+
+    /**
+     * Since when the connection has been failing (connection test or sync), see Health\ConnectionHealthMonitor.
+     */
+    public function getUnhealthySince(): ?\DateTimeInterface
+    {
+        return $this->unhealthySince;
+    }
+
+    public function getHealthAlertedAt(): ?\DateTimeInterface
+    {
+        return $this->healthAlertedAt;
     }
 
     public function getEcomCancelledMode(): EcomCancelledMode

@@ -12,6 +12,9 @@ final class ConfigKey
 
     public const LOG_PAYLOADS = self::PREFIX . 'logPayloads';
 
+    /** Minutes a connection may fail before the administration is alerted (0 = never). */
+    public const HEALTH_ALERT_MINUTES = self::PREFIX . 'healthAlertMinutes';
+
     public const WEBHOOK_BASE_URL = self::PREFIX . 'webhookBaseUrl';
 
     public const FORM_CONFIRM_URL = self::PREFIX . 'formConfirmUrl';

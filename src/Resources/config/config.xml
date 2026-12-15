@@ -178,6 +178,17 @@
             <helpText lang="pl-PL">Loguje także dane wysyłane do ActiveCampaign. Mogą zawierać dane osobowe; włączaj tylko tymczasowo.</helpText>
             <defaultValue>false</defaultValue>
         </input-field>
+        <input-field type="int">
+            <name>healthAlertMinutes</name>
+            <label>Alert after connection errors lasting (minutes)</label>
+            <label lang="de-DE">Benachrichtigen nach Verbindungsfehlern von (Minuten)</label>
+            <label lang="pl-PL">Powiadom po błędach połączenia trwających (minuty)</label>
+            <helpText>A connection that fails this long creates a notification in the administration and a critical entry in the event log; another one when it works again. 0 switches the alert off.</helpText>
+            <helpText lang="de-DE">Eine Verbindung, die so lange fehlschlägt, erzeugt eine Benachrichtigung in der Administration und einen kritischen Eintrag im Ereignisprotokoll; eine weitere, sobald sie wieder funktioniert. 0 schaltet die Benachrichtigung aus.</helpText>
+            <helpText lang="pl-PL">Połączenie, które nie działa tak długo, tworzy powiadomienie w panelu administracyjnym i krytyczny wpis w dzienniku zdarzeń; kolejne, gdy znów działa. 0 wyłącza powiadomienie.</helpText>
+            <defaultValue>30</defaultValue>
+            <min>0</min>
+        </input-field>
     </card>
     <card>
         <title>Privacy and retention</title>
