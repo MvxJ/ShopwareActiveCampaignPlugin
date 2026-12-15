@@ -68,7 +68,7 @@ final readonly class ProductAlertChangeSubscriber implements EventSubscriberInte
         }
         $ids = [];
         foreach ($event->getPayloads() as $payload) {
-            if (\is_string($payload['productId'] ?? null)) {
+            if (\is_array($payload) && \is_string($payload['productId'] ?? null)) {
                 $ids[] = $payload['productId'];
             }
         }
