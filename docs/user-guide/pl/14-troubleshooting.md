@@ -18,6 +18,7 @@
 | Formularz osadzony pokazuje symbol zastępczy | Odwiedzający nie zezwolił na cookie *Formularze ActiveCampaign* | To oczekiwane zachowanie. Użyj formularza natywnego, jeśli musi być zawsze widoczny |
 | Zmienione mapowania nie wpływają na istniejące kontakty | Kontakty są wysyłane tylko wtedy, gdy się zmieniają | Wybierz *Synchronizuj kontakty* na stronie mapowania |
 | Warunek Rule Buildera nie jest spełniony | Brak jeszcze zapisanych danych ActiveCampaign dla klienta lub webhooki są wyłączone | Włącz webhooki; dane pojawią się po następnym logowaniu lub w ciągu godziny |
+| Śledzenie lub element formularza nie pojawia się zaraz po konfiguracji | Strony storefrontu są jeszcze w cache HTTP Shopware | Wyczyść cache (*Ustawienia > Cache i indeksy*) lub poczekaj, aż strony w cache wygasną |
 
 Nadal masz problem? Sprawdź *Marketing > ActiveCampaign > Dziennik zdarzeń*, uruchom `bin/console
 mvx-active-campaign:status` i skontaktuj się z pomocą techniczną, przesyłając wynik (nie zawiera on
