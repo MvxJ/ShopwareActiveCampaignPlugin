@@ -40,9 +40,9 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 /*
  * Test environment only: ActiveCampaign is never called. Tests program the responses with
  * $container->get('mvx_active_campaign.http_client')->setResponseFactory(...), and the rate limiter
- * does not space requests. Services of the sync data model that have no consumer yet are kept public
- * so that tests can fetch them, and so are the engine services: tests build the handlers with fake
- * payload builders and writers.
+ * does not space requests unless MVX_TEST_RATE_LIMIT_*_MS are set (performance suite). Services
+ * of the sync data model that have no consumer yet are kept public so that tests can fetch them,
+ * and so are the engine services: tests build the handlers with fake payload builders and writers.
  *
  * The indexer tests need payload builders inside the container (most production builders come with
  * later tasks): the test builders of tests/Integration/Indexer are registered when the test classes
@@ -51,11 +51,16 @@ use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
  * disabled.
  */
 return static function (ContainerConfigurator $configurator): void {
-    $configurator->parameters()->set('mvx_active_campaign.rate_limit.intervals_ms', [
-        'default' => 0,
-        'bulk_import_multi' => 0,
-        'bulk_import_single' => 0,
-    ]);
+    // No spacing by default. The performance suite sets the production intervals (250, 600, 3000).
+    $configurator->parameters()
+        ->set('env(MVX_TEST_RATE_LIMIT_DEFAULT_MS)', '0')
+        ->set('env(MVX_TEST_RATE_LIMIT_BULK_MULTI_MS)', '0')
+        ->set('env(MVX_TEST_RATE_LIMIT_BULK_SINGLE_MS)', '0')
+        ->set('mvx_active_campaign.rate_limit.intervals_ms', [
+            'default' => '%env(int:MVX_TEST_RATE_LIMIT_DEFAULT_MS)%',
+            'bulk_import_multi' => '%env(int:MVX_TEST_RATE_LIMIT_BULK_MULTI_MS)%',
+            'bulk_import_single' => '%env(int:MVX_TEST_RATE_LIMIT_BULK_SINGLE_MS)%',
+        ]);
 
     $services = $configurator->services();
 

@@ -90,6 +90,15 @@ final class FakeActiveCampaign
     /** @var (\Closure(int, list<array<string, mixed>>): ?MockResponse)|null answers GraphQL request n instead of the fake (e.g. 429) */
     public ?\Closure $graphQlFault = null;
 
+    /** @var bool answer 429 (and count a violation) when an account gets more than 5 requests within one second */
+    public bool $strictRateLimit = false;
+
+    /** @var list<string> "time host path" of every request that broke the rate limit */
+    public array $rateLimitViolations = [];
+
+    /** @var array<string, list<float>> request times of the last second per host (strict mode) */
+    private array $recentRequests = [];
+
     public static function install(ContainerInterface $container): self
     {
         $client = $container->get('mvx_active_campaign.http_client');
@@ -142,6 +151,10 @@ final class FakeActiveCampaign
 
         if (isset($this->overrides[$method . ' ' . $path])) {
             return clone $this->overrides[$method . ' ' . $path];
+        }
+
+        if ($this->strictRateLimit && $host !== 'trackcmp.net' && !$this->withinRateLimit($host, $path)) {
+            return new MockResponse('{"message":"Too Many Requests"}', ['http_code' => 429, 'response_headers' => ['retry-after' => '1']]);
         }
 
         if ($host === 'trackcmp.net') {
@@ -658,6 +671,24 @@ final class FakeActiveCampaign
         }
 
         return self::json(['data' => ['bulkUpsertProducts' => $answer]]);
+    }
+
+    /**
+     * ActiveCampaign allows 5 requests per second and account: a sixth request within one second
+     * is a violation.
+     */
+    private function withinRateLimit(string $host, string $path): bool
+    {
+        $now = microtime(true);
+        $recent = array_values(array_filter($this->recentRequests[$host] ?? [], static fn (float $time): bool => $time > $now - 1.0));
+        $recent[] = $now;
+        $this->recentRequests[$host] = $recent;
+        if (\count($recent) <= 5) {
+            return true;
+        }
+        $this->rateLimitViolations[] = \sprintf('%.3F %s %s', $now, $host, $path);
+
+        return false;
     }
 
     /**
