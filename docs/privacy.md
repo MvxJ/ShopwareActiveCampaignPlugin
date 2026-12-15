@@ -58,14 +58,14 @@ Shopware's cookie manager (or a CMP through the bridge event) takes effect witho
 
 ## Consents
 
-The plugin keeps no consent table of its own; every consent is read from its source of truth
-(`Privacy\Consent\ConsentType`):
+Every consent is read from its source of truth (`Privacy\Consent\ConsentType`):
 
 | Consent type | Source of truth | ActiveCampaign side |
 |--------------|-----------------|---------------------|
 | `newsletter` | Shopware newsletter recipient (status, `confirmedAt`) | list status (active/unsubscribed), `acceptsMarketing`; unsubscribes in ActiveCampaign are written back (webhooks) |
 | `tracking` | cookie `mvx-active-campaign-tracking` (cookie group "ActiveCampaign"), or the context token for headless frontends (Store API) | site tracking script, tracked events |
 | `forms_embed` | cookie `mvx-active-campaign-forms` | embedded forms |
+| `list_preference` | per-list choice of a customer on top of the newsletter consent (account page, Store API, signup checkbox, unsubscribes in ActiveCampaign from manageable lists); proof in `activecampaign_list_preference` (time, source, label shown, IP hash) | list status of that list; an unsubscribe always wins |
 | `form` | consent checkbox of a CMS form; proof in `activecampaign_form_submission` (time, consent text, form element, keyed e-mail hash) | list subscription |
 | `other_legal_basis` | merchant configuration: list mappings without consent, flow actions with "other legal basis", carts for all customers (changes are written to the event log) | as configured |
 
@@ -79,12 +79,18 @@ Tracking consent is decided in the visitor's browser and is not stored per visit
   reload, switches an already loaded tracking script to "track nothing" (`setTrackByDefault(false)`)
   and deletes its cookies.
 - **Embedded forms**: an already loaded form script stays until the next page load.
+- **List preferences**: unsubscribing from one topic (account page, Store API, the unsubscribe link of
+  a manageable list in ActiveCampaign) unsubscribes that list only and keeps the newsletter consent;
+  *Unsubscribe from all* withdraws the newsletter consent.
 
 ### Headless frontends (Store API)
 
 `GET /store-api/mvx-active-campaign/tracking-consent` returns `{granted, offered, cookies}` (the
 cookie entries to offer in your consent banner); `POST` with `{"granted": true|false}` stores the
-decision in the context token. Server-side events of Store API requests need this consent. A request
+decision in the context token. Server-side events of Store API requests need this consent
+(`POST /store-api/mvx-active-campaign/track-event`; `GET .../tracking/identity` returns the e-mail
+for site tracking only with it). List preferences: `GET`/`PATCH /store-api/mvx-active-campaign/preferences`;
+the signup consent is the body field `mvxActiveCampaign` of the core register and order routes. A request
 header is not used because Shopware's CORS configuration drops unknown headers.
 
 ### Consent management tools (CMP)
@@ -116,6 +122,7 @@ your account (`@todo sandbox`). List them in your cookie policy.
 | `activecampaign_contact_event_tag` | which business event happened when | while the record exists |
 | `activecampaign_cart` | cart snapshot of a customer | converted/expired after `cartHistoryDays` (30), abandoned at least until the recovery link expires |
 | `activecampaign_form_submission` | e-mail, form values, IP hash, consent text | values blanked after `formRetentionDays` (30); the consent proof stays |
+| `activecampaign_list_preference` | e-mail, customer id, chosen lists, source, label shown, IP hash | while the person's data exists (erased and exported with the person) |
 | `activecampaign_webhook_event` | payload of ActiveCampaign webhooks | processed/ignored after 7 days, failed after `webhookRetentionDays` (30) |
 | `activecampaign_log` | masked messages, record ids | `logRetentionDays` (30) |
 | `activecampaign_erasure` | keyed hash of erased addresses | kept (see below) |

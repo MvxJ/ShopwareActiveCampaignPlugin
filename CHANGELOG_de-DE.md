@@ -1,3 +1,12 @@
+# 0.23.0
+
+* Kundenpräferenzen: Listenzuordnungen erhalten „Vom Kunden verwaltbar“, „Bei Anmeldung anbieten“, eine Position sowie Bezeichnung und Beschreibung je Sprache; Kunden wählen ihre Newsletter-Themen auf der neuen Kontoseite *Newsletter-Themen* (Eintrag in der Kontonavigation und im Kontomenü im Header), Headless-Shops über `GET`/`PATCH /store-api/mvx-active-campaign/preferences`
+* Die Abmeldung von einer Liste hat für diese Liste immer Vorrang; die Anmeldung zu einer einwilligungspflichtigen Liste startet das Newsletter-Double-Opt-in von Shopware, wenn noch keine Einwilligung vorliegt; „Von allen abmelden“ widerruft die Newsletter-Einwilligung; die Seite liest nur lokale Daten (kein Aufruf von ActiveCampaign)
+* Einwilligungs-Checkbox mit Listenauswahl bei Registrierung und Checkout (bei der Anmeldung angebotene Listen); Headless-Shops senden `mvxActiveCampaign: {consent, lists}` mit `/store-api/account/register` und `/store-api/checkout/order`; nur die gewählten Listen werden gespeichert
+* Geändertes Webhook-Verhalten: eine Abmeldung in ActiveCampaign von einer vom Kunden verwaltbaren Liste speichert eine Listenpräferenz und widerruft nicht mehr die gesamte Newsletter-Einwilligung; andere Listen verhalten sich wie bisher
+* Store API: `POST /store-api/mvx-active-campaign/track-event` (eigene Events) und `GET /store-api/mvx-active-campaign/tracking/identity` (Identität für das Site-Tracking) für Headless-Shops; `src/Resources/Schema/StoreApi/openapi.json` dokumentiert alle Store-API-Routen des Plugins in `/store-api/_info/openapi3.json`
+* Datenschutz: Listenpräferenzen (`activecampaign_list_preference`) werden mit der Person gelöscht und exportiert; neuer Einwilligungstyp `list_preference`
+
 # 0.22.0
 
 * Custom Objects (Modul `customObjects`, Enterprise-Tarife): Merkzettel-Einträge und Produktbewertungen registrierter Kunden werden zu ActiveCampaign-Custom-Object-Datensätzen, verknüpft mit dem Kontakt des Kunden und per externer ID (= Shopware-ID) aktualisiert; die Typen werden im neuen Verbindungs-Tab „Custom Objects“ aktiviert

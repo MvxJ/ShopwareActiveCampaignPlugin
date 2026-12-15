@@ -311,6 +311,62 @@ contacts; the e-mail address (lowercased) is the key, the contact id is kept in 
 - Not verified on a live account (`@todo sandbox`): the error of `PUT contacts/{id}` with a taken
   address, the merge errors and the answer of `import/info`.
 
+## Customer preferences and headless
+
+Customers choose the ActiveCampaign lists ("newsletter topics") they want on top of the one
+newsletter consent; headless shops get the same through the Store API.
+
+- **Setup** (connection > *Contacts and lists* > *Edit list mapping*): *Customer can manage* lists
+  appear in the preferences, *Offer at signup* lists (manageable only) at registration and checkout;
+  *Position* sorts them and *Labels* sets a label and description per language (fallback: system
+  default language, then the list name). Lists that are not manageable (including the default list)
+  are never shown.
+- **Rules**: the newsletter recipient stays the consent record and the only double opt-in. A list
+  preference is stored per connection, sales channel and address (`activecampaign_list_preference`,
+  with source, label shown and IP hash). *Unsubscribed* always wins for that list. *Subscribed* is
+  active on a list without consent requirement or with consent; without consent Shopware's newsletter
+  subscribe runs (double opt-in mail per *Settings > Newsletter*, or a direct subscription) and the
+  list shows *Waiting for confirmation*. *Unsubscribe from all* opts the recipient out. Lists without a
+  preference behave as before. Changes are synced through the queue (live lane).
+- **Account page** *Newsletter topics* (`/account/mvx-active-campaign/preferences`, entry in the
+  account sidebar and header menu when a manageable list exists): reads local data only; webhooks and
+  the login refresh keep it current, a list whose change has not reached ActiveCampaign yet shows
+  *Being updated*.
+- **Signup**: the consent checkbox (with a choice when several lists are offered; none chosen = all
+  offered lists) is shown in the registration form and on the checkout confirm page, without lists a
+  logged-in customer already receives. Only the chosen lists are stored; unticked lists get no
+  preference. Guests are offered newsletter lists only (their newsletter recipient carries the lists).
+- **Webhooks**: an unsubscribe or subscribe in ActiveCampaign on a manageable list records the list
+  preference (source `activecampaign`) and leaves the newsletter consent unchanged.
+
+Store API (every storefront function, documented in `src/Resources/Schema/StoreApi/openapi.json`,
+merged into `/store-api/_info/openapi3.json`):
+
+| Storefront function | Store API |
+|---------------------|-----------|
+| Preferences page | `GET`/`PATCH /store-api/mvx-active-campaign/preferences` (logged-in customer, no guests; 20 changes per 10 minutes) |
+| Consent checkbox at registration / checkout | body field `mvxActiveCampaign: {consent, lists}` of `/store-api/account/register` and `/store-api/checkout/order` |
+| CMS form submit / confirm | `POST /store-api/mvx-active-campaign/form/{slotId}`, `POST /store-api/mvx-active-campaign/form/confirm` |
+| Tracking consent | `GET`/`POST /store-api/mvx-active-campaign/tracking-consent` |
+| Custom tracking events | `POST /store-api/mvx-active-campaign/track-event` `{name, data?}` (allowlist, consent, 30 per minute) |
+| Site tracking identification | `GET /store-api/mvx-active-campaign/tracking/identity` → `{siteTracking, trackingAccountId, email}` for prism's `setEmail` |
+
+```bash
+# log in, then read and change the preferences with the context token
+curl -s -X POST "$SHOP/store-api/account/login" -H "sw-access-key: $KEY" -H 'Content-Type: application/json' \
+  -d '{"email":"anna@example.com","password":"secret"}' -D - | grep -i sw-context-token
+curl -s "$SHOP/store-api/mvx-active-campaign/preferences" -H "sw-access-key: $KEY" -H "sw-context-token: $TOKEN"
+# {"lists":[{"listId":"11","label":"Offers","description":null,"status":"subscribed","syncing":false}],"newsletter":{"status":"optIn"},"doubleOptIn":false}
+curl -s -X PATCH "$SHOP/store-api/mvx-active-campaign/preferences" -H "sw-access-key: $KEY" -H "sw-context-token: $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"lists":[{"listId":"11","subscribed":false}]}'
+# 400 for a list the customer cannot manage, 403 without a logged-in customer, 404 without manageable lists
+```
+
+The signup field is read from the main request (`Contact\Preference\SignupConsentRecorder`), so a
+project that decorates the core register or order route and builds its own request must pass it on.
+Not verified on a live account (`@todo sandbox`): that a list status 2 sent for a list the contact
+was never on is shown as "unsubscribed" in ActiveCampaign.
+
 ## Field mapping
 
 Connection page → *Field mapping* (`#/mvx/active/campaign/connection/detail/<id>/fields`). Each
@@ -605,6 +661,9 @@ unsubscribes (GDPR).
   - *subscribe* to a consent list: `optOut`/`notSet` recipients become `optIn` only when the source
     is in *Subscribes that grant newsletter consent* (default: the contact itself on an
     ActiveCampaign form). Recipients are never created.
+  - *subscribe* / *unsubscribe* on a list the customer can manage (list mapping *Customer can
+    manage*, see *Customer preferences and headless*): only the list preference of the address
+    changes; the newsletter consent stays (changed in 0.23.0).
   - *update*: contact field mappings with the direction *ActiveCampaign → Shopware* or *Both*
     write first name, last name, title, birthday and customer custom fields (only reversible
     transformations: trim, yes/no, value map with distinct values, date format). E-mail changes

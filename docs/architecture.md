@@ -40,7 +40,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.22.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Crm`, `CustomObject`, `Ecom`, `Flow`, `Form`,
+Present in 0.23.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Crm`, `CustomObject`, `Ecom`, `Flow`, `Form`,
 `Indexer`, `Lifecycle`, `Log`, `Mapping`, `Migration`, `Privacy`, `Report`, `Rule`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
 
 ### Dependency direction
@@ -61,7 +61,8 @@ Flow\Execution\CrmActionExecutor ──► Crm, Indexer\RecordChangeProcessor; C
 CustomObject (types, schemas, builders, writers, deletes, privacy) ──► Sync, Connection (incl. Write\FeatureAvailabilityRecorder), Contact\Remote, Indexer\Reindexer, Ecom (URLs), Privacy (interfaces), Api
 Crm\Contact\CrmContactResolver ──► Contact\Remote\ContactIdResolver
 Contact\Tag\Rule ──► Rule\Condition (the evaluator ignores rules with ActiveCampaign conditions)
-Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config (Admin\Dashboard also reads Log and Webhook\Inbox)
+Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config (Admin\Dashboard also reads Log and Webhook\Inbox; Storefront and StoreApi also Contact\Preference, Tracking\Event)
+Contact\Preference ──► Contact (consent, source), Indexer\RecordChangeProcessor, Ecom\Url, core newsletter routes; Webhook\Handler ──► Contact\Preference
 Privacy (consent, erasure, export, retention) ──► Sync, Connection, Api, Contact (settings, field mapping, insight cache), Ecom\Delete, Form\Submission, Webhook\Inbox, Log
 Contact\Delete, Ecom\Delete ──► Privacy\Erasure (planner, anonymise message, erasure list); Log, Form, Ecom\Cart ──► Privacy\Retention (pruner interface, settings)
 Form\Submission ──► Privacy\Erasure\EmailHasher; Admin\Controller\PrivacyController, Command\PrivacyEraseCommand ──► Privacy
@@ -359,6 +360,48 @@ Delete\ContactDeleteReaction (SyncedRecordsDeletedEvent) ─► DeleteContactMes
   `requires_consent` (migration 1797465600). `DoubleOptInMode::ActiveCampaign` is reserved: the
   action route rejects it and the contact sync treats a stored value like `shopware`.
 
+## Customer preferences
+
+```
+Storefront\Account\PreferencesController ─► PreferencesPageLoader ─► StoreApi\Route\CustomerPreferencesRoute ◄─ headless clients
+   GET  ─► Contact\Preference\PreferenceReader (ContactRecordLoader, ManageableListProvider, ListPreferenceStore,
+            ListStatusPlanner, RemoteOptOutGuard, SyncStateStore; no ActiveCampaign call)
+   PATCH ─► PreferenceUpdater ─► ListPreferenceStore::save ─ ListPreferencesUpdatedEvent
+            ─► core NewsletterSubscribeRoute (consent missing) | recipients optOut (unsubscribe from all)
+            ─► RecordChangeProcessor (customer, live lane)
+CustomerRegisterEvent | GuestCustomerRegisterEvent | CheckoutOrderPlacedEvent ─► SignupConsentRecorder (main request field mvxActiveCampaign)
+   ─► PreferenceUpdater::signup
+AbstractContactBuilder ─► ListPreferenceStore::forRecords (1 query) ─► ListStatusPlanner::plan(record, connection, blocked, preferences)
+Webhook\Handler\SubscriptionEventHandler ─ ListMappingResolver::isCustomerManageable ─► ListPreferenceStore (source activecampaign)
+Storefront\Account\PreferencesTwigExtension: mvx_active_campaign_preferences_available(), mvx_active_campaign_signup_lists()
+StoreApi\Route\TrackingRoute (track-event, tracking/identity) ─► Tracking\Event\CustomEventTracker ◄─ Storefront\Tracking\TrackingController
+```
+
+- **Planner**: `ListStatusPlanner::candidates()` returns the lists of a contact (`ListCandidate`:
+  consent list, free list, manageable, matching rules); a preference applies to manageable lists only:
+  `unsubscribed` → 2; `subscribed` → 1 on a free list or with consent, 2 on withdrawn consent, not
+  sent while consent is missing. Lists are part of the payload hash, so a change resyncs once.
+- **Keys**: preferences belong to connection + sales channel + address (lower case); the customer id
+  is optional (customer e-mail changes move the rows, `CustomerEmailListener`), so the customer record
+  and the newsletter recipient of one address plan the same lists and guests work through their
+  recipient.
+- **Webhooks** (change of 14): subscribe/unsubscribe on a manageable list writes the preference inside
+  the `EchoSuppressor` write (the new hash is adopted, nothing is sent back); recipients keep their
+  status. Other lists keep the consent behaviour.
+- **Store API**: routes are abstract + decoratable (`AbstractCustomerPreferencesRoute`,
+  `AbstractTrackingRoute`), answers `private, no-store`; `_loginRequired` without guests; rate limits
+  `mvx_active_campaign_preferences` (20/10 min per customer) and `mvx_active_campaign_track_event`
+  (30/min per customer). `Resources/Schema/StoreApi/openapi.json` is merged by Shopware into the Store
+  API schema; the extra body field of the core routes is a schema component only (the core path
+  definitions are not overwritten).
+- **Templates** (block names checked on 6.6.10 and 6.7.17): `page_account_sidebar_link_orders`
+  (menu entry, also in the header account menu), `component_account_register_privacy`,
+  `page_checkout_confirm_tos_control` (inputs with `form="confirmOrderForm"`). Plain Bootstrap markup,
+  no JS plugin.
+- List mapping columns `customer_manageable`, `offer_at_signup`, `position`, `labels` (JSON
+  `{languageId: {label, description}}`, validated by `MappingWriteValidator`) and table
+  `activecampaign_list_preference` (migration 1798934400).
+
 ## Field mapping
 
 ```
@@ -621,7 +664,9 @@ Connection\Removal\WebhookCleanup · Lifecycle\Uninstall\WebhookUninstallCleaner
   `bounce_type`, `bounced_at`. DAL definition read only; `customer.activeCampaignRemoteContacts`.
   List events older than the recorded `at` of their list are ignored (`stale`).
 - **Consent lists** (`NewsletterStatusApplier`): matching newsletter mappings, else the default
-  list, plus customer mappings with `requiresConsent`; list 0 / none = all lists. Unsubscribe:
+  list, plus customer mappings with `requiresConsent`; list 0 / none = all lists. Lists the customer
+  can manage are not consent lists here: their events write the list preference (see *Customer
+  preferences*). Unsubscribe:
   recipients `optOut`. Subscribe: `optOut|notSet` → `optIn` (confirmedAt = event time) only for
   sources in `webhook_subscribe_sources` (default `["public"]`). Free lists only record the remote
   status; `Contact\Consent\RemoteOptOutGuard` (one query per batch) makes `ListStatusPlanner` omit a
@@ -989,7 +1034,7 @@ Monolog channel activecampaign ─► Log\RedactingProcessor (every handler)
   `SubjectDataProviderInterface` (export): sync state (by record id), remote contacts (address,
   customer, recipient), event tags, carts (customer), form submissions (reduced to the consent proof:
   address, values, IP hash, tokens removed, `email_hash` replaced by the keyed hash, open submissions
-  expire), webhook events (address in the payload, case-insensitive `LIKE`), log entries (record id).
+  expire), webhook events (address in the payload, case-insensitive `LIKE`), log entries (record id), list preferences (address, customer).
   `Privacy\NoPersonalData` lists the tables without personal data and the erasure list;
   `PersonalDataCoverageTest` checks that every table of `PluginTables::ALL` is covered.
   `messenger_messages` is not cleaned (serialized; seconds until delivery).

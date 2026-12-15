@@ -1,3 +1,12 @@
+# 0.23.0
+
+* Customer preferences: list mappings get "Customer can manage", "Offer at signup", a position and a label and description per language; customers choose their newsletter topics on the new account page *Newsletter topics* (menu entry in the account sidebar and the header account menu), headless shops through `GET`/`PATCH /store-api/mvx-active-campaign/preferences`
+* Unsubscribing from one list always wins for that list; subscribing to a list that needs consent starts Shopware's newsletter double opt-in when the customer has no consent yet; "Unsubscribe from all" withdraws the newsletter consent; the page reads local data only (no ActiveCampaign call)
+* Consent checkbox with list choice at registration and checkout (lists offered at signup); headless shops send `mvxActiveCampaign: {consent, lists}` with `/store-api/account/register` and `/store-api/checkout/order`; only the chosen lists are stored
+* Changed webhook behaviour: an unsubscribe in ActiveCampaign from a list the customer can manage records a list preference and no longer withdraws the whole newsletter consent; other lists behave as before
+* Store API: `POST /store-api/mvx-active-campaign/track-event` (custom events) and `GET /store-api/mvx-active-campaign/tracking/identity` (site tracking identity) for headless shops; `src/Resources/Schema/StoreApi/openapi.json` documents every Store API route of the plugin in Shopware's `/store-api/_info/openapi3.json`
+* Privacy: list preferences (`activecampaign_list_preference`) are erased and exported with the person; new consent type `list_preference`
+
 # 0.22.0
 
 * Custom objects (module `customObjects`, Enterprise plans): wishlist items and product reviews of registered customers become ActiveCampaign custom object records related to the customer's contact, upserted by external id (= Shopware id); switch the types on in the new connection tab "Custom objects"
