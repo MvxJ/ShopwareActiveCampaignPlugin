@@ -40,6 +40,7 @@ use Shopware\Core\Framework\Test\TestCaseBase\IntegrationTestBehaviour;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\Test\Integration\Traits\OrderFixture;
 use Shopware\Core\Test\TestDefaults;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -320,6 +321,33 @@ final class FieldMappingTest extends TestCase
 
         $this->db()->executeStatement('DELETE FROM `activecampaign_connection` WHERE `id` = ?', [Uuid::fromHexToBytes($second)]);
         static::assertSame(0, $this->countRows('SELECT COUNT(*) FROM `activecampaign_remote_field` WHERE `connection_id` = ?', [Uuid::fromHexToBytes($second)]));
+    }
+
+    public function testQueuedDefaultsOfAConnectionDeletedMeanwhileAreSkippedNotRetried(): void
+    {
+        $connectionId = $this->connectionId;
+        $db = $this->db();
+        // the connection is deleted while the handler reads the fields from ActiveCampaign
+        $body = new class(static function () use ($db, $connectionId): void {
+            $db->executeStatement('DELETE FROM `activecampaign_connection` WHERE `id` = ?', [Uuid::fromHexToBytes($connectionId)]);
+        }) implements \IteratorAggregate {
+            public function __construct(private readonly \Closure $onRead)
+            {
+            }
+
+            public function getIterator(): \Generator
+            {
+                ($this->onRead)();
+                yield '{"fields":[],"fieldOptions":[],"fieldRels":[],"meta":{"total":"0"}}';
+            }
+        };
+        $this->activeCampaign->override('GET', 'fields', new MockResponse($body, ['http_code' => 200, 'response_headers' => ['content-type' => 'application/json']]));
+        $this->memoryTransport(QueueName::LIVE)->reset();
+
+        $this->service(CreateDefaultFieldMappingsHandler::class)(new CreateDefaultFieldMappingsMessage($connectionId));
+
+        static::assertFalse($this->connectionExists($connectionId));
+        static::assertSame([], [...$this->memoryTransport(QueueName::LIVE)->getSent()], 'no retry is queued');
     }
 
     /**
