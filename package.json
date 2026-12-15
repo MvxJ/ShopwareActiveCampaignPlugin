@@ -10,7 +10,7 @@
         "lint": "npm run lint:js && npm run lint:scss",
         "lint:js": "eslint src/Resources/app",
         "lint:scss": "stylelint \"src/Resources/app/**/*.scss\" --allow-empty-input",
-        "test": "node --test \"tests/js/*.test.mjs\""
+        "test": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 \"tests/js/*.test.mjs\""
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
