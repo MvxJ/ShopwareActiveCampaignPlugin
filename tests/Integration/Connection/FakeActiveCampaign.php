@@ -36,6 +36,12 @@ final class FakeActiveCampaign
 
     private int $nextId = 1000;
 
+    /** @var array<int, array<int, int>> list statuses of contacts: contact id => list id => status (1 active, 2 unsubscribed) */
+    public array $contactListStatus = [];
+
+    /** @var array<int, array<string, mixed>> DeepData connections of other integrations: id => connection (GET connections) */
+    public array $ecomConnections = [];
+
     /** @var array<int, array<int, string>> custom field values: contact id => field id => value */
     public array $fieldValues = [];
 
@@ -178,7 +184,7 @@ final class FakeActiveCampaign
         return match (true) {
             $method === 'GET' && $path === 'users/me' => self::json(['user' => ['id' => '1', 'username' => 'admin', 'email' => 'admin@' . $host]]),
             $method === 'GET' && $path === 'settings/account' => self::json(['account' => ['account' => 'shop.activehosted.com', 'name' => 'Account ' . $host]]),
-            $method === 'GET' && $path === 'connections' => self::json(['connections' => [], 'meta' => ['total' => '0']]),
+            $method === 'GET' && $path === 'connections' => $this->listConnections($query),
             str_starts_with($path, 'customObjects/') => $this->customObjectEndpoint($method, $path, self::decode($body)),
             $method === 'POST' && $path === 'connections' => $this->createdConnection($body),
             $method === 'DELETE' && str_starts_with($path, 'connections/') => self::json([]),
@@ -407,7 +413,9 @@ final class FakeActiveCampaign
             $method === 'GET' && $id !== null => isset($this->contacts[$id]) ? self::json(['contact' => ['id' => (string) $id, 'email' => $this->contacts[$id]]]) : self::json(['message' => 'No Result found'], 404),
             $method === 'PUT' && $id !== null => $this->updateContact($id, $email),
             $method === 'DELETE' && $id !== null => isset($this->contacts[$id]) ? $this->deleteContact($id) : self::json(['message' => 'No Result found'], 404),
-            $method === 'GET' && $path === 'contacts' => self::json(['contacts' => $this->findContacts($query['email'] ?? null), 'meta' => ['total' => '0']]),
+            $method === 'GET' && $path === 'contacts' && isset($query['email']) => self::json(['contacts' => $this->findContacts($query['email']), 'meta' => ['total' => '0']]),
+            $method === 'GET' && $path === 'contacts' && array_diff(array_keys($query), ['limit', 'offset', 'id_greater', 'listid', 'status', 'orders']) === [] => $this->listContacts($query),
+            $method === 'GET' && $path === 'contacts' => self::json(['contacts' => [], 'meta' => ['total' => '0']]),
             $method === 'POST' && $path === 'contactLists' => self::json(['contactList' => ['id' => (string) $this->nextId++] + (\is_array($body['contactList'] ?? null) ? $body['contactList'] : [])]),
             $method === 'POST' && $path === 'notes' => self::json(['note' => ['id' => (string) $this->nextId++]], 201),
             $method === 'POST' && $path === 'contactAutomations' => self::json(['contactAutomation' => ['id' => (string) $this->nextId++] + (\is_array($body['contactAutomation'] ?? null) ? $body['contactAutomation'] : [])], 201),
@@ -466,7 +474,10 @@ final class FakeActiveCampaign
                 $found[] = ['id' => (string) $storedId] + $item;
             }
 
-            return self::json([$key . 's' => $found, 'meta' => ['total' => (string) \count($found)]]);
+            $limit = is_numeric($query['limit'] ?? null) ? (int) $query['limit'] : 20;
+            $offset = is_numeric($query['offset'] ?? null) ? (int) $query['offset'] : 0;
+
+            return self::json([$key . 's' => \array_slice($found, $offset, $limit), 'meta' => ['total' => (string) \count($found)]]);
         }
         if ($method === 'POST' && $id === null) {
             if ($customers) {
@@ -834,6 +845,133 @@ final class FakeActiveCampaign
         $this->batches[$batchId] = $failed;
 
         return self::json(['success' => 1, 'queued_contacts' => \count($contacts), 'batchId' => $batchId, 'message' => 'Contact import queued']);
+    }
+
+    /**
+     * A DeepData connection of another integration (e.g. service "mothership").
+     */
+    public function addEcomConnection(string $service, string $externalId, string $name): int
+    {
+        $id = $this->nextId++;
+        $this->ecomConnections[$id] = ['service' => $service, 'externalid' => $externalId, 'name' => $name, 'status' => '1', 'syncStatus' => '0', 'linkUrl' => 'https://shop.example.com'];
+
+        return $id;
+    }
+
+    /**
+     * @param array<string, mixed> $attributes
+     */
+    public function addEcomRecord(bool $customer, array $attributes): int
+    {
+        $id = $this->nextId++;
+        if ($customer) {
+            $this->ecomCustomers[$id] = $attributes;
+        } else {
+            $this->ecomOrders[$id] = $attributes;
+        }
+
+        return $id;
+    }
+
+    /**
+     * @param list<int> $unsubscribedLists lists the contact unsubscribed from
+     */
+    public function addContact(string $email, array $unsubscribedLists = []): int
+    {
+        $id = $this->upsert($email);
+        foreach ($unsubscribedLists as $list) {
+            $this->contactListStatus[$id][$list] = 2;
+        }
+
+        return $id;
+    }
+
+    public function addField(string $title, string $perstag, string $type = 'text'): int
+    {
+        $id = $this->nextId++;
+        $this->fields[$id] = ['title' => $title, 'type' => $type, 'perstag' => $perstag, 'options' => [], 'lists' => []];
+
+        return $id;
+    }
+
+    /**
+     * An account in which another shop integration (Mothership) was used: its DeepData connection
+     * with customers and orders keyed by order number, contacts (one unsubscribed from $listId, one
+     * only in ActiveCampaign) and three of its contact fields. Orders: order number => e-mail.
+     *
+     * @param array<string, string> $orders
+     * @param list<string>          $contacts
+     *
+     * @return array{connection: int, customers: array<string, int>, orders: array<string, int>, contacts: array<string, int>, fields: array<string, int>}
+     */
+    public function seedOtherIntegration(array $orders, array $contacts, ?string $unsubscribed = null, int $listId = 1, string $updatedAt = '2026-01-10T10:00:00+00:00'): array
+    {
+        $connection = $this->addEcomConnection('mothership', 'shop-1', 'Mothership – My shop');
+        $seed = ['connection' => $connection, 'customers' => [], 'orders' => [], 'contacts' => [], 'fields' => []];
+        foreach ($orders as $number => $email) {
+            $seed['customers'][$email] ??= $this->addEcomRecord(true, ['connectionid' => (string) $connection, 'externalid' => 'ms-' . md5($email), 'email' => $email, 'acceptsMarketing' => '1']);
+            $seed['orders'][(string) $number] = $this->addEcomRecord(false, [
+                'connectionid' => (string) $connection, 'customerid' => (string) $seed['customers'][$email], 'externalid' => (string) $number,
+                'orderNumber' => (string) $number, 'email' => $email, 'totalPrice' => '10000', 'currency' => 'EUR', 'updated_date' => $updatedAt,
+            ]);
+        }
+        foreach ([...$contacts, ...array_values($orders)] as $email) {
+            $seed['contacts'][$email] = $this->addContact($email, $email === $unsubscribed ? [$listId] : []);
+        }
+        $seed['fields'] = [
+            'MS_LAST_ORDER_DATE' => $this->addField('Last order date', 'MS_LAST_ORDER_DATE', 'date'),
+            'MS_TOTAL_SPENT' => $this->addField('Total spent', 'MS_TOTAL_SPENT'),
+            'MS_ABANDONED_CART_PRODUCT' => $this->addField('Abandoned cart product', 'MS_ABANDONED_CART_PRODUCT'),
+        ];
+
+        return $seed;
+    }
+
+    /**
+     * @param array<mixed> $query
+     */
+    private function listConnections(array $query): MockResponse
+    {
+        $filters = \is_array($query['filters'] ?? null) ? $query['filters'] : [];
+        $found = [];
+        foreach ($this->ecomConnections as $id => $connection) {
+            foreach ($filters as $field => $value) {
+                if (self::scalar($connection[$field] ?? null) !== self::scalar($value)) {
+                    continue 2;
+                }
+            }
+            $found[] = ['id' => (string) $id] + $connection;
+        }
+
+        return self::json(['connections' => $found, 'meta' => ['total' => (string) \count($found)]]);
+    }
+
+    /**
+     * Contacts in id order: `id_greater`, `listid` with `status`, `limit` and `offset`.
+     *
+     * @param array<mixed> $query
+     */
+    private function listContacts(array $query): MockResponse
+    {
+        $after = is_numeric($query['id_greater'] ?? null) ? (int) $query['id_greater'] : 0;
+        $list = is_numeric($query['listid'] ?? null) ? (int) $query['listid'] : null;
+        $status = is_numeric($query['status'] ?? null) ? (int) $query['status'] : null;
+        $found = [];
+        if ($status !== null && $list === null) {
+            return self::json(['contacts' => [], 'meta' => ['total' => '0']]);
+        }
+        $ids = array_keys($this->contacts);
+        sort($ids);
+        foreach ($ids as $id) {
+            if ($id <= $after || ($list !== null && ($this->contactListStatus[$id][$list] ?? null) !== ($status ?? 1))) {
+                continue;
+            }
+            $found[] = ['id' => (string) $id, 'email' => $this->contacts[$id]];
+        }
+        $limit = is_numeric($query['limit'] ?? null) ? (int) $query['limit'] : 20;
+        $offset = is_numeric($query['offset'] ?? null) ? (int) $query['offset'] : 0;
+
+        return self::json(['contacts' => \array_slice($found, $offset, $limit), 'meta' => ['total' => (string) \count($found)]]);
     }
 
     private function createdConnection(?string $body): MockResponse
