@@ -29,6 +29,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Rule`        | Rule Builder conditions                                                      |
 | `Cms`         | CMS element data resolvers and structs (forms)                               |
 | `Form`        | CMS form use cases: slot config, validation, submissions, double opt-in, queue, contact form (module cmsForms) |
+| `Coupon`      | Coupon campaigns: unique promotion codes per contact, pool refill, automation endpoint, redemption (module coupons) |
 | `Admin`       | Administration API controllers and the dashboard reader                      |
 | `Log`         | Event log: Monolog handler and masking processor, table access, pruning       |
 | `Privacy`     | GDPR: consents, erasure (delete modes, forget me, erasure list), export, retention |
@@ -41,7 +42,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.24.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Crm`, `CustomObject`, `Ecom`, `Flow`, `Form`,
+Present in 0.27.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Coupon`, `Crm`, `CustomObject`, `Ecom`, `Flow`, `Form`,
 `Health`, `Indexer`, `Lifecycle`, `Log`, `Mapping`, `Migration`, `Privacy`, `Report`, `Rule`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
 
 ### Dependency direction
@@ -70,6 +71,8 @@ Contact\Delete, Ecom\Delete ──► Privacy\Erasure (planner, anonymise messag
 Form\Submission ──► Privacy\Erasure\EmailHasher; Admin\Controller\PrivacyController, Command\PrivacyEraseCommand ──► Privacy
 Sync\Engine (FailureRecorder, OperationRetrier) ──► Connection\Write\ConnectionStatusRecorder ──► Log (category only)
 Sync\Resync ──► Indexer\RecordChangeProcessor; Contact\Insight ──► Sync, Connection, Api
+Coupon (campaigns, issuer, pool, endpoint, redemption) ──► Sync, Connection, Webhook (inbox, InboundGuard, handler interface), Mapping\Field\Remote, Contact\Tag\Remote, Tracking (consent, EventTracker), Privacy (interfaces, EmailHasher), Health (contributor interface), Api
+Form\Queue, Flow (FlowActionConfig) ──► Coupon; Tracking\Setup ──► Coupon\Redemption (event name), Connection\Cache
 Log depends on Api\Logging\Redactor only; every layer logs through the channel `activecampaign`
 ```
 
@@ -937,6 +940,28 @@ Admin\Controller\CustomObjectController (/connection/{id}/custom-objects[/provis
 - Migration 1798848000: sync state columns, `custom_object_settings`, `activecampaign_custom_object_schema`.
 - Cut: subscriptions and reservations (no core entity), generic DAL mapper, product change fan-out to
   wishlist items, `hasMany` and non-contact relations, sync from ActiveCampaign.
+
+## Coupons
+
+Module `coupons`, see [reference.md](reference.md#coupon-codes). `Coupon\Campaign` (plain SQL store,
+value objects, input checks), `Coupon\Assignment` (reservations with `FOR UPDATE SKIP LOCKED`, the
+generated column `active_subject` = keyed e-mail hash while reserved or sent, unique per campaign),
+`Coupon\Issue` (issuer, reissue rule, queue message), `Coupon\Pool` (refill with the core
+`PromotionCodeService`, scheduled task, maintenance), `Coupon\Controller` + `Coupon\Webhook` (automation
+endpoint through the webhook inbox; `ModuleBoundWebhookEventHandlerInterface` lets the inbox process
+the event with the coupons module instead of the webhooks module), `Coupon\Redemption`,
+`Coupon\Privacy` (eraser, export, `AnonymizedFieldSourceInterface` for the anonymisation) and
+`Coupon\Health` (`HealthCheckContributorInterface`). Shopware's own code tables are only read, except
+the payload of expired codes. Campaigns are not DAL entities: the administration uses the action
+routes of `Admin\Controller\CouponController`.
+
+## Storefront HTTP cache
+
+Every storefront page dispatches `AddCacheTagEvent('mvx-active-campaign-storefront')`
+(`Storefront\Tracking\TrackingPageSubscriber`). `Connection\Cache\StorefrontCacheInvalidator`
+invalidates that tag when a connection or its sales channels are written or deleted, when a key of the
+plugin configuration changes and when the tracking setup finds a new site tracking account id, so
+tracking and form settings never wait for the cache to expire.
 
 ## Administration
 

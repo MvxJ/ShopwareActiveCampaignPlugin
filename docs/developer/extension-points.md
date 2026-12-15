@@ -23,6 +23,9 @@ to `Mvx\ActiveCampaign\`. The behaviour of the modules is described in [referenc
 | `Contact\Field\ContactFieldContributorInterface` | yes | Add custom field values to contact payloads (by descending tag priority; must be deterministic, batched) |
 | `CustomObject\Type\CustomObjectTypeInterface` | yes | Define a custom object type (schema, version, source entity); decorate an existing type to add fields, see [reference.md](reference.md#custom-objects-wishlists-reviews) |
 | `Webhook\Handler\WebhookEventHandlerInterface` | yes | Apply one kind of webhook event in Shopware (idempotent) |
+| `Webhook\Handler\ModuleBoundWebhookEventHandlerInterface` | yes | A webhook event handler of another module than `webhooks` (processed when that module is on) |
+| `Privacy\Erasure\AnonymizedFieldSourceInterface` | yes | Further ActiveCampaign fields blanked when a contact is anonymised |
+| `Health\HealthCheckContributorInterface` | yes | Further checks of the health report (database only) |
 | `Sync\Metadata\MetadataRefresherInterface` | yes | Refresh a cache of ActiveCampaign metadata hourly |
 | `Connection\Removal\ConnectionRemoteCleanupInterface` | yes | Remove remote data a connection created, before it is deleted |
 | `Privacy\Erasure\LocalDataEraserInterface` | yes | Erase a person from your own tables ("forget me") |

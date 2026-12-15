@@ -24,6 +24,7 @@ Inne języki: [English](../en/index.md) · [Deutsch](../de/index.md)
 14. [Rozwiązywanie problemów](14-troubleshooting.md)
 15. [FAQ](15-faq.md)
 16. [Odinstalowanie](16-uninstall.md)
+17. [Kody rabatowe dla automatyzacji](17-coupons.md)
 
 ## Jak działa wtyczka – w minutę
 
@@ -54,3 +55,4 @@ Inne języki: [English](../en/index.md) · [Deutsch](../de/index.md)
 | CRM | Deale, pipeline'y, konta firmowe, notatki i zadania z zamówień | plan z dealami (CRM) | wyłączony |
 | Obiekty niestandardowe | Listy życzeń i opinie o produktach jako rekordy obiektów niestandardowych | Enterprise (obiekty niestandardowe) | wyłączony |
 | Raporty | Raporty kampanii, automatyzacji, celów i e-commerce w panelu administracyjnym | każdy plan (część zależy od planu) | zawsze |
+| Kody rabatowe | Unikalne kody promocji Shopware dla każdego kontaktu w polu ActiveCampaign, uzupełniane automatycznie | każdy plan | wyłączony |

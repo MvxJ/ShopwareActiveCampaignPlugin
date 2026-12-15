@@ -24,6 +24,7 @@ Other languages: [Deutsch](../de/index.md) · [Polski](../pl/index.md)
 14. [Troubleshooting](14-troubleshooting.md)
 15. [FAQ](15-faq.md)
 16. [Uninstalling](16-uninstall.md)
+17. [Coupon codes for automations](17-coupons.md)
 
 ## How the plugin works in one minute
 
@@ -53,3 +54,4 @@ Other languages: [Deutsch](../de/index.md) · [Polski](../pl/index.md)
 | CRM | Deals, pipelines, accounts, notes and tasks from orders | plan with deals (CRM) | off |
 | Custom objects | Wishlists and product reviews as custom object records | Enterprise (custom objects) | off |
 | Reports | Campaign, automation, goal and e-commerce reports in the administration | every plan (parts depend on the plan) | always |
+| Coupon codes | Unique Shopware promotion codes per contact in an ActiveCampaign field, refilled automatically | every plan | off |

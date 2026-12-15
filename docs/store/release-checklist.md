@@ -46,6 +46,11 @@ covers the response shapes once the secrets `AC_SANDBOX_URL` and `AC_SANDBOX_KEY
 - [ ] **Reports**: `/ai/ecom/revenueSummary` shape, conversions list path and `with_counts` fields,
       campaign status and type codes
 - [ ] **Privacy**: placeholder domain `.invalid` for anonymised contacts, partial `PUT ecomCustomers/{id}`
+- [ ] **Coupon codes**: payload of the automation *Webhook* action (form-encoded `contact[id]`,
+      `contact[email]`, with or without `type`; log one request), whether ActiveCampaign retries a non-2xx
+      answer, `POST /fieldValues` on a text field followed by "Wait until SW_COUPON_<KEY> is not blank" in
+      a real automation (time from entering the automation to the e-mail with `%SW_COUPON_<KEY>%`), the
+      event `coupon_redeemed` and the tag on the contact after a storefront order with the code
 
 Fix what differs, remove the `@todo sandbox` markers and the "Not verified" notes in
 [reference.md](../developer/reference.md).

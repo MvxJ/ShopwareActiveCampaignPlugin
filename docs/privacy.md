@@ -123,6 +123,7 @@ your account (`@todo sandbox`). List them in your cookie policy.
 | `activecampaign_cart` | cart snapshot of a customer | converted/expired after `cartHistoryDays` (30), abandoned at least until the recovery link expires |
 | `activecampaign_form_submission` | e-mail, form values, IP hash, consent text | values blanked after `formRetentionDays` (30); the consent proof stays |
 | `activecampaign_list_preference` | e-mail, customer id, chosen lists, source, label shown, IP hash | while the person's data exists (erased and exported with the person) |
+| `activecampaign_coupon_assignment` | keyed e-mail hash, ActiveCampaign contact id, customer id, code, order number | while the person's data exists; erasure removes the link to the person and keeps the code (never given again); exported with the person |
 | `activecampaign_webhook_event` | payload of ActiveCampaign webhooks | processed/ignored after 7 days, failed after `webhookRetentionDays` (30) |
 | `activecampaign_log` | masked messages, record ids | `logRetentionDays` (30) |
 | `activecampaign_erasure` | keyed hash of erased addresses | kept (see below) |
@@ -130,8 +131,12 @@ your account (`@todo sandbox`). List them in your cookie policy.
 
 Sync state rows of custom object records (wishlist items, reviews) are erased and exported with the
 customer (`CustomObject\Privacy\CustomObjectRecordStates`). Tables of configuration, ActiveCampaign
-metadata, custom object schemas, reports (aggregated) and CRM accounts (companies) hold no personal data (`Privacy\NoPersonalData`). The cleanup runs daily (scheduled task
+metadata, custom object schemas, coupon campaigns, reports (aggregated) and CRM accounts (companies) hold no personal data (`Privacy\NoPersonalData`). The cleanup runs daily (scheduled task
 `mvx_active_campaign.sync_prune`).
+
+**Coupon codes**: anonymising a contact in ActiveCampaign also blanks the coupon fields
+(`SW_COUPON_*`) of the connection's campaigns. Shopware writes the customer's name into the payload of
+a used promotion code; that is order data of the core, not of the plugin.
 
 **Log masking**: every record of the `activecampaign` log channel is masked before any handler sees
 it (e-mail addresses, phone numbers, names, addresses, secrets), so the shop's log files and the

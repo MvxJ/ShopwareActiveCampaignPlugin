@@ -20,6 +20,7 @@ A disabled module does nothing.
 | CMS forms         | `MvxActiveCampaign.config.cmsForms`         | off     |
 | Flow Builder      | `MvxActiveCampaign.config.flowBuilder`      | off     |
 | Rule Builder      | `MvxActiveCampaign.config.ruleBuilder`      | off     |
+| Coupon codes      | `MvxActiveCampaign.config.coupons`          | off     |
 | Site tracking     | `MvxActiveCampaign.config.siteTracking`     | off     |
 | Event tracking    | `MvxActiveCampaign.config.eventTracking`    | off     |
 
@@ -940,7 +941,7 @@ The Shopping Experiences get a block category **ActiveCampaign** with these bloc
 
 | Block / element                         | What it does                                                        |
 |-----------------------------------------|---------------------------------------------------------------------|
-| ActiveCampaign form (`mvx-ac-form`)     | Native form: fields, list, tags, automation, consent, texts          |
+| ActiveCampaign form (`mvx-ac-form`)     | Native form: fields, list, tags, coupon campaign, automation, consent, texts |
 | ActiveCampaign newsletter sign-up (`mvx-ac-newsletter`) | Native preset: e-mail, optional first name, a list   |
 | ActiveCampaign form (embed) (`mvx-ac-form-embed`) | A form designed in ActiveCampaign, loaded after cookie consent |
 | Text, image and ActiveCampaign form     | Three columns (one on small screens) with a newsletter element      |
@@ -1023,6 +1024,69 @@ Not verified on a live account (`@todo sandbox`): the answer of `POST /contactAu
 contact already in the automation (taken as done on 422), the form host and embed code of
 floating and modal forms, and whether `GET /forms` reports the form type (the element lets you
 choose it).
+
+## Coupon codes
+
+Module `coupons` (off by default; switch it on in the plugin configuration and on the connection).
+A **coupon campaign** (`activecampaign_coupon_campaign`, per connection, unique `key`) links a Shopware
+promotion with individual codes to one ActiveCampaign text field (default `SW_COUPON_<KEY>`). Every
+person gets one code per campaign; the code is written with `POST /fieldValues` and used in e-mails as
+`%SW_COUPON_<KEY>%`. User guide: [Coupon codes for automations](../user-guide/en/17-coupons.md).
+
+| Trigger | Entry point | Notes |
+|---|---|---|
+| CMS form | slot config `couponCampaignId`, step `coupon` of `SubmitFormHandler` | after the tags, before the automation (the code is in the field when the automation starts) |
+| Flow Builder | action `action.mvx_active_campaign.issue_coupon` (`campaignId`, connection bound, no consent needed) | `Coupon\Flow\CouponActionExecutor` |
+| Automation | `POST /api/mvx-active-campaign/coupon/{connectionId}/{webhookToken}/{campaignKey}` | webhook action of an automation; follow it with "Wait until SW_COUPON_<KEY> is not blank" |
+| Command line | `mvx-active-campaign:coupons:issue <campaign> <email> [--dry-run]` | runs at once |
+
+**Automation endpoint.** Same checks as the webhook endpoint (shared `Webhook\Security\InboundGuard`:
+body size 413, failed authentications 429, token and optional `X-Mvx-Signature` 403, module or campaign
+off and unknown keys 202 `ignored`, never 410). It accepts form-encoded or JSON `contact[id]` and/or
+`contact[email]`, stores only the campaign key and these two values in the webhook inbox (type
+`coupon_request`, dedupe per minute) and answers 202; `Coupon\Webhook\CouponRequestHandler` queues an
+`IssueCouponMessage`. The URL contains the connection's webhook token: rotating it changes the URL.
+
+**Issuing** (`Coupon\Issue\CouponIssuer`): an active assignment (reserved or sent) of the person keeps
+its code; it is replaced (old row `void`) only when the code was deleted or used in Shopware, belongs to
+another promotion than the campaign's or passed its own validity. A new code is reserved with
+`SELECT ... FOR UPDATE SKIP LOCKED` (MySQL 8 / MariaDB 10.6+) on the free codes of the promotion (no
+payload, not assigned); unique keys on the code and on (campaign, active person) are the last line.
+Without a free code an inline refill of up to 20 codes runs; when that fails, `PoolExhaustedException`
+is retried with backoff (`OperationRetrier`) and the field is not written. A failed field write keeps
+the reservation (`reserved`), so the retry writes the same code. An unusable campaign (inactive, no
+field, promotion missing, inactive, expired or without individual codes) is a permanent error.
+
+**Pool** (`Coupon\Pool\PoolRefiller`): below `low_watermark` free codes the core
+`PromotionCodeService::addIndividualCodes()` adds `refill_batch` codes (at most `max_codes` in total;
+one refill per campaign at a time). Status `ok`, `low`, `exhausted` or `broken` (`status_reason`:
+`promotion_missing`, `promotion_inactive`, `promotion_expired`, `individual_codes_off`,
+`pattern_exhausted`, `max_codes_reached`). Scheduled task `coupon_pool` (15 min,
+`Coupon\Pool\CouponMaintenance`): refill, expiry, and reservations older than 30 days are deleted (codes
+return to the pool). A `RefillPoolMessage` follows an issue that left fewer free codes than the
+watermark. Statuses appear in the health check (`coupons:<campaign id>`: low warning, exhausted or
+broken critical) and the administration.
+
+**Validity per code** (`code_ttl_days`, optional): the assignment gets `expires_at`; the maintenance
+sets a payload on the expired Shopware code (core accepts only codes without payload) and marks the
+assignment `expired`.
+
+**Redemption** (`Coupon\Redemption\CouponRedemptionSubscriber`, `CheckoutOrderPlacedEvent`): promotion
+line items with `payload.code` are matched to active assignments of campaigns of that promotion →
+`redeemed` with order id and number. Orders created in the administration
+(`AdminSalesChannelApiSource`) do not count. Queued: `CouponRedeemedMessage` (tag `redeemed_tag`,
+default `coupon-redeemed-<key>`, on the contact the code was given to) and, with `track_redeemed`, the
+connection's event tracking and the visitor's tracking consent (as for `order_placed`), the tracked
+event `coupon_redeemed` (data: key, code, order number). The event name is registered with the tracking
+setup when the module is on.
+
+Admin API (`/api/_action/mvx-active-campaign/coupons/{connectionId}`, ACL `activecampaign_connection:read`
+/ `:update`): `GET` list with statistics, `GET /options`, `POST`, `PATCH /{id}`, `DELETE /{id}`,
+`POST /{id}/refill`, `POST /{id}/field` (creates `SW_COUPON_<KEY>`), `GET /{id}/url` (full URL, editors).
+
+**Not verified on a live account** (`@todo sandbox`): the payload of the automation webhook action
+(form-encoded `contact[...]` assumed, probably without `type`) and whether ActiveCampaign retries a
+failed call (assumed not; the endpoint always answers 2xx quickly).
 
 ## Administration
 

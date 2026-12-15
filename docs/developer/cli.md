@@ -40,6 +40,11 @@ bin/console mvx-active-campaign:sync:retry-failed [--entity=customer] [--include
 bin/console mvx-active-campaign:webhooks:register [--connection=<id>]
 bin/console mvx-active-campaign:metadata:refresh [--queue]
 bin/console mvx-active-campaign:status [--format=json]
+
+# coupon codes: give a contact a code (same code when it has one), top up pools, show pools
+bin/console mvx-active-campaign:coupons:issue welcome anna@example.com [--dry-run] [--connection=<id>]
+bin/console mvx-active-campaign:coupons:refill [welcome] [--force] [--format=json]
+bin/console mvx-active-campaign:coupons:status [--connection=<id>] [--format=json]
 ```
 
 `--type` values: `contact`, `ecom_customer`, `ecom_order`, `product`, `account`, `deal`,
@@ -47,7 +52,8 @@ bin/console mvx-active-campaign:status [--format=json]
 `--queue` hands it to a worker like the hourly task. `status` reads the database only: the module
 flags, per connection the status, the last test and its error, since when it fails, the synced,
 pending, failed (retrying), given-up and skipped records and the last sync per type and the latest
-resync run, and per transport the messages and the age of the oldest one.
+resync run, and per transport the messages and the age of the oldest one. `coupons:status` and
+`coupons:refill` exit with `1` when an active campaign is exhausted or broken.
 
 Other commands: `mvx-active-campaign:cleanup-remote` (see [Two-way sync](reference.md#two-way-sync-webhooks)),
 `mvx-active-campaign:privacy:erase` (see [Privacy](reference.md#privacy-gdpr)). Both, and `sync:full --force`,
