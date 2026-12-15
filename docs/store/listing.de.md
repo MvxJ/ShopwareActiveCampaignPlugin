@@ -54,6 +54,7 @@ Mehrere ActiveCampaign-Konten pro Shop. Administration auf Deutsch, Englisch und
 - Newsletter-Themen: Kunden verwalten ihre Listen im Kundenkonto und bei der Registrierung
 - Telefonnummern in E.164 und getrennte SMS-/WhatsApp-Einwilligungen (Registrierung, Checkout, Kundenkonto, Formulare) als ActiveCampaign-Kontaktfelder, Widerrufe sofort synchronisiert
 - Zuordnung eigener Felder mit Transformationen, Vorschau und Feldanlage
+- Migrationsassistent für Shops, die von einer anderen Integration wechseln (Mothership, Automation People, …): Probelauf mit Bericht, Kontakte, Bestellungen und Felder ohne Duplikate verknüpft, in ActiveCampaign wird nichts gelöscht
 - Tags aus Rule-Builder-Regeln und Ereignissen, manuell gesetzte Tags bleiben unberührt
 - E-Commerce DeepData: Kunden, Bestellungen, Erstattungen und Stornos, historischer Import
 - Abgebrochene Warenkörbe mit signiertem Wiederherstellungslink

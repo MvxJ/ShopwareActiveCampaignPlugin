@@ -1247,6 +1247,87 @@ The customer's record tab shows the consents.
 list skips ActiveCampaign's SMS confirmation; whether webhooks of type `update` deliver the values of
 `SW_*_CONSENT` in `contact[fields]`; whether an SMS STOP reply arrives as `unsubscribe` of the SMS list.
 
+## Migration from another integration
+
+Namespace `IntegrationMigration`. User guide: [Migration from another integration](../user-guide/en/20-migration.md).
+A merchant who used another integration (Mothership, Automation People, the ActiveCampaign app …)
+links its contacts, e-commerce customers, orders and fields instead of duplicating them. The migration
+itself never deletes or changes anything in ActiveCampaign; it only writes local state.
+
+**Detect** (`Detect\IntegrationDetector`, a handful of `GET` requests): `GET /connections` without the
+plugin's own (its `deep_data_connection_id`, or `service=shopware` with the connection id as external
+id), per candidate `GET /ecomOrders` and `/ecomCustomers` with `filters[connectionid]` and `limit=1`
+(totals; newest order by `orders[updated_date]=DESC` for the warning `recent_writes`, younger than an
+hour), the contact total, `GET /fields` and `GET /tags?search=<integration>`. `Detect\KnownIntegrations`
+is data driven: patterns of service, name and link per integration (else `other`) and of field titles and
+personalization tags (normalised) with the source path they map to (`aggregate.lastOrderDate`,
+`aggregate.lifetimeValue`, `aggregate.orderCount`, `aggregate.averageOrderValue`, `context.cartUrl`, …;
+`null` = shop field without a source, e.g. cart product). Fields already mapped and `SW_*` fields are
+left out. Warnings: `recent_writes`, `already_synced` (the connection has e-commerce sync rows with a
+remote id), `no_candidate`. The merchant always chooses the DeepData connection.
+
+**Modes** (`Run\MigrationMode`): `adopt` (write into the old DeepData connection), `parallel` (keep the
+own one, orders already in the old one are skipped), `contacts_only` (no DeepData change).
+
+**Run** (`activecampaign_migration_run`, one active per connection): status `dry_run` → `reviewed` →
+`applying` → `done` (or `failed`), `phase`, `cursor`, `counts` (`report` per kind and outcome,
+`totals` of contacts and orders, `applied`), `detected` (detection result), `options` (`fields`,
+`startSync`, `syncRunId`), `legacy_deep_data_connection_id`. `Step\MigrationStepMessage` (bulk lane)
+runs one page (`Step\MigrationStepHandler`, lock per run) and queues the next one after
+`mvx_active_campaign.migration.page_delay_ms` (500); the cursor is saved after every page, so a stopped
+run continues with *resume*; a page processed twice writes the same lines (upsert by run, kind and
+`ref_key`). A `RateLimitedException` queues the step again after the wait.
+
+**Dry run** (`Step\DryRunStep`, 100 records per request; nothing is written to ActiveCampaign or the sync
+state): phases `contacts` (`GET /contacts?id_greater=&orders[id]=ASC`, matched by normalised e-mail with
+customers and newsletter recipients of the connection's sales channels), `opt_outs` (`GET
+/contacts?listid=&status=2` per mapped list and the default list: unsubscribed in ActiveCampaign but
+subscribed in Shopware = `conflict`, reason `ac_unsubscribed`), `customers` (adopt: `GET
+/ecomCustomers?filters[connectionid]`, matched by e-mail), `orders` (adopt and parallel: `GET
+/ecomOrders?filters[connectionid]`, matched by `Reconcile\OrderMatcher`: external id = order id (hex or
+UUID), external id = order number, attribute `orderNumber` = order number; several orders or another
+e-mail address = `conflict` (`ambiguous`, `email_mismatch`); abandoned carts (checkout id only) are
+counted, not matched), `fields` (accepted detected fields = `matched`, else `unmapped`) and `summary`
+(`new` = Shopware addresses and orders the report does not list). Report lines:
+`activecampaign_migration_item` (`kind` contact, ecom_customer, order, field; `outcome` matched,
+conflict, ac_only, unmapped; e-mail, Shopware id, order number, ActiveCampaign id, `detail`).
+
+**Apply** (`Step\ApplyStep`, only a `reviewed` run younger than 24 hours, no active run, no active
+resync): `apply_connection` (adopt: `deepDataConnectionId` = the old connection, `deepDataAdopted` =
+true, `deepDataSince` kept), `apply_items` (200 lines per page, `SyncStateStore::seedRemote()`:
+insert or keep, a row with a remote id is never changed; no sent payload, so the next sync updates):
+contacts (customers and newsletter recipients looked up again by e-mail; remote type `contact`),
+e-commerce customers (adopt; references `legacy`, `legacyExternalId`), orders (adopt: remote id with
+`legacy`, `legacyExternalId`, `legacyConnectionId`; parallel: skipped row `migrated_legacy` with
+`legacyParallel`, `legacyOrderId`), `apply_fields` (field mappings `field:<id>` of the accepted fields,
+`is_default` false, existing mappings untouched), then a resync run with trigger `migration`
+(option `startSync`).
+
+**Guards** (mandatory): `Connection\Removal\DeepDataConnectionCleanup` never deletes an adopted DeepData
+connection (`deep_data_adopted`); `EcomOrderWriter` keeps `legacyExternalId` as `externalid` on every
+update and only marks a legacy order deleted locally; `EcomCustomerWriter` keeps the legacy external id;
+`EcomDeleteReaction` queues no delete for legacy orders and e-commerce customers; `EcomOrderBuilder`
+skips `legacyParallel` orders (`migrated_legacy`). A data subject erasure still anonymises remote data.
+
+Admin API (`/api/_action/mvx-active-campaign/migration/{connectionId}/…`, ACL
+`activecampaign_connection:update` for `POST detect`, `POST dry-run` (`{mode, legacyConnectionId,
+fields, startSync}`), `POST runs/{runId}/apply` (`{confirm: true, startSync}`), `POST
+runs/{runId}/resume`; `:read` for `GET runs`, `GET runs/{runId}` (with `report`), `GET
+runs/{runId}/items?kind=&outcome=&page=&limit=`, `GET runs/{runId}/export.csv|json` (streamed; CSV cells
+starting with `= + - @` get a leading apostrophe)). Errors carry a `code` (`run_active`,
+`resync_active`, `dry_run_required`, `legacy_connection_required`, …). Commands: see
+[cli.md](cli.md#command-line).
+
+Retention: runs (and their lines) are deleted 30 days after their last change
+(`IntegrationMigration\Run\MigrationReportData`, retention task); report lines are erased and exported
+by e-mail address.
+
+**Not verified on a live account** (`@todo sandbox`): `service`, names and field tags of Mothership,
+Automation People and the ActiveCampaign app; `GET /contacts` with `id_greater` + `orders[id]` and with
+`listid` + `status=2`; `orders[updated_date]` and the date attribute of `GET /ecomOrders`; whether
+`PUT /ecomOrders/{id}` and `PUT /ecomCustomers/{id}` on an adopted connection keep the order
+automations of the previous integration untouched.
+
 ## Administration
 
 *Marketing > ActiveCampaign* (route `mvx.active.campaign.dashboard`; *Settings > Extensions* links to it):

@@ -65,6 +65,14 @@ covers the response shapes once the secrets `AC_SANDBOX_URL` and `AC_SANDBOX_KEY
       the SMS list; that an automation condition `SW_SMS_CONSENT is granted` and the E.164 phone work for
       a real SMS send
 
+- [ ] **Migration from another integration**: `service`, connection names and field personalization tags
+      of Mothership, Automation People and the ActiveCampaign app for Shopware (update
+      `KnownIntegrations`); `GET /contacts` with `id_greater` + `orders[id]=ASC` and with `listid` +
+      `status=2`; `orders[updated_date]=DESC` and the date attribute of `GET /ecomOrders`; that
+      `PUT /ecomOrders/{id}` and `PUT /ecomCustomers/{id}` of the plugin in an adopted DeepData connection
+      keep the external ids and the automations of the previous integration; a dry run and apply on an
+      account with real Mothership data and a full sync afterwards without new contacts or orders
+
 Fix what differs, remove the `@todo sandbox` markers and the "Not verified" notes in
 [reference.md](../developer/reference.md).
 

@@ -27,6 +27,7 @@ Andere Sprachen: [English](../en/index.md) · [Polski](../pl/index.md)
 17. [Gutscheincodes für Automatisierungen](17-coupons.md)
 18. [Produktbenachrichtigungen: wieder verfügbar und Preissenkung](18-product-alerts.md)
 19. [Telefonnummern und SMS-/WhatsApp-Einwilligungen](19-sms-whatsapp.md)
+20. [Migration von einer anderen Integration](20-migration.md)
 
 ## So funktioniert das Plugin in einer Minute
 
@@ -61,3 +62,4 @@ Andere Sprachen: [English](../en/index.md) · [Polski](../pl/index.md)
 | Gutscheincodes | Eigene Shopware-Aktionscodes je Kontakt in einem ActiveCampaign-Feld, automatisch aufgefüllt | jeder Tarif | aus |
 | Produktbenachrichtigungen | „Benachrichtigen“ bei Verfügbarkeit und Preissenkung (auch für Merklisten), versendet von ActiveCampaign-Automatisierungen | jeder Tarif (Event-Tracking) | aus |
 | SMS- & WhatsApp-Einwilligungen | Telefonnummern in E.164, getrennte SMS-/WhatsApp-Einwilligungen als Kontaktfelder, Widerrufe sofort übertragen | jeder Tarif (SMS-Versand: SMS-Add-on) | aus |
+| Migration | Wechsel von einer anderen Integration ohne Duplikate: erkennen, Probelauf mit Bericht, Kontakte, Bestellungen und Felder verknüpfen | jeder Tarif (DeepData-Modi: E-Commerce) | bei Bedarf |

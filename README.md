@@ -4,7 +4,8 @@ Shopware 6 plugin that connects a shop directly with ActiveCampaign: contacts an
 two-way consent, custom fields and tags, e-commerce DeepData with historical import and abandoned
 carts, the product catalog, site and event tracking, CMS forms, Flow Builder and Rule Builder, CRM
 deals and custom objects, unique coupon codes for automations, back in stock and price drop alerts,
-phone numbers in E.164 with separate SMS/WhatsApp consents, and reports in the administration.
+phone numbers in E.164 with separate SMS/WhatsApp consents, reports in the administration, and a
+migration wizard for shops that switch from another integration.
 
 Data goes from the shop's queue worker straight to the merchant's ActiveCampaign account; there is no
 middleware in between.
@@ -28,6 +29,7 @@ middleware in between.
 | Coupon codes | Unique Shopware promotion codes per contact in an ActiveCampaign field for automations, refilled automatically | every plan | off |
 | Product alerts | "Notify me" when a product is back in stock or cheaper (also for wishlists); events `back_in_stock` and `price_drop` start the automation e-mail | every plan (event tracking) | off |
 | Reports | Campaigns, automations, goals, e-commerce revenue and attribution | every plan | always |
+| Migration | Switch from another integration (Mothership, Automation People, …): detect, dry run report (matched/new/conflict, CSV/JSON), link contacts, orders and fields without duplicates, nothing deleted in ActiveCampaign | every plan | on demand |
 
 Also: several ActiveCampaign accounts per shop (one per sales channel), sync dashboard and records,
 GDPR export and erasure, outage alerts, health check and console commands. Administration in English,

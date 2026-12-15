@@ -51,6 +51,7 @@ accounts per shop. Administration in English, German and Polish.
 - Newsletter topics: customers manage their lists in the account and at signup
 - Phone numbers in E.164 and separate SMS/WhatsApp consents (signup, checkout, account, forms) as ActiveCampaign contact fields, withdrawals synced at once
 - Custom field mapping with transformations, preview and field creation
+- Migration wizard for shops coming from another integration (Mothership, Automation People, …): dry run report, contacts, orders and fields linked without duplicates, nothing deleted in ActiveCampaign
 - Tags from Rule Builder rules and events, manually added tags stay untouched
 - E-commerce DeepData: customers, orders, refunds and cancellations, historical import
 - Abandoned carts with a signed recovery link

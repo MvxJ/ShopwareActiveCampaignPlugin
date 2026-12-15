@@ -41,6 +41,13 @@ bin/console mvx-active-campaign:webhooks:register [--connection=<id>]
 bin/console mvx-active-campaign:metadata:refresh [--queue]
 bin/console mvx-active-campaign:status [--format=json]
 
+# migration from another integration: detect, dry run (report), apply after review, export
+bin/console mvx-active-campaign:migration:detect [--connection=<id>] [--format=json]
+bin/console mvx-active-campaign:migration:dry-run --mode=adopt --deep-data-connection=3 [--field=12 --field=13] [--no-sync] [--run-now]
+bin/console mvx-active-campaign:migration:report [--run=<id>] [--format=table|json|csv] [> report.csv]
+bin/console mvx-active-campaign:migration:apply --run=<id> [--no-sync] [--run-now]   # asks without -n
+bin/console mvx-active-campaign:migration:apply --run=<id> --resume                   # continue a stopped run
+
 # coupon codes: give a contact a code (same code when it has one), top up pools, show pools
 bin/console mvx-active-campaign:coupons:issue welcome anna@example.com [--dry-run] [--connection=<id>]
 bin/console mvx-active-campaign:coupons:refill [welcome] [--force] [--format=json]
@@ -54,6 +61,11 @@ flags, per connection the status, the last test and its error, since when it fai
 pending, failed (retrying), given-up and skipped records and the last sync per type and the latest
 resync run, and per transport the messages and the age of the oldest one. `coupons:status` and
 `coupons:refill` exit with `1` when an active campaign is exhausted or broken.
+
+The migration commands need exactly one connection (`--connection`, or the only active one).
+`--mode` is `adopt`, `parallel` or `contacts_only`; `--run-now` processes the run in the command instead
+of the bulk worker. `migration:apply` only applies a reviewed dry run younger than 24 hours (exit `1`
+otherwise). See [Migration from another integration](reference.md#migration-from-another-integration).
 
 Other commands: `mvx-active-campaign:cleanup-remote` (see [Two-way sync](reference.md#two-way-sync-webhooks)),
 `mvx-active-campaign:privacy:erase` (see [Privacy](reference.md#privacy-gdpr)). Both, and `sync:full --force`,

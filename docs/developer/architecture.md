@@ -979,6 +979,24 @@ order stock / product write / price / wishlist entry
                                 └─► DeliverAlertMessage ─► contact/sync with SW_ALERT_* ─► TrackEventMessage (back_in_stock | price_drop)
 ```
 
+## Migration from another integration
+
+See [reference.md](reference.md#migration-from-another-integration). `IntegrationMigration\Detect`
+(detection, data driven signatures), `Reconcile` (pure matchers and the Shopware lookups), `Run` (run and
+report stores, privacy and retention), `Step` (dry run and apply pages, bulk lane handler), `Export`
+(CSV/JSON) and `MigrationManager` (entry point of `Admin\Controller\MigrationController` and the
+`migration:*` commands). The migration only writes local state; the existing sync engine does the
+remote writes afterwards.
+
+```
+detect (GET connections, ecomOrders/ecomCustomers totals, contacts total, fields, tags)
+   └─► dry run (MigrationStepMessage, one page per message, cursor in activecampaign_migration_run)
+          contacts ─► opt-outs per mapped list ─► e-commerce customers ─► orders ─► fields ─► summary
+          └─► activecampaign_migration_item (matched | conflict | ac_only | unmapped)
+   └─► apply (reviewed < 24 h): adopt DeepData connection ─► SyncStateStore::seedRemote() per matched line
+          ─► field mappings ─► resync run (trigger migration): PUT instead of POST
+```
+
 ## Storefront HTTP cache
 
 Every storefront page dispatches `AddCacheTagEvent('mvx-active-campaign-storefront')`

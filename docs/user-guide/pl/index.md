@@ -27,6 +27,7 @@ Inne języki: [English](../en/index.md) · [Deutsch](../de/index.md)
 17. [Kody rabatowe dla automatyzacji](17-coupons.md)
 18. [Powiadomienia o produktach: ponownie dostępny i spadek ceny](18-product-alerts.md)
 19. [Numery telefonów i zgody SMS/WhatsApp](19-sms-whatsapp.md)
+20. [Migracja z innej integracji](20-migration.md)
 
 ## Jak działa wtyczka – w minutę
 
@@ -60,3 +61,4 @@ Inne języki: [English](../en/index.md) · [Deutsch](../de/index.md)
 | Kody rabatowe | Unikalne kody promocji Shopware dla każdego kontaktu w polu ActiveCampaign, uzupełniane automatycznie | każdy plan | wyłączony |
 | Powiadomienia o produktach | „Powiadom mnie” o dostępności i spadku ceny (także dla list życzeń), wysyłane przez automatyzacje ActiveCampaign | każdy plan (śledzenie zdarzeń) | wyłączony |
 | Zgody SMS i WhatsApp | Numery w formacie E.164, osobne zgody SMS/WhatsApp jako pola kontaktu, wycofanie zgody wysyłane od razu | każdy plan (wysyłka SMS: dodatek SMS) | wyłączony |
+| Migracja | Przejście z innej integracji bez duplikatów: wykrycie, raport z próbnego przebiegu, połączenie kontaktów, zamówień i pól | każdy plan (tryby DeepData: e-commerce) | na żądanie |

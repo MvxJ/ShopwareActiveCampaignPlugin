@@ -27,6 +27,7 @@ Other languages: [Deutsch](../de/index.md) · [Polski](../pl/index.md)
 17. [Coupon codes for automations](17-coupons.md)
 18. [Product alerts: back in stock and price drop](18-product-alerts.md)
 19. [Phone numbers and SMS/WhatsApp consents](19-sms-whatsapp.md)
+20. [Migration from another integration](20-migration.md)
 
 ## How the plugin works in one minute
 
@@ -59,3 +60,4 @@ Other languages: [Deutsch](../de/index.md) · [Polski](../pl/index.md)
 | Coupon codes | Unique Shopware promotion codes per contact in an ActiveCampaign field, refilled automatically | every plan | off |
 | Product alerts | "Notify me" for back in stock and price drop (also for wishlists), sent by ActiveCampaign automations | every plan (event tracking) | off |
 | SMS & WhatsApp consents | Phone numbers in E.164, separate SMS/WhatsApp consents as contact fields, withdrawals sent at once | every plan (sending SMS: SMS add-on) | off |
+| Migration | Switch from another integration without duplicates: detect, dry run report, link contacts, orders and fields | every plan (DeepData modes: e-commerce) | on demand |

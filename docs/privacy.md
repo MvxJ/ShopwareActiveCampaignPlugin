@@ -130,6 +130,7 @@ your account (`@todo sandbox`). List them in your cookie policy.
 | `activecampaign_coupon_assignment` | keyed e-mail hash, ActiveCampaign contact id, customer id, code, order number | while the person's data exists; erasure removes the link to the person and keeps the code (never given again); exported with the person |
 | `activecampaign_channel_consent` | e-mail, customer id, channel, status, phone, source, consent text, IP hash, history | kept as proof while the person's data exists, also after the customer is deleted (customer id set to null); erased and exported with the person |
 | `activecampaign_product_alert` | e-mail, keyed e-mail hash, customer id, product, prices, status, source, dates | active alerts expire after `ttlDays` (90, per connection); unconfirmed alerts deleted after 7 days; sent, expired and cancelled alerts after 30 days; erased and exported with the person |
+| `activecampaign_migration_item` | e-mail, customer/order id, ActiveCampaign ids of the migration report | deleted with the run 30 days after it ended; erased and exported with the person |
 | `activecampaign_webhook_event` | payload of ActiveCampaign webhooks | processed/ignored after 7 days, failed after `webhookRetentionDays` (30) |
 | `activecampaign_log` | masked messages, record ids | `logRetentionDays` (30) |
 | `activecampaign_erasure` | keyed hash of erased addresses | kept (see below) |
