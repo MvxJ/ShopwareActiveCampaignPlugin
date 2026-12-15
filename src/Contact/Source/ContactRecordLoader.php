@@ -10,8 +10,8 @@ use Mvx\ActiveCampaign\Sync\State\SyncEntity;
 use Shopware\Core\Framework\Uuid\Uuid;
 
 /**
- * Loads contact records with one query per call (customers with their default billing address and
- * newsletter status, or newsletter recipients with the "has a customer account" flag).
+ * Loads contact records with one query per call (customers with their default billing address, its
+ * country and newsletter status, or newsletter recipients with the "has a customer account" flag).
  */
 final readonly class ContactRecordLoader
 {
@@ -21,17 +21,23 @@ final readonly class ContactRecordLoader
             (SELECT nr.`status` FROM `newsletter_recipient` nr
                 WHERE nr.`email` = c.`email` AND nr.`sales_channel_id` = c.`sales_channel_id`
                 ORDER BY nr.`updated_at` DESC, nr.`created_at` DESC LIMIT 1) AS `newsletter`,
-            0 AS `owned`
+            0 AS `owned`, COALESCE(co.`iso`, sco.`iso`) AS `country`
         FROM `customer` c
         LEFT JOIN `customer_address` a ON a.`id` = c.`default_billing_address_id`
+        LEFT JOIN `country` co ON co.`id` = a.`country_id`
+        LEFT JOIN `sales_channel` sc ON sc.`id` = c.`sales_channel_id`
+        LEFT JOIN `country` sco ON sco.`id` = sc.`country_id`
         WHERE c.`id` IN (:ids)';
 
     private const RECIPIENTS = 'SELECT LOWER(HEX(nr.`id`)) AS `id`, LOWER(HEX(nr.`sales_channel_id`)) AS `channel`, nr.`email`,
             nr.`first_name`, nr.`last_name`, NULL AS `phone`, LOWER(HEX(nr.`language_id`)) AS `language`,
             NULL AS `customer_group`, 0 AS `guest`, nr.`status` AS `newsletter`,
             EXISTS (SELECT 1 FROM `customer` c
-                WHERE c.`email` = nr.`email` AND c.`sales_channel_id` = nr.`sales_channel_id` AND c.`guest` = 0) AS `owned`
+                WHERE c.`email` = nr.`email` AND c.`sales_channel_id` = nr.`sales_channel_id` AND c.`guest` = 0) AS `owned`,
+            sco.`iso` AS `country`
         FROM `newsletter_recipient` nr
+        LEFT JOIN `sales_channel` sc ON sc.`id` = nr.`sales_channel_id`
+        LEFT JOIN `country` sco ON sco.`id` = sc.`country_id`
         WHERE nr.`id` IN (:ids)';
 
     public function __construct(
@@ -80,6 +86,7 @@ final readonly class ContactRecordLoader
                 (bool) $row['guest'],
                 self::string($row['newsletter']),
                 (bool) $row['owned'],
+                self::string($row['country'] ?? null),
             );
         }
 

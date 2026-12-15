@@ -9,7 +9,9 @@ use Mvx\ActiveCampaign\Sync\State\SyncEntity;
 /**
  * Data of a customer or newsletter recipient that the contact payload is built from. Ids are hex.
  * $newsletterStatus is the status of the recipient with the same e-mail address in the same sales
- * channel (for customers) or the recipient's own status.
+ * channel (for customers) or the recipient's own status. $phone is the raw number of the default
+ * billing address; $countryIso is the address's country, else the sales channel's (phone
+ * normalisation).
  */
 final readonly class ContactRecord
 {
@@ -26,6 +28,7 @@ final readonly class ContactRecord
         public bool $guest = false,
         public ?string $newsletterStatus = null,
         public bool $ownedByCustomer = false,
+        public ?string $countryIso = null,
     ) {
     }
 
