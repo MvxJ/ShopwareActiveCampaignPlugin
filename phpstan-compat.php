@@ -21,6 +21,8 @@ $storeApiResponse = __DIR__ . '/vendor/shopware/core/System/SalesChannel/StoreAp
 if (is_file($storeApiResponse) && !str_contains((string) file_get_contents($storeApiResponse), '@template')) {
     $ignoreErrors[] = ['identifier' => 'generics.notGeneric', 'path' => __DIR__ . '/src/StoreApi/Route/FormSubmitResponse.php'];
     $ignoreErrors[] = ['identifier' => 'generics.notGeneric', 'path' => __DIR__ . '/src/StoreApi/Route/TrackingConsentResponse.php'];
+    $ignoreErrors[] = ['identifier' => 'generics.notGeneric', 'path' => __DIR__ . '/src/StoreApi/Route/CustomerPreferencesResponse.php'];
+    $ignoreErrors[] = ['identifier' => 'generics.notGeneric', 'path' => __DIR__ . '/src/StoreApi/Route/TrackingResponse.php'];
 }
 
 return ['parameters' => ['excludePaths' => ['analyse' => $analyseExcludes], 'ignoreErrors' => $ignoreErrors]];

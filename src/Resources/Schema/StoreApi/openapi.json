@@ -1,0 +1,505 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "ActiveCampaign integration (MvxActiveCampaign)",
+        "version": "0.23.0"
+    },
+    "tags": [
+        {
+            "name": "ActiveCampaign",
+            "description": "Routes of the ActiveCampaign plugin for headless frontends: CMS forms, tracking consent, customer list preferences and event tracking. Registration (/account/register) and order (/checkout/order) accept the optional body field mvxActiveCampaign (schema MvxActiveCampaignSignupConsent) for the consent checkbox with list choice."
+        }
+    ],
+    "paths": {
+        "/mvx-active-campaign/form/{slotId}": {
+            "post": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "Submit a CMS form of the plugin",
+                "operationId": "mvxActiveCampaignFormSubmit",
+                "parameters": [
+                    {
+                        "name": "slotId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{32}$"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fields": {
+                                        "type": "object",
+                                        "additionalProperties": true,
+                                        "description": "Values keyed by the field target of the slot config."
+                                    },
+                                    "consent": {
+                                        "type": "boolean"
+                                    },
+                                    "hp": {
+                                        "type": "string",
+                                        "description": "Honeypot, must stay empty."
+                                    },
+                                    "entity": {
+                                        "type": "string",
+                                        "enum": [
+                                            "category",
+                                            "landing_page",
+                                            "product"
+                                        ]
+                                    },
+                                    "entityId": {
+                                        "type": "string"
+                                    },
+                                    "storefrontUrl": {
+                                        "type": "string",
+                                        "description": "Domain of the sales channel for the confirmation link."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MvxActiveCampaignFormResult"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Validation errors (source.pointer /fields/<target> or /consent)"
+                    },
+                    "404": {
+                        "description": "Unknown form element"
+                    },
+                    "429": {
+                        "description": "Rate limit"
+                    }
+                }
+            }
+        },
+        "/mvx-active-campaign/form/confirm": {
+            "post": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "Confirm a form double opt-in",
+                "operationId": "mvxActiveCampaignFormConfirm",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string"
+                                    },
+                                    "token": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "token"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MvxActiveCampaignFormResult"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Wrong or expired link"
+                    }
+                }
+            }
+        },
+        "/mvx-active-campaign/tracking-consent": {
+            "get": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "Tracking consent stored in the context token",
+                "operationId": "mvxActiveCampaignTrackingConsentLoad",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MvxActiveCampaignTrackingConsent"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "Store the tracking consent in the context token",
+                "operationId": "mvxActiveCampaignTrackingConsentSave",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "granted": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": [
+                                    "granted"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MvxActiveCampaignTrackingConsent"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "granted is not a boolean"
+                    }
+                }
+            }
+        },
+        "/mvx-active-campaign/preferences": {
+            "get": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "List preferences of the logged-in customer",
+                "operationId": "mvxActiveCampaignPreferencesLoad",
+                "description": "Needs a context token of a logged-in customer (guest accounts are refused). Local data only, no call to ActiveCampaign. Lists the customer cannot manage are not shown.",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MvxActiveCampaignPreferences"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "No logged-in customer"
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "Change list preferences of the logged-in customer",
+                "operationId": "mvxActiveCampaignPreferencesUpdate",
+                "description": "Unsubscribing from a list always wins. Subscribing to a list that needs newsletter consent starts Shopware's newsletter double opt-in when the customer has no consent yet (status pending_confirmation, pending true). unsubscribeAll opts the newsletter recipient out and unsubscribes every manageable list. Synced to ActiveCampaign through the queue.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "lists": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "listId": {
+                                                    "type": "string"
+                                                },
+                                                "subscribed": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "listId",
+                                                "subscribed"
+                                            ]
+                                        }
+                                    },
+                                    "unsubscribeAll": {
+                                        "type": "boolean",
+                                        "default": false
+                                    },
+                                    "storefrontUrl": {
+                                        "type": "string",
+                                        "description": "Domain of the sales channel for the double opt-in link."
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/MvxActiveCampaignPreferences"
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "pending": {
+                                                    "type": "boolean"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid body or a list the customer cannot manage"
+                    },
+                    "403": {
+                        "description": "No logged-in customer"
+                    },
+                    "404": {
+                        "description": "No manageable list in this sales channel"
+                    },
+                    "429": {
+                        "description": "Rate limit (20 changes in 10 minutes)"
+                    }
+                }
+            }
+        },
+        "/mvx-active-campaign/track-event": {
+            "post": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "Track a custom event of the connection's allowlist",
+                "operationId": "mvxActiveCampaignTrackEvent",
+                "description": "Needs a logged-in customer and the tracking consent of the context token; at most 30 events per minute and customer. Answers tracked false otherwise.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9_]{1,32}$"
+                                    },
+                                    "data": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "name"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "tracked": {
+                                            "type": "boolean"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/mvx-active-campaign/tracking/identity": {
+            "get": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "Site tracking account and the contact to identify",
+                "operationId": "mvxActiveCampaignTrackingIdentity",
+                "description": "email is set for a logged-in customer with tracking consent when the connection identifies visitors; pass it to prism's setEmail.",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "siteTracking": {
+                                            "type": "boolean"
+                                        },
+                                        "trackingAccountId": {
+                                            "type": "string",
+                                            "nullable": true
+                                        },
+                                        "email": {
+                                            "type": "string",
+                                            "nullable": true
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "MvxActiveCampaignFormResult": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "pending_confirmation",
+                            "accepted",
+                            "confirmed"
+                        ]
+                    },
+                    "message": {
+                        "type": "string"
+                    }
+                }
+            },
+            "MvxActiveCampaignTrackingConsent": {
+                "type": "object",
+                "properties": {
+                    "granted": {
+                        "type": "boolean"
+                    },
+                    "offered": {
+                        "type": "boolean"
+                    },
+                    "cookies": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "name": {
+                                    "type": "string"
+                                },
+                                "value": {
+                                    "type": "string"
+                                },
+                                "expirationDays": {
+                                    "type": "integer"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "MvxActiveCampaignPreferences": {
+                "type": "object",
+                "properties": {
+                    "lists": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "listId": {
+                                    "type": "string"
+                                },
+                                "label": {
+                                    "type": "string"
+                                },
+                                "description": {
+                                    "type": "string",
+                                    "nullable": true
+                                },
+                                "status": {
+                                    "type": "string",
+                                    "enum": [
+                                        "subscribed",
+                                        "unsubscribed",
+                                        "pending_confirmation"
+                                    ]
+                                },
+                                "syncing": {
+                                    "type": "boolean",
+                                    "description": "The change has not reached ActiveCampaign yet."
+                                }
+                            }
+                        }
+                    },
+                    "newsletter": {
+                        "type": "object",
+                        "properties": {
+                            "status": {
+                                "type": "string",
+                                "nullable": true
+                            }
+                        }
+                    },
+                    "doubleOptIn": {
+                        "type": "boolean",
+                        "description": "Subscribing to a consent list sends a confirmation e-mail."
+                    }
+                }
+            },
+            "MvxActiveCampaignSignupConsent": {
+                "type": "object",
+                "properties": {
+                    "consent": {
+                        "type": "boolean"
+                    },
+                    "lists": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "description": "Chosen lists offered at signup; empty = every offered list."
+                    }
+                },
+                "description": "Optional field mvxActiveCampaign of POST /account/register and POST /checkout/order."
+            }
+        }
+    }
+}

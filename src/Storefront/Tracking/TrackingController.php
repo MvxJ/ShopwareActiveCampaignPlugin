@@ -12,9 +12,8 @@ use Mvx\ActiveCampaign\Connection\ConnectionResolver;
 use Mvx\ActiveCampaign\Subscriber\BusinessEvent\BusinessEventPublisher;
 use Mvx\ActiveCampaign\Sync\State\SyncEntity;
 use Mvx\ActiveCampaign\Tracking\Consent\TrackingConsentInterface;
-use Mvx\ActiveCampaign\Tracking\Event\CustomEventName;
+use Mvx\ActiveCampaign\Tracking\Event\CustomEventTracker;
 use Mvx\ActiveCampaign\Tracking\Event\EventDataBuilder;
-use Mvx\ActiveCampaign\Tracking\Event\EventTracker;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
@@ -38,9 +37,9 @@ final class TrackingController extends StorefrontController
         private readonly TrackingConsentInterface $consent,
         private readonly ConnectionModuleGate $gate,
         private readonly BusinessEventPublisher $publisher,
-        private readonly EventTracker $tracker,
         private readonly Connection $connection,
         private readonly ConnectionResolver $resolver,
+        private readonly CustomEventTracker $customEvents,
     ) {
     }
 
@@ -78,21 +77,13 @@ final class TrackingController extends StorefrontController
     )]
     public function event(Request $request, SalesChannelContext $context): JsonResponse
     {
-        $customer = $context->getCustomer();
         $body = self::body($request);
-        $name = \is_string($body['name'] ?? null) ? CustomEventName::normalize($body['name']) : null;
-        if ($customer === null || $name === null || !$this->consent->isGranted() || !$request->hasSession()) {
-            return self::answer(null, false);
-        }
-
-        $connection = $this->tracker->connectionFor($context->getSalesChannelId(), $context->getContext());
-        if ($connection === null || !\in_array($name, $connection->getCustomTrackingEvents(), true)) {
-            return self::answer(null, false);
-        }
-
-        $data = \is_string($body['data'] ?? null) ? EventDataBuilder::truncate($body['data']) : null;
-        $tracked = BeaconThrottle::allow($request->getSession(), 'custom:' . $name . ':' . $data, time())
-            && $this->tracker->track($context->getSalesChannelId(), $connection->getId(), $name, $customer->getEmail(), $data, $context->getContext());
+        $tracked = $request->hasSession() && $this->customEvents->track(
+            $context,
+            $body['name'] ?? null,
+            $body['data'] ?? null,
+            static fn (string $key): bool => BeaconThrottle::allow($request->getSession(), $key, time()),
+        );
 
         return self::answer(null, $tracked);
     }
