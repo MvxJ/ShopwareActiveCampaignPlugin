@@ -1416,14 +1416,26 @@ container. The dockware storefront domain is `http://localhost`; change it to
 
 Stop and remove: `docker compose -p ac67 down -v`. A devenv setup is not provided.
 
-### Integration tests
+### Tests
 
-In the test environment (`services_test.php`) the HTTP client of the API layer is a
-`MockHttpClient` (service `mvx_active_campaign.http_client`), so tests never reach ActiveCampaign,
-and the plugin transports are in-memory (`Resources/config/packages/test`).
+| Suite | Purpose | Command | Runs |
+|---|---|---|---|
+| Unit | API client, payload builders, mappings, rules; contract shapes of fixtures and fake | `composer test:unit` | every PR (6.6/6.7 x PHP 8.2/8.3, 6.7/8.4) |
+| Integration | DAL, indexers, subscribers, handlers against the fake ActiveCampaign | `phpunit --testsuite Integration` (in a shop) | every PR, same matrix; nightly on the newest patch releases |
+| JS | storefront and administration helpers (`node --test`, at least 80 % lines, branches, functions) | `npm test` | every PR |
+| E2E | Playwright: connection wizard, list mapping, dashboard, CMS form, cookie consent, account topics | `bin/e2e-up.sh`, then `npx playwright test` in `tests/E2E` | every PR on 6.7, nightly on 6.6 |
+| Lifecycle | install, update, uninstall with and without user data | `bin/lifecycle-smoke.sh` | every PR |
+| Performance | full contact sync at volume against the fake in strict rate limit mode | `phpunit --testsuite Performance` with `MVX_PERF_CONTACTS` | nightly (100,000 contacts) and manual |
+| Contract | response shapes of the real ActiveCampaign API (sandbox account) | `phpunit --testsuite Contract` with `AC_SANDBOX_URL`, `AC_SANDBOX_KEY` | nightly, only with the secrets |
 
-Integration tests need a shop; run them inside the container. The test bootstrapper installs a
-separate `shopware_test` database on first run.
+The default `phpunit` run covers Unit and Integration; Contract and Performance are skipped
+without their environment variables.
+
+**Integration tests.** In the test environment (`services_test.php`) the HTTP client of the API
+layer is a `MockHttpClient` (service `mvx_active_campaign.http_client`) answered by
+`tests/Integration/Connection/FakeActiveCampaign.php`, so tests never reach ActiveCampaign, and the
+plugin transports are in-memory (`Resources/config/packages/test`). They need a shop; run them
+inside the container. The test bootstrapper installs a separate `shopware_test` database on first run.
 
 ```bash
 docker compose -p ac67 exec shop bash -c \
@@ -1432,8 +1444,57 @@ docker compose -p ac67 exec shop bash -c \
 
 (`APP_SECRET` must be at least 256 bits long for the admin API token; the dockware default is shorter.)
 
-`RateLimitConcurrencyTest` starts five worker processes and takes about 10 seconds; it does not need
-a shop and also runs standalone: `vendor/bin/phpunit tests/Integration/Api/RateLimitConcurrencyTest.php`.
+`RateLimitConcurrencyTest` (group `timing`) starts five worker processes and takes about 10 seconds;
+it does not need a shop and also runs standalone:
+`vendor/bin/phpunit tests/Integration/Api/RateLimitConcurrencyTest.php`. It allows for scheduler
+delays of a loaded machine (one late request per window); a limiter that shares slots still fails.
+
+**Coverage.** CI measures unit and integration tests together (Shopware 6.7, PHP 8.3, pcov) and
+`bin/coverage-gate.php` fails below 80 % line coverage for `src/Api`, `src/Sync` and `src/Mapping`;
+other directories and the total are reported in the job summary. The HTML report is the `coverage`
+artifact. Locally: `phpunit --coverage-clover build/coverage/clover.xml` in the shop (with pcov or
+Xdebug), then `php bin/coverage-gate.php build/coverage/clover.xml src/Api=80 src/Sync=80 src/Mapping=80`.
+
+**E2E.** `bin/e2e-up.sh` starts a throwaway dockware shop (`tests/E2E/compose.yaml`, project
+`mvxe2e`) with the plugin built by `shopware-cli` (the zip, as shipped), the test-only support
+plugin `tests/E2E/support/MvxActiveCampaignE2e` and the fake ActiveCampaign as an HTTP server
+(`tests/E2E/fake-ac/router.php`, the same fake as the integration tests). The support plugin sends
+every request for `*.api-us1.com`, `*.activehosted.com` and `trackcmp.net` to the fake; it must never
+be installed in a real shop. The browser's ActiveCampaign scripts are stubbed by Playwright.
+
+```bash
+bin/e2e-up.sh                                   # 6.7 on http://localhost:8167, fake on :8168
+(cd tests/E2E && npm ci && npx playwright install chromium && npx playwright test)
+bin/e2e-down.sh                                 # removes the containers and volumes
+SHOPWARE_VERSION=6.6.10.32 bin/e2e-up.sh        # the same on 6.6
+```
+
+The script also sets a 64-character `APP_SECRET` and `APP_ENV=prod`, points the storefront domain at
+the port and starts a message worker. In CI, failures keep the Playwright trace, video and screenshot
+(artifact `playwright-<version>`); a test is retried once.
+
+**Performance.** `tests/Performance/ContactSyncLoadTest.php` seeds customers with SQL, reindexes and
+runs the plugin queues with the production rate limiter intervals against the fake in strict mode (a
+sixth request within one second counts as a violation and is answered with 429). It asserts no
+violation and every contact synced, writes the metrics to `build/perf.json` and fails at more than
+1.5 times a budget of `tests/Performance/Budgets.php` (per 1,000 contacts):
+
+```bash
+MVX_PERF_CONTACTS=10000 MVX_TEST_RATE_LIMIT_DEFAULT_MS=250 MVX_TEST_RATE_LIMIT_BULK_MULTI_MS=600 \
+  MVX_TEST_RATE_LIMIT_BULK_SINGLE_MS=3000 /var/www/html/vendor/bin/phpunit --testsuite Performance
+```
+
+The time is dominated by the rate limiter: 250 contacts per bulk import, imports 600 ms apart, so
+100,000 contacts take about 5 minutes of requests. `IndexerPerformanceTest` (`MVX_PERF_CUSTOMERS`)
+and the 5,000-product `ProductCatalogLoadTest` remain in the Integration suite.
+
+**Contract.** `tests/Contract/Shapes.php` lists the keys and types the plugin reads from each
+endpoint. The nightly job checks them against a sandbox account (repository secrets `AC_SANDBOX_URL`
+and `AC_SANDBOX_KEY`; without them the job is skipped), and `ContractShapesTest` checks the recorded
+fixtures and the fake against the same shapes on every PR. Test objects are named
+`mvx-contract-<run id>` and deleted; leftovers older than a day are swept. A failing run opens (or
+comments on) one issue labelled `contract-regression`; a green run closes it. With
+`AC_CONTRACT_RECORD=1` the responses are written to `build/contract/`.
 
 ### Lifecycle smoke test
 
@@ -1474,10 +1535,16 @@ least `UninstallCleanerInterface::REMOTE_PRIORITY`, fail softly and also run wit
 
 ### CI
 
-GitHub Actions (`.github/workflows/ci.yml`): ECS, PHPStan and unit tests against Shopware 6.6
-(PHP 8.2) and 6.7 (PHP 8.4), ESLint/Stylelint, `shopware-cli extension validate --full` against the
-lowest and highest supported version, integration tests and the lifecycle smoke test in real 6.6 and
-6.7 shops, and a zip artifact. Pushing a tag `v*` publishes a release zip (`release.yml`).
+GitHub Actions:
+
+- `ci.yml` (every push and PR): ECS, PHPStan and unit tests and the integration tests with the
+  lifecycle smoke test on Shopware 6.6 and 6.7 with PHP 8.2 and 8.3 (plus 6.7 with PHP 8.4), the
+  coverage gate, ESLint/Stylelint and JS tests, `shopware-cli extension validate --full` against the
+  lowest and highest supported version, E2E on 6.7 (`e2e.yml`) and a zip artifact. Make these jobs
+  required checks of the main branch (branch protection).
+- `nightly.yml` (02:00 UTC and on demand): integration tests on the newest 6.6 and 6.7 patch
+  releases, E2E on 6.6, the performance suite with 100,000 contacts and the contract test.
+- `release.yml`: pushing a tag `v*` publishes a release zip.
 
 ### Commit messages
 
