@@ -1,8 +1,16 @@
 name: Release
 
+# A pushed tag vX.Y.Z publishes the release zip as a GitHub release. A manual run is a dry run by
+# default: the same checks, validation and zip, uploaded as a workflow artifact, nothing published.
 on:
     push:
         tags: ['v*']
+    workflow_dispatch:
+        inputs:
+            dry_run:
+                description: Build and check only, publish nothing
+                type: boolean
+                default: true
 
 permissions:
     contents: write
@@ -10,6 +18,8 @@ permissions:
 env:
     EXTENSION_NAME: MvxActiveCampaign
     SHOPWARE_CLI_VERSION: 0.14.3
+    # Publish only for a pushed tag; a manual run publishes nothing unless dry_run is switched off on a tag.
+    PUBLISH: ${{ github.ref_type == 'tag' && (github.event_name == 'push' || inputs.dry_run == false) }}
 
 jobs:
     release:
@@ -20,20 +30,58 @@ jobs:
               with:
                   fetch-depth: 0
 
+            - name: Check version, tag and changelog
+              id: version
+              run: |
+                  version="$(jq -r .version composer.json)"
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+                      echo "::error::Tag $GITHUB_REF_NAME does not match the composer.json version $version"
+                      exit 1
+                  fi
+                  for changelog in CHANGELOG_en-GB.md CHANGELOG_de-DE.md; do
+                      if ! grep -qx "# $version" "$changelog"; then
+                          echo "::error file=$changelog::$changelog has no entry '# $version'"
+                          exit 1
+                      fi
+                  done
+                  echo "Version $version (publish: $PUBLISH)"
+
             - uses: shopware/shopware-cli-action@v3
               with:
                   version: ${{ env.SHOPWARE_CLI_VERSION }}
 
             - name: Validate extension
-              run: shopware-cli extension validate --full .
+              run: shopware-cli extension validate --full --store-compliance .
 
             - name: Build and zip
-              run: shopware-cli extension zip . --release --git-commit ${{ github.ref_name }} --output-directory build
+              run: shopware-cli extension zip . --release --git-commit ${{ github.ref_type == 'tag' && github.ref_name || github.sha }} --output-directory build
 
             - name: Changelog
               run: shopware-cli extension get-changelog . > build/CHANGELOG.md
 
+            - name: Check the zip
+              run: |
+                  zip="$(ls build/*.zip)"
+                  size=$(stat -c %s "$zip")
+                  echo "$zip: $size bytes"
+                  # Store upload limit; no sources of the build or development files in the zip
+                  [[ $size -lt 20000000 ]] || { echo "::error::The zip is larger than 20 MB"; exit 1; }
+                  if unzip -l "$zip" | grep -E '/(\.git|node_modules|vendor|tests|docs)/'; then
+                      echo "::error::The zip contains development files"
+                      exit 1
+                  fi
+                  unzip -l "$zip" | grep -q "$EXTENSION_NAME/src/Resources/public/administration/" || { echo "::error::The zip has no built administration assets"; exit 1; }
+
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: ${{ env.EXTENSION_NAME }}-${{ steps.version.outputs.version }}
+                  path: |
+                      build/*.zip
+                      build/CHANGELOG.md
+
             - name: Publish GitHub release
+              if: env.PUBLISH == 'true'
               env:
                   GH_TOKEN: ${{ github.token }}
               run: gh release create "${{ github.ref_name }}" build/*.zip --title "${{ github.ref_name }}" --notes-file build/CHANGELOG.md
