@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Webhook\Handler;
 
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
+use Mvx\ActiveCampaign\Webhook\Inbound\ChannelConsentWebhookApplier;
 use Mvx\ActiveCampaign\Webhook\Inbound\ContactRecordFinder;
 use Mvx\ActiveCampaign\Webhook\Inbound\CustomerFieldApplier;
 use Mvx\ActiveCampaign\Webhook\Inbound\EchoSuppressor;
@@ -15,7 +16,8 @@ use Shopware\Core\Framework\Context;
 /**
  * update: the contact mappings with the direction in or both write the delivered values into the
  * customers of the contact (CustomerFieldApplier); contact[tags] refreshes the tag snapshot. E-mail
- * changes are ignored: the shop owns the login address.
+ * changes are ignored: the shop owns the login address. An emptied SW_SMS_CONSENT /
+ * SW_WHATSAPP_CONSENT withdraws that consent (ChannelConsentWebhookApplier; grants are ignored).
  */
 final readonly class UpdateEventHandler implements WebhookEventHandlerInterface
 {
@@ -24,6 +26,7 @@ final readonly class UpdateEventHandler implements WebhookEventHandlerInterface
         private RemoteContactStore $remoteContacts,
         private CustomerFieldApplier $fields,
         private EchoSuppressor $echo,
+        private ?ChannelConsentWebhookApplier $channelConsents = null,
     ) {
     }
 
@@ -57,11 +60,12 @@ final readonly class UpdateEventHandler implements WebhookEventHandlerInterface
 
         if ($updates === []) {
             $write(Context::createCLIContext());
-
-            return HandlerResult::processed('no field changed');
+        } else {
+            $this->echo->write($connection, $contact, [], $write);
         }
-        $this->echo->write($connection, $contact, [], $write);
+        $withdrawn = $this->channelConsents?->onUpdate($connection->getId(), $contact, $payload) ?? 0;
+        $suffix = $withdrawn > 0 ? ', ' . $withdrawn . ' channel consent(s) withdrawn' : '';
 
-        return HandlerResult::processed(\count($updates) . ' customer(s) changed');
+        return HandlerResult::processed(($updates === [] ? 'no field changed' : \count($updates) . ' customer(s) changed') . $suffix);
     }
 }

@@ -12,6 +12,7 @@ use Mvx\ActiveCampaign\Contact\Preference\PreferenceSource;
 use Mvx\ActiveCampaign\Contact\Source\ContactRecordLoader;
 use Mvx\ActiveCampaign\Mapping\MailingList\ListMappingResolver;
 use Mvx\ActiveCampaign\Sync\State\SyncEntity;
+use Mvx\ActiveCampaign\Webhook\Inbound\ChannelConsentWebhookApplier;
 use Mvx\ActiveCampaign\Webhook\Inbound\ContactRecordFinder;
 use Mvx\ActiveCampaign\Webhook\Inbound\EchoSuppressor;
 use Mvx\ActiveCampaign\Webhook\Inbound\InboundContact;
@@ -32,6 +33,8 @@ use Shopware\Core\Framework\Context;
  *  - a list the customer can manage (list mapping "customer can manage") changes the list
  *    preference of the contact's addresses instead (source activecampaign): an unsubscribe from one
  *    topic list does not withdraw the newsletter consent, a subscribe does not grant it;
+ *  - unsubscribe from the SMS list of the SMS/WhatsApp consents withdraws the SMS consent
+ *    (ChannelConsentWebhookApplier);
  *  - no records are created.
  */
 final readonly class SubscriptionEventHandler implements WebhookEventHandlerInterface
@@ -44,6 +47,7 @@ final readonly class SubscriptionEventHandler implements WebhookEventHandlerInte
         private ListMappingResolver $lists,
         private ListPreferenceStore $preferences,
         private ContactRecordLoader $records,
+        private ?ChannelConsentWebhookApplier $channelConsents = null,
     ) {
     }
 
@@ -101,7 +105,9 @@ final readonly class SubscriptionEventHandler implements WebhookEventHandlerInte
             }
         });
 
-        return HandlerResult::processed($manageable ? 'list preference changed' : \count($updates) . ' recipient(s) changed');
+        $withdrawn = $subscribe ? 0 : ($this->channelConsents?->onUnsubscribe($connection->getId(), $contact, $payload->listId) ?? 0);
+
+        return HandlerResult::processed(($manageable ? 'list preference changed' : \count($updates) . ' recipient(s) changed') . ($withdrawn > 0 ? ', SMS consent withdrawn' : ''));
     }
 
     /**
