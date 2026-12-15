@@ -18,7 +18,7 @@
 | Embedded form shows a placeholder | The visitor has not allowed the cookie *ActiveCampaign forms* | Expected. Use a native form if it must always be visible |
 | Changed mappings have no effect on existing contacts | Contacts are only sent when they change | Choose *Synchronise contacts* on the mapping page |
 | Rule Builder condition does not match | No stored ActiveCampaign data for the customer yet, or webhooks off | Switch webhooks on; data arrives after the next login or within an hour |
-| Tracking or a form element does not appear right after the setup | Storefront pages are still in Shopware's HTTP cache | Clear the cache (*Settings > Caches & indexes*) or wait until the cached pages expire |
+| Tracking or a form element does not appear right after the setup | A reverse proxy or CDN in front of the shop still serves old pages (Shopware's own HTTP cache is cleared automatically when you change the plugin configuration or a connection) | Purge the proxy or CDN cache; if it persists, clear the cache in *Settings > Caches & indexes* |
 
 Still stuck? Look at *Marketing > ActiveCampaign > Event log*, run `bin/console
 mvx-active-campaign:status` and contact support with the output (it contains no personal data).

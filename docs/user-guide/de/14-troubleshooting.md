@@ -18,7 +18,7 @@
 | Eingebettetes Formular zeigt einen Platzhalter | Der Besucher hat das Cookie *ActiveCampaign-Formulare* nicht erlaubt | Erwartet. Verwenden Sie ein natives Formular, wenn es immer sichtbar sein muss |
 | Geänderte Zuordnungen wirken sich nicht auf bestehende Kontakte aus | Kontakte werden nur gesendet, wenn sie sich ändern | Wählen Sie *Kontakte synchronisieren* auf der Zuordnungsseite |
 | Rule-Builder-Bedingung trifft nicht zu | Noch keine gespeicherten ActiveCampaign-Daten für den Kunden, oder Webhooks aus | Schalten Sie die Webhooks ein; die Daten kommen nach der nächsten Anmeldung oder innerhalb einer Stunde |
-| Tracking oder ein Formular-Element erscheint direkt nach der Einrichtung nicht | Die Storefront-Seiten liegen noch im HTTP-Cache von Shopware | Cache leeren (*Einstellungen > Caches & Indizes*) oder warten, bis die gecachten Seiten ablaufen |
+| Tracking oder ein Formular-Element erscheint direkt nach der Einrichtung nicht | Ein Reverse Proxy oder CDN vor dem Shop liefert noch alte Seiten (den eigenen HTTP-Cache leert Shopware automatisch, wenn Sie die Plugin-Konfiguration oder eine Verbindung ändern) | Cache des Proxys oder CDN leeren; bleibt es so, den Cache unter *Einstellungen > Caches & Indizes* leeren |
 
 Kommen Sie nicht weiter? Sehen Sie sich *Marketing > ActiveCampaign > Ereignisprotokoll* an, führen
 Sie `bin/console mvx-active-campaign:status` aus und wenden Sie sich mit der Ausgabe an den Support

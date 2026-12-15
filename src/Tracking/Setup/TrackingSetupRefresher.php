@@ -10,6 +10,7 @@ use Mvx\ActiveCampaign\Api\Exception\PermanentApiException;
 use Mvx\ActiveCampaign\Config\BusinessEvent;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Config\ModuleConfig;
+use Mvx\ActiveCampaign\Connection\Cache\StorefrontCacheInvalidator;
 use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
 use Mvx\ActiveCampaign\Flow\Setup\FlowEventNameCollector;
@@ -43,6 +44,7 @@ final readonly class TrackingSetupRefresher implements MetadataRefresherInterfac
         private ClockInterface $clock,
         #[Autowire(service: 'monolog.logger.activecampaign')]
         private LoggerInterface $logger,
+        private ?StorefrontCacheInvalidator $storefrontCache = null,
     ) {
     }
 
@@ -84,6 +86,10 @@ final readonly class TrackingSetupRefresher implements MetadataRefresherInterfac
             'UPDATE `activecampaign_connection` SET `tracking_setup` = :setup WHERE `id` = :id',
             ['setup' => json_encode($setup, \JSON_THROW_ON_ERROR), 'id' => Uuid::fromHexToBytes($connection->getId())],
         );
+        if (($setup['accountId'] ?? null) !== ($previous['accountId'] ?? null)) {
+            // the storefront pages carry the site tracking account id
+            $this->storefrontCache?->invalidate();
+        }
     }
 
     /**
