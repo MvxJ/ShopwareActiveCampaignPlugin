@@ -1,3 +1,12 @@
+# 0.24.0
+
+* Commands: `mvx-active-campaign:sync:full` (resync runs per connection, sales channel and type; `--force`, `--dry-run`, `--wait`), `mvx-active-campaign:sync:retry-failed`, `mvx-active-campaign:metadata:refresh` (runs now, `--queue` for a worker) and `mvx-active-campaign:health`; aliases `mvx-active-campaign:connection:test` (now also tests stored credentials with `--connection` or `--all`) and `mvx-active-campaign:webhooks:register`; every command has help with examples and exit codes, most have `--format=json`
+* `mvx-active-campaign:status` shows per connection the status, last test, failing since, sync counts per type (pending, synced, failed, given up, skipped), the latest resync run, the queues with the age of the oldest message and a health line
+* Health check (command and `GET /api/_action/mvx-active-campaign/health`, 503 when critical): invalid credentials, unreachable accounts, failed and given-up records, age of the oldest queued message; monitoring exit codes 0–3 for Nagios, Icinga and cron
+* Outage alerts: a connection failing longer than `healthAlertMinutes` (default 30) creates a notification in the administration and a critical log entry, once; another notification when it works again (task `health_check`, every 5 minutes)
+* `privacy:erase`, `cleanup-remote` and `sync:full --force` ask for confirmation in interactive mode; `--no-interaction` (or `--force`) skips it
+* README: command reference, Monolog routing (rotating file, e-mail on critical entries) and monitoring examples
+
 # 0.23.0
 
 * Customer preferences: list mappings get "Customer can manage", "Offer at signup", a position and a label and description per language; customers choose their newsletter topics on the new account page *Newsletter topics* (menu entry in the account sidebar and the header account menu), headless shops through `GET`/`PATCH /store-api/mvx-active-campaign/preferences`

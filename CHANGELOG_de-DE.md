@@ -1,3 +1,12 @@
+# 0.24.0
+
+* Befehle: `mvx-active-campaign:sync:full` (Resync-Läufe je Verbindung, Verkaufskanal und Typ; `--force`, `--dry-run`, `--wait`), `mvx-active-campaign:sync:retry-failed`, `mvx-active-campaign:metadata:refresh` (läuft sofort, `--queue` für einen Worker) und `mvx-active-campaign:health`; Aliasse `mvx-active-campaign:connection:test` (testet jetzt auch gespeicherte Zugangsdaten mit `--connection` oder `--all`) und `mvx-active-campaign:webhooks:register`; jeder Befehl hat eine Hilfe mit Beispielen und Exit-Codes, die meisten `--format=json`
+* `mvx-active-campaign:status` zeigt je Verbindung Status, letzten Test, Fehler seit, Sync-Zahlen je Typ (ausstehend, synchronisiert, fehlgeschlagen, aufgegeben, übersprungen), den letzten Resync-Lauf, die Queues mit dem Alter der ältesten Nachricht und eine Health-Zeile
+* Health-Check (Befehl und `GET /api/_action/mvx-active-campaign/health`, 503 bei kritischem Zustand): ungültige Zugangsdaten, nicht erreichbare Konten, fehlgeschlagene und aufgegebene Datensätze, Alter der ältesten Nachricht in der Queue; Monitoring-Exit-Codes 0–3 für Nagios, Icinga und Cron
+* Ausfallbenachrichtigungen: eine Verbindung, die länger als `healthAlertMinutes` (Standard 30) fehlschlägt, erzeugt einmalig eine Benachrichtigung in der Administration und einen kritischen Logeintrag; eine weitere Benachrichtigung, sobald sie wieder funktioniert (Task `health_check`, alle 5 Minuten)
+* `privacy:erase`, `cleanup-remote` und `sync:full --force` fragen im interaktiven Modus nach einer Bestätigung; `--no-interaction` (oder `--force`) überspringt sie
+* README: Befehlsreferenz, Monolog-Routing (rotierende Datei, E-Mail bei kritischen Einträgen) und Monitoring-Beispiele
+
 # 0.23.0
 
 * Kundenpräferenzen: Listenzuordnungen erhalten „Vom Kunden verwaltbar“, „Bei Anmeldung anbieten“, eine Position sowie Bezeichnung und Beschreibung je Sprache; Kunden wählen ihre Newsletter-Themen auf der neuen Kontoseite *Newsletter-Themen* (Eintrag in der Kontonavigation und im Kontomenü im Header), Headless-Shops über `GET`/`PATCH /store-api/mvx-active-campaign/preferences`

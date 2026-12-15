@@ -35,13 +35,14 @@ Only layers that contain code exist as directories. Planned layers:
 | `Storefront`  | Storefront controllers, page extensions and tracking                        |
 | `StoreApi`    | Store API routes                                                             |
 | `Command`     | Console commands                                                             |
+| `Health`      | Connection state, health check (levels, thresholds), outage monitor and notifications |
 | `Config`      | Module flags and plugin configuration access                                |
 | `Connection`  | ActiveCampaign connections: entity, encrypted secrets, resolver, use cases  |
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.23.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Crm`, `CustomObject`, `Ecom`, `Flow`, `Form`,
-`Indexer`, `Lifecycle`, `Log`, `Mapping`, `Migration`, `Privacy`, `Report`, `Rule`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
+Present in 0.24.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Crm`, `CustomObject`, `Ecom`, `Flow`, `Form`,
+`Health`, `Indexer`, `Lifecycle`, `Log`, `Mapping`, `Migration`, `Privacy`, `Report`, `Rule`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
 
 ### Dependency direction
 
@@ -62,6 +63,7 @@ CustomObject (types, schemas, builders, writers, deletes, privacy) ──► Syn
 Crm\Contact\CrmContactResolver ──► Contact\Remote\ContactIdResolver
 Contact\Tag\Rule ──► Rule\Condition (the evaluator ignores rules with ActiveCampaign conditions)
 Admin, Storefront, StoreApi, Command ──► Sync, Connection, Config (Admin\Dashboard also reads Log and Webhook\Inbox; Storefront and StoreApi also Contact\Preference, Tracking\Event)
+Health ──► Sync (Queue\QueueInspector, Resync\SyncRunStore, State), Connection (Write\ConnectionTestRunner), Api (BaseUrl, CooldownRegistry), Config, Log (category); Admin, Command ──► Health
 Contact\Preference ──► Contact (consent, source), Indexer\RecordChangeProcessor, Ecom\Url, core newsletter routes; Webhook\Handler ──► Contact\Preference
 Privacy (consent, erasure, export, retention) ──► Sync, Connection, Api, Contact (settings, field mapping, insight cache), Ecom\Delete, Form\Submission, Webhook\Inbox, Log
 Contact\Delete, Ecom\Delete ──► Privacy\Erasure (planner, anonymise message, erasure list); Log, Form, Ecom\Cart ──► Privacy\Retention (pruner interface, settings)
@@ -974,6 +976,39 @@ monolog channel activecampaign ─► Log\DatabaseLogHandler (≥ notice or cont
   `sw_order_detail_content_tabs_extension`, both present in 6.6.10 and 6.7.17), list columns through
   `getCustomerColumns`/`getOrderColumns` and the `defaultCriteria`/`orderCriteria` computed properties.
   The reports route (`mvx.active.campaign.reports`, see *Reports*) is linked from the dashboard.
+
+## Command line and monitoring
+
+```
+Command\ApiTestCommand (api:test = connection:test) ─ --url: Api\ConnectionTester · --connection/--all: Connection\Write\ConnectionTestRunner (records status)
+Command\SyncFullCommand ─ Sync\Resync\ConnectionResyncer::resolveTypes|start (trigger manual) · --wait polls SyncRunStore::find
+Command\SyncRetryFailedCommand ─ Sync\Engine\FailedSyncRetrier::retry · --dry-run SyncStateStore::countFailed
+Command\MetadataRefreshCommand ─ Sync\Metadata\RefreshMetadataHandler::refresh (now, throws) · --queue RefreshMetadataMessage
+Command\WebhookRefreshCommand (webhooks:refresh = webhooks:register) ─ Webhook\Setup\WebhookRegistrar
+Command\StatusCommand ─ Health\ConnectionStateReader, Sync\Queue\QueueInspector, Health\HealthChecker
+Command\HealthCommand, Admin\Controller\HealthController ─ Health\HealthChecker ─ ConnectionStateReader + QueueInspector ─► HealthEvaluator (pure) ─► HealthReport
+Health\HealthCheckTask (300 s) ─► ConnectionHealthMonitor ─ ConnectionTestRunner (probe) ─► unhealthy_since / health_alerted_at ─► OutageNotifier ─► notification + log critical
+```
+
+- **Exit codes**: `Command::SUCCESS` 0, `FAILURE` 1, `INVALID` 2; `health` uses `HealthLevel::exitCode()`
+  (0 OK, 1 WARNING, 2 CRITICAL, 3 UNKNOWN; invalid options are UNKNOWN). `--format=json`
+  (`Command\OutputFormat`) writes only JSON to stdout, errors use the error style (stderr).
+  `Command\Confirmation` asks only in interactive mode (`privacy:erase`, `cleanup-remote` without
+  `--dry-run`, `sync:full --force`).
+- **Queue age**: `QueueInspector` counts messages through `MessageCountAwareInterface` and reads the
+  oldest available, undelivered row of `messenger_messages` for doctrine transports whose queue name is
+  the transport name (the defaults); other transports report null. `DashboardReader` uses its depths.
+- **Health levels**: `HealthEvaluator` is pure (unit tested); thresholds `--max-failed` (retryable
+  failed rows per connection), `--max-age` (minutes; CRITICAL from 4×) and `healthAlertMinutes`
+  (unreachable turns CRITICAL). A database error gives UNKNOWN.
+- **Outage monitor**: probes only connections that look unhealthy (status not ok, or failed sync rows
+  with `transport`, `connection_unavailable`, `authentication` or `http_5xx` updated after
+  `last_tested_at`), skips accounts in a rate limit pause and `rate_limited` test results.
+  `unhealthy_since` is set on the first failing run, the alert is sent once when it is older than
+  `healthAlertMinutes` (`health_alerted_at`), both are cleared on recovery (a "recovered" notice only
+  after an alert). Notifications are written through the `notification` repository (plain text in
+  the system language en/de/pl, `requiredPrivileges` `activecampaign_connection:read`); the log entry
+  is `critical`, code `connection_outage`, so shops route it with their own Monolog handlers.
 
 ## Reports
 
