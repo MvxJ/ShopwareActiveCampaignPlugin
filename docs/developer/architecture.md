@@ -4,6 +4,7 @@ The integration is a Shopware 6 **plugin** (not an app). Only a plugin can use t
 indexers, event subscribers, Flow Builder and Rule Builder extensions and the message queue inside
 the shop process, which lets data flow directly from the shop to ActiveCampaign without a
 middleware server. Target platforms are self-hosted and PaaS shops; Shopware SaaS is not supported.
+An App variant for SaaS is assessed in [app-variant-spike.md](app-variant-spike.md).
 
 All calls to ActiveCampaign are asynchronous (message queue).
 
