@@ -1,0 +1,13 @@
+{
+    "name": "mvx-active-campaign-e2e",
+    "private": true,
+    "description": "Playwright E2E tests of the ActiveCampaign plugin against a throwaway shop (bin/e2e-up.sh)",
+    "license": "UNLICENSED",
+    "type": "module",
+    "scripts": {
+        "test": "playwright test"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.66.0"
+    }
+}

@@ -1,0 +1,15 @@
+# Throwaway E2E shop: dockware with the built plugin, the support plugin and the fake ActiveCampaign
+# server (in the same container). Started and prepared by bin/e2e-up.sh, removed by bin/e2e-down.sh.
+services:
+    shop:
+        image: dockware/shopware:${SHOPWARE_VERSION:-6.7.17.0}
+        ports:
+            - "${HTTP_PORT:-8167}:80"
+            - "${FAKE_AC_PORT:-8168}:8080"
+        environment:
+            XDEBUG_ENABLED: 0
+        volumes:
+            # The built plugin (zip content), not the checkout: E2E tests the shipped artifact.
+            - ${E2E_PLUGIN_DIR:?set E2E_PLUGIN_DIR}:/var/www/html/custom/plugins/MvxActiveCampaign
+            - ./support/MvxActiveCampaignE2e:/var/www/html/custom/plugins/MvxActiveCampaignE2e
+            - ../:/opt/mvx-tests:ro

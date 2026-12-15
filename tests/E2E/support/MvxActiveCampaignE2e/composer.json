@@ -1,0 +1,22 @@
+{
+    "name": "mvxj/shopware-active-campaign-e2e",
+    "description": "E2E test support: sends the ActiveCampaign requests of MvxActiveCampaign to the fake server",
+    "type": "shopware-platform-plugin",
+    "version": "1.0.0",
+    "license": "proprietary",
+    "require": {
+        "shopware/core": "~6.6.0 || ~6.7.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Mvx\\ActiveCampaign\\Tests\\E2E\\Support\\MvxActiveCampaignE2e\\": "src/"
+        }
+    },
+    "extra": {
+        "shopware-plugin-class": "Mvx\\ActiveCampaign\\Tests\\E2E\\Support\\MvxActiveCampaignE2e\\MvxActiveCampaignE2e",
+        "label": {
+            "en-GB": "ActiveCampaign E2E support",
+            "de-DE": "ActiveCampaign E2E support"
+        }
+    }
+}

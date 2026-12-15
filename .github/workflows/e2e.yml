@@ -1,0 +1,70 @@
+name: E2E
+
+# Playwright tests against a throwaway dockware shop with the built plugin and the fake
+# ActiveCampaign (bin/e2e-up.sh). Called by ci.yml (6.7) and nightly.yml (6.6 and 6.7).
+on:
+    workflow_call:
+        inputs:
+            shopware-version:
+                type: string
+                required: true
+
+permissions:
+    contents: read
+
+jobs:
+    e2e:
+        name: Playwright (Shopware ${{ inputs.shopware-version }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 25
+        env:
+            SHOPWARE_VERSION: ${{ inputs.shopware-version }}
+            HTTP_PORT: 8167
+            FAKE_AC_PORT: 8168
+        steps:
+            - uses: actions/checkout@v7
+
+            # The image is large: pull it while the rest is set up.
+            - name: Pull the shop image
+              run: docker pull --quiet "dockware/shopware:${SHOPWARE_VERSION}" > /tmp/pull.log 2>&1 &
+
+            - uses: shopware/shopware-cli-action@v3
+              with:
+                  version: 0.14.3
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: tests/E2E/package-lock.json
+
+            - name: Install Playwright
+              working-directory: tests/E2E
+              run: |
+                  npm ci
+                  npx playwright install --with-deps chromium
+
+            - name: Start the shop
+              run: bin/e2e-up.sh
+
+            - name: Playwright
+              working-directory: tests/E2E
+              run: npx playwright test
+
+            - name: Shop logs
+              if: failure()
+              run: |
+                  docker compose -f tests/E2E/compose.yaml -p mvxe2e exec -T shop bash -c 'tail -n 100 /tmp/fake-ac.log /tmp/worker.log /var/www/html/var/log/*.log' || true
+
+            - uses: actions/upload-artifact@v7
+              if: failure()
+              with:
+                  name: playwright-${{ inputs.shopware-version }}
+                  path: |
+                      tests/E2E/playwright-report
+                      tests/E2E/test-results
+                  if-no-files-found: ignore
+
+            - name: Remove the shop
+              if: always()
+              run: bin/e2e-down.sh
