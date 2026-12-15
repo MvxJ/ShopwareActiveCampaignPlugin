@@ -58,6 +58,43 @@
             "consent": "Tak, chcę otrzymywać e-maile z nowościami i ofertami. Mogę wypisać się w każdej chwili.",
             "consentList": "Tak, chcę otrzymywać e-maile „%list%”. Mogę wypisać się w każdej chwili.",
             "chooseLists": "Tematy (brak wyboru = wszystkie):"
+        },
+        "productAlert": {
+            "titleBackInStock": "Brak w magazynie? Damy znać, gdy produkt wróci.",
+            "titlePriceDrop": "Czekasz na lepszą cenę? Damy znać, gdy spadnie.",
+            "typeLegend": "O czym mamy Cię powiadomić?",
+            "type": {
+                "back_in_stock": "Gdy produkt wróci do magazynu",
+                "price_drop": "Gdy cena spadnie"
+            },
+            "email": "Twój adres e-mail",
+            "marketingConsent": "Chcę też otrzymywać newsletter z ofertami (możesz zrezygnować w każdej chwili).",
+            "privacy": "Używamy Twojego adresu e-mail tylko do tego powiadomienia i usuwamy go w ciągu 30 dni od jego wysłania, wygaśnięcia lub anulowania.",
+            "submit": "Powiadom mnie",
+            "success": "Gotowe! Wyślemy Ci e-mail.",
+            "successPending": "Prawie gotowe: potwierdź powiadomienie linkiem, który właśnie wysłaliśmy e-mailem.",
+            "confirmed": "Dziękujemy, powiadomienie o produkcie jest aktywne.",
+            "cancelled": "Powiadomienie o produkcie zostało anulowane.",
+            "error": {
+                "general": "Nie udało się zapisać powiadomienia. Spróbuj ponownie.",
+                "email": "Podaj poprawny adres e-mail.",
+                "consent": "Zaznacz zgodę na newsletter.",
+                "alreadyAvailable": "Produkt jest dostępny, możesz go zamówić teraz.",
+                "tooManyAlerts": "Masz zbyt wiele otwartych powiadomień. Najpierw anuluj część z nich na swoim koncie.",
+                "tooManyRequests": "Zbyt wiele żądań. Spróbuj ponownie później.",
+                "targetPrice": "Podaj cenę docelową niższą od obecnej.",
+                "unavailable": "Powiadomienia o produktach są obecnie niedostępne.",
+                "invalidConfirmation": "Link potwierdzający jest nieprawidłowy lub wygasł.",
+                "notFound": "Powiadomienie nie istnieje lub już się zakończyło."
+            },
+            "account": {
+                "menu": "Powiadomienia o produktach",
+                "title": "Powiadomienia o produktach",
+                "intro": "Powiadomimy Cię e-mailem, gdy te produkty wrócą do magazynu lub stanieją. Każde powiadomienie wysyłamy raz.",
+                "empty": "Nie masz otwartych powiadomień o produktach.",
+                "pending": "Czeka na potwierdzenie",
+                "cancel": "Anuluj"
+            }
         }
     }
 }

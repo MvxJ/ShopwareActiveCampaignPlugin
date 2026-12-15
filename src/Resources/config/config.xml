@@ -138,6 +138,16 @@
             <helpText lang="pl-PL">Przydziela każdemu kontaktowi ActiveCampaign unikalny kod promocji Shopware (kampanie kuponów połączenia).</helpText>
             <defaultValue>false</defaultValue>
         </input-field>
+        <input-field type="bool">
+            <name>productAlerts</name>
+            <label>Product alerts (back in stock, price drop)</label>
+            <label lang="de-DE">Produktbenachrichtigungen (wieder verfügbar, Preissenkung)</label>
+            <label lang="pl-PL">Powiadomienia o produktach (ponownie dostępny, spadek ceny)</label>
+            <helpText>"Notify me" on product pages; ActiveCampaign events back_in_stock and price_drop start the automation e-mails (settings per connection).</helpText>
+            <helpText lang="de-DE">„Benachrichtigen“ auf Produktseiten; die ActiveCampaign-Events back_in_stock und price_drop starten die Automatisierungs-E-Mails (Einstellungen je Verbindung).</helpText>
+            <helpText lang="pl-PL">„Powiadom mnie” na stronach produktów; zdarzenia ActiveCampaign back_in_stock i price_drop uruchamiają e-maile automatyzacji (ustawienia per połączenie).</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
     </card>
     <card>
         <title>Tracking</title>

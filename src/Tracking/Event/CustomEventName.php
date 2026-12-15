@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Tracking\Event;
 
 use Mvx\ActiveCampaign\Config\BusinessEvent;
+use Mvx\ActiveCampaign\ProductAlert\Alert\AlertType;
 
 /**
  * Names of custom tracking events (allowlist per connection). ActiveCampaign accepts at most 32
- * characters; names of the event catalog are reserved, so the storefront can not fake them.
+ * characters; names of the event catalog and of the product alerts are reserved, so the storefront can not fake them.
  */
 final class CustomEventName
 {
@@ -22,7 +23,7 @@ final class CustomEventName
     public static function normalize(string $name): ?string
     {
         $name = strtolower(trim($name));
-        if (preg_match(self::PATTERN, $name) !== 1 || BusinessEvent::tryFrom($name) !== null) {
+        if (preg_match(self::PATTERN, $name) !== 1 || BusinessEvent::tryFrom($name) !== null || AlertType::tryFrom($name) !== null) {
             return null;
         }
 

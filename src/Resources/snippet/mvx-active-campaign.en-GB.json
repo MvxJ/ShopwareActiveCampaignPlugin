@@ -58,6 +58,43 @@
             "consent": "Yes, I would like to receive e-mails about news and offers. I can unsubscribe at any time.",
             "consentList": "Yes, I would like to receive e-mails about \"%list%\". I can unsubscribe at any time.",
             "chooseLists": "Topics (none selected = all):"
+        },
+        "productAlert": {
+            "titleBackInStock": "Out of stock? We will tell you when it is back.",
+            "titlePriceDrop": "Waiting for a better price? We will tell you when it drops.",
+            "typeLegend": "What should we tell you about?",
+            "type": {
+                "back_in_stock": "When it is back in stock",
+                "price_drop": "When the price drops"
+            },
+            "email": "Your e-mail address",
+            "marketingConsent": "I would also like to receive the newsletter with offers (you can unsubscribe at any time).",
+            "privacy": "We only use your e-mail address for this alert and delete it within 30 days after the alert has been sent, has expired or was cancelled.",
+            "submit": "Notify me",
+            "success": "Done! We will send you an e-mail.",
+            "successPending": "Almost done: please confirm the alert with the link we have just sent you by e-mail.",
+            "confirmed": "Thank you, your product alert is active.",
+            "cancelled": "The product alert has been cancelled.",
+            "error": {
+                "general": "The alert could not be saved. Please try again.",
+                "email": "Please enter a valid e-mail address.",
+                "consent": "Please agree to receive the newsletter.",
+                "alreadyAvailable": "The product is available, you can order it now.",
+                "tooManyAlerts": "You have too many open product alerts. Please cancel some in your account first.",
+                "tooManyRequests": "Too many requests. Please try again later.",
+                "targetPrice": "Please enter a target price below the current price.",
+                "unavailable": "Product alerts are currently not available.",
+                "invalidConfirmation": "The confirmation link is invalid or has expired.",
+                "notFound": "The product alert does not exist or has already ended."
+            },
+            "account": {
+                "menu": "Product alerts",
+                "title": "Product alerts",
+                "intro": "We will tell you by e-mail when these products are back in stock or cheaper. Each alert is sent once.",
+                "empty": "You have no open product alerts.",
+                "pending": "Waiting for confirmation",
+                "cancel": "Cancel"
+            }
         }
     }
 }

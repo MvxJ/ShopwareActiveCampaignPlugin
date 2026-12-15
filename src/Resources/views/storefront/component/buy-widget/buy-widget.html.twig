@@ -1,0 +1,13 @@
+{% sw_extends '@Storefront/storefront/component/buy-widget/buy-widget.html.twig' %}
+
+{% block buy_widget_buy_form %}
+    {{ parent() }}
+
+    {% block buy_widget_mvx_active_campaign_product_alert %}
+        {% sw_include '@MvxActiveCampaign/storefront/component/mvx-active-campaign/product-alert.html.twig' with {
+            mvxAlertProduct: product,
+            mvxAlertSource: 'storefront',
+            mvxAlertId: 'mvx-ac-alert-' ~ product.id ~ (elementId ? '-' ~ elementId : '')
+        } %}
+    {% endblock %}
+{% endblock %}

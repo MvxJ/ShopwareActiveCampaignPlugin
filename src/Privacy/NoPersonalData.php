@@ -32,6 +32,8 @@ final class NoPersonalData
         'activecampaign_custom_object_schema',
         // coupon campaigns: promotion, field and pool settings
         'activecampaign_coupon_campaign',
+        // product alerts: last seen availability and price per product, sales channel and currency
+        'activecampaign_product_alert_state',
     ];
 
     /**

@@ -23,6 +23,7 @@ enum Module: string
     case FlowBuilder = 'flowBuilder';
     case RuleBuilder = 'ruleBuilder';
     case Coupons = 'coupons';
+    case ProductAlerts = 'productAlerts';
 
     public function configKey(): string
     {

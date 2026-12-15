@@ -1,0 +1,35 @@
+{% sw_extends '@Storefront/storefront/page/account/_page.html.twig' %}
+
+{% block page_account_main_content %}
+    <div class="account-mvx-active-campaign-product-alerts">
+        {% block page_account_mvx_active_campaign_product_alerts_header %}
+            <h1 class="account-welcome h3">{{ 'mvx-active-campaign.productAlert.account.title'|trans|sw_sanitize }}</h1>
+            <p>{{ 'mvx-active-campaign.productAlert.account.intro'|trans|sw_sanitize }}</p>
+        {% endblock %}
+
+        {% block page_account_mvx_active_campaign_product_alerts_list %}
+            {% if mvxAlerts is empty %}
+                <p>{{ 'mvx-active-campaign.productAlert.account.empty'|trans|sw_sanitize }}</p>
+            {% else %}
+                <ul class="list-group">
+                    {% for alert in mvxAlerts %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2 mvx-ac-product-alerts__item">
+                            <div>
+                                <a href="{{ path('frontend.detail.page', { productId: alert.productId }) }}">{{ alert.productName ?? alert.productId }}</a>
+                                <div class="small text-muted">
+                                    {{ ('mvx-active-campaign.productAlert.type.' ~ alert.type)|trans|sw_sanitize }}
+                                    {% if alert.status == 'pending' %}
+                                        <span class="badge text-bg-warning">{{ 'mvx-active-campaign.productAlert.account.pending'|trans|sw_sanitize }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <form method="post" action="{{ path('frontend.account.mvx-active-campaign.product-alerts.cancel', { id: alert.id }) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">{{ 'mvx-active-campaign.productAlert.account.cancel'|trans|sw_sanitize }}</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endblock %}
+    </div>
+{% endblock %}

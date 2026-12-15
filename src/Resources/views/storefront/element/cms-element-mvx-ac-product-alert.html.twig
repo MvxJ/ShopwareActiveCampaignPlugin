@@ -1,0 +1,13 @@
+{% block element_mvx_ac_product_alert %}
+    {% set mvxAlertData = element.data %}
+    {% if mvxAlertData and mvxAlertData.product %}
+        <div class="cms-element-mvx-ac-product-alert">
+            {% sw_include '@MvxActiveCampaign/storefront/component/mvx-active-campaign/product-alert.html.twig' with {
+                mvxAlertProduct: mvxAlertData.product,
+                mvxAlertSource: 'cms',
+                mvxAlertId: 'mvx-ac-alert-' ~ element.id,
+                mvxAlertTitle: mvxAlertData.title ?: null
+            } %}
+        </div>
+    {% endif %}
+{% endblock %}

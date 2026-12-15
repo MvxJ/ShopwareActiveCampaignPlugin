@@ -17,6 +17,8 @@ namespace Mvx\ActiveCampaign\Privacy\Consent;
  *    Store API, signup checkbox, ActiveCampaign unsubscribes of manageable lists), proof in
  *    activecampaign_list_preference (time, source, consent text);
  *  - form: consent checkbox of a CMS form, proof in activecampaign_form_submission (time, consent text);
+ *  - product_alert: consent to one product alert (back in stock, price drop), proof in
+ *    activecampaign_product_alert (time, confirmation, source); it is not a marketing consent;
  *  - other_legal_basis: lists, flows and carts the merchant configured without consent (logged).
  */
 enum ConsentType: string
@@ -26,5 +28,6 @@ enum ConsentType: string
     case FormsEmbed = 'forms_embed';
     case Form = 'form';
     case ListPreference = 'list_preference';
+    case ProductAlert = 'product_alert';
     case OtherLegalBasis = 'other_legal_basis';
 }

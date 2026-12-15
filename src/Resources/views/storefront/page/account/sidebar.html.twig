@@ -14,4 +14,16 @@
             </a>
         {% endif %}
     {% endblock %}
+
+    {% block page_account_sidebar_link_mvx_active_campaign_product_alerts %}
+        {% if mvx_ac_product_alerts_available(context) %}
+            {% set mvxAlertsRoute = 'frontend.account.mvx-active-campaign.product-alerts.page' %}
+            <a href="{{ path(mvxAlertsRoute) }}"
+               title="{{ 'mvx-active-campaign.productAlert.account.menu'|trans|striptags }}"
+               class="list-group-item list-group-item-action account-aside-item{% if activeRoute is same as(mvxAlertsRoute) %} is-active{% endif %}"
+               {% if activeRoute is same as(mvxAlertsRoute) %} aria-current="page"{% endif %}>
+                {{ 'mvx-active-campaign.productAlert.account.menu'|trans|sw_sanitize }}
+            </a>
+        {% endif %}
+    {% endblock %}
 {% endblock %}

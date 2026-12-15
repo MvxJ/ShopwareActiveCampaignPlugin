@@ -1,0 +1,94 @@
+{#
+ # "Notify me" form of a product (back in stock, price drop). Cacheable: no visitor data in the
+ # markup; the e-mail field of logged-in customers is hidden in the browser (private form state).
+ # Variables: mvxAlertProduct, mvxAlertSource (storefront|cms), mvxAlertId, mvxAlertTitle (optional).
+ #}
+{% block component_mvx_active_campaign_product_alert %}
+    {% set mvxAlert = mvx_ac_product_alert(context, mvxAlertProduct) %}
+    {% if mvxAlert %}
+        {% set mvxAlertOptions = {
+            submitUrl: path('frontend.mvx-active-campaign.product-alert.subscribe'),
+            stateUrl: path('frontend.mvx-active-campaign.form.state'),
+            messages: {
+                general: 'mvx-active-campaign.productAlert.error.general'|trans|sw_sanitize
+            }
+        } %}
+        {% set defaultType = mvxAlert.backInStock ? 'back_in_stock' : 'price_drop' %}
+
+        <div class="mvx-ac-product-alert mt-3"
+             data-mvx-ac-product-alert
+             data-mvx-ac-product-alert-options="{{ mvxAlertOptions|json_encode }}">
+            {% block component_mvx_active_campaign_product_alert_title %}
+                <p class="h6 mvx-ac-product-alert__title" id="{{ mvxAlertId }}-title">
+                    {{ mvxAlertTitle ?? (mvxAlert.backInStock ? 'mvx-active-campaign.productAlert.titleBackInStock' : 'mvx-active-campaign.productAlert.titlePriceDrop')|trans|sw_sanitize }}
+                </p>
+            {% endblock %}
+
+            <form class="mvx-ac-product-alert__form" method="post" action="{{ mvxAlertOptions.submitUrl }}" novalidate aria-labelledby="{{ mvxAlertId }}-title">
+                <input type="hidden" name="productId" value="{{ mvxAlertProduct.id }}">
+                <input type="hidden" name="source" value="{{ mvxAlertSource }}">
+
+                {% block component_mvx_active_campaign_product_alert_type %}
+                    {% if mvxAlert.backInStock and mvxAlert.priceDrop %}
+                        <fieldset class="mb-2">
+                            <legend class="visually-hidden">{{ 'mvx-active-campaign.productAlert.typeLegend'|trans|sw_sanitize }}</legend>
+                            {% for type in ['back_in_stock', 'price_drop'] %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="type" id="{{ mvxAlertId }}-{{ type }}" value="{{ type }}" {% if type == defaultType %}checked{% endif %}>
+                                    <label class="form-check-label" for="{{ mvxAlertId }}-{{ type }}">
+                                        {{ ('mvx-active-campaign.productAlert.type.' ~ type)|trans|sw_sanitize }}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </fieldset>
+                    {% else %}
+                        <input type="hidden" name="type" value="{{ defaultType }}">
+                    {% endif %}
+                {% endblock %}
+
+                {% block component_mvx_active_campaign_product_alert_email %}
+                    <div class="mb-2" data-mvx-ac-alert-field="email">
+                        <label class="form-label" for="{{ mvxAlertId }}-email">{{ 'mvx-active-campaign.productAlert.email'|trans|sw_sanitize }}<span aria-hidden="true">*</span></label>
+                        <input type="email" class="form-control" id="{{ mvxAlertId }}-email" name="email" autocomplete="email" required aria-required="true" aria-describedby="{{ mvxAlertId }}-email-feedback">
+                        <div class="invalid-feedback" id="{{ mvxAlertId }}-email-feedback"></div>
+                    </div>
+                {% endblock %}
+
+                {% block component_mvx_active_campaign_product_alert_consent %}
+                    {% if mvxAlert.consentMode != 'transactional' %}
+                        <div class="form-check mb-2" data-mvx-ac-alert-field="consent">
+                            <input type="checkbox" class="form-check-input" id="{{ mvxAlertId }}-consent" name="marketingConsent" value="1"
+                                   {% if mvxAlert.consentMode == 'marketing_required' %}required aria-required="true"{% endif %}
+                                   aria-describedby="{{ mvxAlertId }}-consent-feedback">
+                            <label class="form-check-label" for="{{ mvxAlertId }}-consent">
+                                {{ 'mvx-active-campaign.productAlert.marketingConsent'|trans|sw_sanitize }}
+                                {% if mvxAlert.consentMode == 'marketing_required' %}<span aria-hidden="true">*</span>{% endif %}
+                            </label>
+                            <div class="invalid-feedback" id="{{ mvxAlertId }}-consent-feedback"></div>
+                        </div>
+                    {% endif %}
+                    <p class="small text-muted mb-2">{{ 'mvx-active-campaign.productAlert.privacy'|trans|sw_sanitize }}</p>
+                {% endblock %}
+
+                {% block component_mvx_active_campaign_product_alert_hidden %}
+                    <div class="mvx-ac-form__hp" aria-hidden="true">
+                        <label for="{{ mvxAlertId }}-hp">Website</label>
+                        <input type="text" id="{{ mvxAlertId }}-hp" name="hp" value="" tabindex="-1" autocomplete="off">
+                    </div>
+                {% endblock %}
+
+                {% block component_mvx_active_campaign_product_alert_captcha %}
+                    {% sw_include '@Storefront/storefront/component/captcha/base.html.twig' with { formId: mvxAlertId } %}
+                {% endblock %}
+
+                <div class="mvx-ac-product-alert__status" role="status" aria-live="polite"></div>
+
+                {% block component_mvx_active_campaign_product_alert_submit %}
+                    <button type="submit" class="btn btn-outline-primary mvx-ac-product-alert__submit">
+                        {{ 'mvx-active-campaign.productAlert.submit'|trans|sw_sanitize }}
+                    </button>
+                {% endblock %}
+            </form>
+        </div>
+    {% endif %}
+{% endblock %}

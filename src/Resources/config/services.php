@@ -12,6 +12,7 @@ use Mvx\ActiveCampaign\Api\RateLimit\CooldownRegistry;
 use Mvx\ActiveCampaign\Cms\Resolver\EmbedFormCmsElementResolver;
 use Mvx\ActiveCampaign\Cms\Resolver\NativeFormCmsElementResolver;
 use Mvx\ActiveCampaign\Cms\Resolver\NewsletterFormCmsElementResolver;
+use Mvx\ActiveCampaign\Cms\Resolver\ProductAlertCmsElementResolver;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionDefinition;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionSalesChannelDefinition;
 use Mvx\ActiveCampaign\Connection\Secret\SecretKey;
@@ -52,11 +53,13 @@ use Mvx\ActiveCampaign\Rule\Refresh\RuleDataRefreshTask;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractCustomerPreferencesRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractFormConfirmRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractFormSubmitRoute;
+use Mvx\ActiveCampaign\StoreApi\Route\AbstractProductAlertRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractTrackingConsentRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractTrackingRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\CustomerPreferencesRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\FormConfirmRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\FormSubmitRoute;
+use Mvx\ActiveCampaign\StoreApi\Route\ProductAlertRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\TrackingConsentRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\TrackingRoute;
 use Mvx\ActiveCampaign\Storefront\Account\PreferencesController;
@@ -67,6 +70,8 @@ use Mvx\ActiveCampaign\Storefront\Cookie\TrackingCookieAvailability;
 use Mvx\ActiveCampaign\Storefront\Cookie\TrackingCookieListener;
 use Mvx\ActiveCampaign\Storefront\Cookie\TrackingCookieProvider;
 use Mvx\ActiveCampaign\Storefront\Form\FormController as StorefrontFormController;
+use Mvx\ActiveCampaign\Storefront\ProductAlert\ProductAlertController;
+use Mvx\ActiveCampaign\Storefront\ProductAlert\ProductAlertTwigExtension;
 use Mvx\ActiveCampaign\Storefront\Tracking\TrackingController;
 use Mvx\ActiveCampaign\Storefront\Tracking\TrackingPageSubscriber;
 use Mvx\ActiveCampaign\Sync\State\Entity\SyncStateDefinition;
@@ -179,6 +184,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->alias(AbstractTrackingConsentRoute::class, TrackingConsentRoute::class);
     $services->alias(AbstractCustomerPreferencesRoute::class, CustomerPreferencesRoute::class);
     $services->alias(AbstractTrackingRoute::class, TrackingRoute::class);
+    $services->alias(AbstractProductAlertRoute::class, ProductAlertRoute::class);
 
     // Shared by all workers on hosts that share cache.app (and the lock store). Multi-host setups
     // need Redis for cache.app and LOCK_DSN.
@@ -233,7 +239,7 @@ return static function (ContainerConfigurator $configurator): void {
     }
 
     // Storefront controllers are wired like Shopware's own (container for the storefront helpers).
-    foreach ([CartRecoveryController::class, TrackingController::class, StorefrontFormController::class, PreferencesController::class] as $controller) {
+    foreach ([CartRecoveryController::class, TrackingController::class, StorefrontFormController::class, PreferencesController::class, ProductAlertController::class] as $controller) {
         $services->set($controller)
             ->autoconfigure(false)
             ->public()
@@ -247,6 +253,7 @@ return static function (ContainerConfigurator $configurator): void {
     // Account menu entry and signup checkbox (Twig functions, one cached query per request).
     $services->set(PreferencesTwigExtension::class);
     $services->set(PreferencesPageLoader::class);
+    $services->set(ProductAlertTwigExtension::class);
     $services->set(TrackingCookieAvailability::class);
     // Exactly one registration of the cookie group: the collect event from 6.7.3, else the
     // (deprecated) cookie provider decorator.
@@ -279,7 +286,7 @@ return static function (ContainerConfigurator $configurator): void {
             ->tag('flow.action', ['key' => $action::getName(), 'priority' => 500]);
     }
 
-    foreach ([NativeFormCmsElementResolver::class, NewsletterFormCmsElementResolver::class, EmbedFormCmsElementResolver::class] as $resolver) {
+    foreach ([NativeFormCmsElementResolver::class, NewsletterFormCmsElementResolver::class, EmbedFormCmsElementResolver::class, ProductAlertCmsElementResolver::class] as $resolver) {
         $services->set($resolver)->tag('shopware.cms.data_resolver');
     }
 

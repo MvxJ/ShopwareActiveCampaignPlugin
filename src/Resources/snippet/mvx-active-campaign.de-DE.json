@@ -58,6 +58,43 @@
             "consent": "Ja, ich möchte E-Mails zu Neuigkeiten und Angeboten erhalten. Ich kann mich jederzeit abmelden.",
             "consentList": "Ja, ich möchte E-Mails zu „%list%“ erhalten. Ich kann mich jederzeit abmelden.",
             "chooseLists": "Themen (keine Auswahl = alle):"
+        },
+        "productAlert": {
+            "titleBackInStock": "Ausverkauft? Wir sagen Ihnen Bescheid, sobald es wieder da ist.",
+            "titlePriceDrop": "Warten Sie auf einen besseren Preis? Wir sagen Ihnen Bescheid, wenn er sinkt.",
+            "typeLegend": "Worüber sollen wir Sie benachrichtigen?",
+            "type": {
+                "back_in_stock": "Wenn es wieder verfügbar ist",
+                "price_drop": "Wenn der Preis sinkt"
+            },
+            "email": "Ihre E-Mail-Adresse",
+            "marketingConsent": "Ich möchte auch den Newsletter mit Angeboten erhalten (jederzeit abbestellbar).",
+            "privacy": "Wir verwenden Ihre E-Mail-Adresse nur für diese Benachrichtigung und löschen sie spätestens 30 Tage nachdem sie gesendet wurde, abgelaufen ist oder beendet wurde.",
+            "submit": "Benachrichtigen",
+            "success": "Fertig! Wir schicken Ihnen eine E-Mail.",
+            "successPending": "Fast geschafft: Bitte bestätigen Sie die Benachrichtigung über den Link, den wir Ihnen gerade per E-Mail geschickt haben.",
+            "confirmed": "Vielen Dank, Ihre Produktbenachrichtigung ist aktiv.",
+            "cancelled": "Die Produktbenachrichtigung wurde beendet.",
+            "error": {
+                "general": "Die Benachrichtigung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+                "email": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+                "consent": "Bitte stimmen Sie dem Newsletter zu.",
+                "alreadyAvailable": "Das Produkt ist verfügbar, Sie können es jetzt bestellen.",
+                "tooManyAlerts": "Sie haben zu viele offene Produktbenachrichtigungen. Bitte beenden Sie zuerst einige in Ihrem Konto.",
+                "tooManyRequests": "Zu viele Anfragen. Bitte versuchen Sie es später erneut.",
+                "targetPrice": "Bitte geben Sie einen Wunschpreis unter dem aktuellen Preis ein.",
+                "unavailable": "Produktbenachrichtigungen sind derzeit nicht verfügbar.",
+                "invalidConfirmation": "Der Bestätigungslink ist ungültig oder abgelaufen.",
+                "notFound": "Die Produktbenachrichtigung existiert nicht oder ist bereits beendet."
+            },
+            "account": {
+                "menu": "Produktbenachrichtigungen",
+                "title": "Produktbenachrichtigungen",
+                "intro": "Wir benachrichtigen Sie per E-Mail, wenn diese Produkte wieder verfügbar oder günstiger sind. Jede Benachrichtigung wird einmal gesendet.",
+                "empty": "Sie haben keine offenen Produktbenachrichtigungen.",
+                "pending": "Wartet auf Bestätigung",
+                "cancel": "Beenden"
+            }
         }
     }
 }

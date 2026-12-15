@@ -15,6 +15,7 @@ use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
 use Mvx\ActiveCampaign\Coupon\Redemption\CouponRedemptionSubscriber;
 use Mvx\ActiveCampaign\Flow\Setup\FlowEventNameCollector;
+use Mvx\ActiveCampaign\ProductAlert\Alert\AlertType;
 use Mvx\ActiveCampaign\Sync\Metadata\MetadataRefresherInterface;
 use Psr\Log\LoggerInterface;
 use Shopware\Core\Framework\Uuid\Uuid;
@@ -94,7 +95,7 @@ final readonly class TrackingSetupRefresher implements MetadataRefresherInterfac
     }
 
     /**
-     * @return list<string> names of the switched-on tracked events, coupon_redeemed (coupons module) and the custom events
+     * @return list<string> names of the switched-on tracked events, coupon_redeemed (coupons module), back_in_stock and price_drop (product alerts) and the custom events
      */
     public static function eventNames(ConnectionEntity $connection): array
     {
@@ -107,6 +108,9 @@ final readonly class TrackingSetupRefresher implements MetadataRefresherInterfac
 
         if ($connection->isModuleToggled(Module::Coupons)) {
             $names[] = CouponRedemptionSubscriber::EVENT_NAME;
+        }
+        if ($connection->isModuleToggled(Module::ProductAlerts)) {
+            array_push($names, ...AlertType::eventNames());
         }
 
         return array_values(array_unique([...$names, ...$connection->getCustomTrackingEvents()]));
