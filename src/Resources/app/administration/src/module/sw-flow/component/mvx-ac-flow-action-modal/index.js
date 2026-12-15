@@ -58,6 +58,16 @@ Shopware.Component.register('mvx-ac-flow-action-modal', {
             return this.type === 'add_tag' || this.type === 'remove_tag';
         },
 
+        isCoupon() {
+            return this.type === 'issue_coupon';
+        },
+
+        couponCampaignOptions() {
+            return (this.options?.couponCampaigns || [])
+                .filter((campaign) => campaign.active || campaign.id === this.config.campaignId)
+                .map((campaign) => ({ value: campaign.id, label: `${campaign.name} (${campaign.key})` }));
+        },
+
         isList() {
             return this.type === 'subscribe_list' || this.type === 'unsubscribe_list';
         },
@@ -213,6 +223,7 @@ Shopware.Component.register('mvx-ac-flow-action-modal', {
             delete this.config.stageId;
             delete this.config.assigneeId;
             delete this.config.taskTypeId;
+            delete this.config.campaignId;
             this.loadOptions();
         },
 
@@ -224,6 +235,11 @@ Shopware.Component.register('mvx-ac-flow-action-modal', {
         onAutomationChange(automationId) {
             this.config.automationId = automationId || null;
             this.config.automationName = (this.options?.automations || []).find((automation) => String(automation.id) === automationId)?.name || null;
+        },
+
+        onCampaignChange(campaignId) {
+            this.config.campaignId = campaignId || null;
+            this.config.campaignName = (this.options?.couponCampaigns || []).find((campaign) => campaign.id === campaignId)?.name || null;
         },
 
         onFieldChange(field) {

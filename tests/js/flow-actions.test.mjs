@@ -40,6 +40,9 @@ test('CRM actions: note text and task title are required, the note needs no conn
     assert.deepEqual(validateConfig('add_note', { text: '  ' }), { text: 'required' });
     assert.deepEqual(validateConfig('add_note', { text: 'x'.repeat(5001) }), { text: 'noteTooLong' });
     assert.deepEqual(validateConfig('create_deal', { connectionId: 'c' }), {});
+    assert.deepEqual(validateConfig('issue_coupon', { connectionId: 'c' }), { campaignId: 'required' });
+    assert.deepEqual(validateConfig('issue_coupon', { connectionId: 'c', campaignId: 'x' }), {});
+    assert.equal(typeOf('action.mvx_active_campaign.issue_coupon'), 'issue_coupon');
     assert.deepEqual(validateConfig('create_task', { connectionId: 'c', title: 'Call', dueDays: 400 }), { dueDays: 'invalidDueDays' });
     assert.deepEqual(validateConfig('create_task', { connectionId: 'c', title: '' }), { title: 'required' });
 });

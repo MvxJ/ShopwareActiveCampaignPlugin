@@ -31,7 +31,8 @@
                 "update_field": "ActiveCampaign: Kontaktfeld setzen",
                 "create_deal": "ActiveCampaign: Deal anlegen",
                 "add_note": "ActiveCampaign: Deal-Notiz hinzufügen",
-                "create_task": "ActiveCampaign: Deal-Aufgabe anlegen"
+                "create_task": "ActiveCampaign: Deal-Aufgabe anlegen",
+                "issue_coupon": "ActiveCampaign: Gutscheincode vergeben"
             },
             "description": {
                 "tags": "Tags",
@@ -50,7 +51,8 @@
                 "note": "Notiz",
                 "task": "Aufgabe",
                 "dueDays": "Fällig in Tagen",
-                "assignee": "Zuständig"
+                "assignee": "Zuständig",
+                "couponCampaign": "Gutscheinkampagne"
             },
             "modal": {
                 "connection": "ActiveCampaign-Verbindung",
@@ -66,6 +68,8 @@
                 "list": "Liste",
                 "automation": "Automatisierung",
                 "automationHelp": "Inaktive Automatisierungen sind markiert; ActiveCampaign lehnt das Hinzufügen von Kontakten ab.",
+                "couponCampaign": "Gutscheinkampagne",
+                "couponCampaignHelp": "Der Kontakt erhält einen eigenen Code der Kampagne im ActiveCampaign-Feld der Kampagne. Erfordert das Modul Gutscheincodes der Verbindung.",
                 "inactive": "inaktiv",
                 "eventName": "Event-Name",
                 "eventNameHelp": "1 bis 32 Zeichen: a-z, 0-9 und _. Das Event-Tracking muss für die Verbindung eingerichtet sein.",

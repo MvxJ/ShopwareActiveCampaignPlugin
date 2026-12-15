@@ -50,6 +50,18 @@
         @update:value="element.config.automationId.value = $event || null"
     />
 
+    <sw-single-select
+        v-if="element.config.couponCampaignId"
+        class="mvx-ac-cms-config__coupon"
+        :value="element.config.couponCampaignId.value"
+        :options="couponCampaignOptions"
+        :label="$tc('mvx-active-campaign.cms.config.couponCampaign')"
+        :help-text="$tc('mvx-active-campaign.cms.config.couponCampaignHelp')"
+        :is-loading="acOptionsLoading"
+        :placeholder="$tc('mvx-active-campaign.cms.config.none')"
+        @update:value="element.config.couponCampaignId.value = $event || null"
+    />
+
     <sw-switch-field
         v-model:value="element.config.consent.value"
         :label="$tc('mvx-active-campaign.cms.config.consent')"

@@ -25,6 +25,7 @@ export function nativeDefaultConfig() {
         listId: { source: 'static', value: null },
         tags: { source: 'static', value: [] },
         automationId: { source: 'static', value: null },
+        couponCampaignId: { source: 'static', value: null },
         consent: { source: 'static', value: true },
         consentText: { source: 'static', value: '' },
         title: { source: 'static', value: '' },

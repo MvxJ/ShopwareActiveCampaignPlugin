@@ -364,6 +364,14 @@
             />
             {% endblock %}
 
+            {% block mvx_active_campaign_connection_detail_coupons %}
+            <mvx-active-campaign-coupon-card
+                v-show="isTab('contacts')"
+                v-if="!isCreate"
+                :connection-id="connectionId"
+            />
+            {% endblock %}
+
             {% block mvx_active_campaign_connection_detail_modules %}
             <sw-card
                 v-show="isTab('general')"

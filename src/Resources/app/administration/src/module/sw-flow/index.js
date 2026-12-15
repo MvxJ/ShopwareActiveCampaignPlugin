@@ -56,6 +56,8 @@ function describe(type, config, translator) {
             + (config.stageId ? line('stage', config.stageName || config.stageId) : '');
     case 'add_note':
         return line('note', config.text || '');
+    case 'issue_coupon':
+        return line('couponCampaign', config.campaignName || config.campaignId);
     case 'create_task':
         return line('task', config.title || '') + line('dueDays', config.dueDays ?? 2)
             + (config.assigneeId ? line('assignee', config.assigneeName || config.assigneeId) : '');

@@ -5,7 +5,7 @@ const { Mixin } = Shopware;
 
 /**
  * Settings of the native form elements (also used by the newsletter element): connection, fields,
- * list, tags, automation, consent, texts and visibility.
+ * list, tags, coupon campaign, automation, consent, texts and visibility.
  */
 Shopware.Component.register('sw-cms-el-config-mvx-ac-form', {
     template,
@@ -29,6 +29,12 @@ Shopware.Component.register('sw-cms-el-config-mvx-ac-form', {
 
         listOptions() {
             return (this.acOptions ? this.acOptions.lists : []).map((list) => ({ value: String(list.id), label: list.name }));
+        },
+
+        couponCampaignOptions() {
+            return (this.acOptions?.couponCampaigns || [])
+                .filter((campaign) => campaign.active || campaign.id === this.element.config.couponCampaignId?.value)
+                .map((campaign) => ({ value: campaign.id, label: `${campaign.name} (${campaign.key})` }));
         },
 
         automationOptions() {

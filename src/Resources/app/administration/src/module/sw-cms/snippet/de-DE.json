@@ -24,6 +24,8 @@
                 "tags": "Tags",
                 "tagsPlaceholder": "Tag-Namen eingeben…",
                 "automation": "Automatisierung",
+                "couponCampaign": "Gutscheinkampagne",
+                "couponCampaignHelp": "Der Kontakt erhält einen eigenen Code der Kampagne in ActiveCampaign, bevor die Automatisierung startet.",
                 "consent": "Einwilligungs-Checkbox",
                 "consentHelp": "Pflicht, wenn eine Liste gewählt ist.",
                 "consentText": "Einwilligungstext",

@@ -15,6 +15,7 @@ export const ACTIONS = {
     create_deal: { icon: 'regular-shopping-bag' },
     add_note: { icon: 'regular-file-text' },
     create_task: { icon: 'regular-clock' },
+    issue_coupon: { icon: 'regular-tag' },
 };
 
 // CRM actions work on the deal of the flow's order and need the crm module of the connection
@@ -120,6 +121,11 @@ export function validateConfig(type, config) {
         }
         break;
     }
+    case 'issue_coupon':
+        if (!config.campaignId) {
+            errors.campaignId = 'required';
+        }
+        break;
     case 'create_task': {
         if (String(config.title ?? '').trim() === '') {
             errors.title = 'required';

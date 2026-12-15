@@ -24,6 +24,8 @@
                 "tags": "Tags",
                 "tagsPlaceholder": "Enter tag names…",
                 "automation": "Automation",
+                "couponCampaign": "Coupon campaign",
+                "couponCampaignHelp": "The contact gets a unique code of the campaign in ActiveCampaign before the automation starts.",
                 "consent": "Consent checkbox",
                 "consentHelp": "Required when a list is selected.",
                 "consentText": "Consent text",

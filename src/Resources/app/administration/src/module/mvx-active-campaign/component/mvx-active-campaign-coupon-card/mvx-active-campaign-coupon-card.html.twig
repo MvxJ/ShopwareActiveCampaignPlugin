@@ -1,0 +1,21 @@
+{% block mvx_active_campaign_coupon_card %}
+<sw-card
+    class="mvx-active-campaign-coupon-card"
+    :title="$tc('mvx-active-campaign.coupons.cardTitle')"
+    :is-loading="isLoading"
+    position-identifier="mvx-active-campaign-coupon-card"
+>
+    <sw-alert
+        v-if="attention.length > 0"
+        variant="error"
+    >
+        {{ $tc('mvx-active-campaign.coupons.cardAttention', attention.length, { count: attention.length }) }}
+    </sw-alert>
+
+    <p>{{ $tc('mvx-active-campaign.coupons.cardText', campaigns.length, { count: campaigns.length }) }}</p>
+
+    <router-link :to="{ name: 'mvx.active.campaign.coupons', params: { id: connectionId } }">
+        {{ $tc('mvx-active-campaign.coupons.open') }}
+    </router-link>
+</sw-card>
+{% endblock %}

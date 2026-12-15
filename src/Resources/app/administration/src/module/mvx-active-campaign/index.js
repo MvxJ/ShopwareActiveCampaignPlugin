@@ -22,6 +22,8 @@ import './component/mvx-active-campaign-field-create-modal';
 import './component/mvx-active-campaign-field-preview-modal';
 import './page/mvx-active-campaign-tags';
 import './component/mvx-active-campaign-tag-card';
+import './page/mvx-active-campaign-coupons';
+import './component/mvx-active-campaign-coupon-card';
 import './component/mvx-active-campaign-crm-card';
 import './component/mvx-active-campaign-custom-object-card';
 import './extension/sw-settings-rule-detail-assignments';
@@ -130,6 +132,17 @@ Shopware.Module.register('mvx-active-campaign', {
         tags: {
             component: 'mvx-active-campaign-tags',
             path: 'connection/detail/:id/tags',
+            props: {
+                default: (route) => ({ connectionId: route.params.id }),
+            },
+            meta: {
+                parentPath: 'mvx.active.campaign.connectionList',
+                privilege: 'activecampaign.viewer',
+            },
+        },
+        coupons: {
+            component: 'mvx-active-campaign-coupons',
+            path: 'connection/detail/:id/coupons',
             props: {
                 default: (route) => ({ connectionId: route.params.id }),
             },

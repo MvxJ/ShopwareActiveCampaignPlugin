@@ -24,6 +24,8 @@
                 "tags": "Tagi",
                 "tagsPlaceholder": "Wpisz nazwy tagów…",
                 "automation": "Automatyzacja",
+                "couponCampaign": "Kampania kuponów",
+                "couponCampaignHelp": "Kontakt dostaje w ActiveCampaign unikalny kod kampanii przed startem automatyzacji.",
                 "consent": "Checkbox zgody",
                 "consentHelp": "Wymagany, gdy wybrano listę.",
                 "consentText": "Treść zgody",

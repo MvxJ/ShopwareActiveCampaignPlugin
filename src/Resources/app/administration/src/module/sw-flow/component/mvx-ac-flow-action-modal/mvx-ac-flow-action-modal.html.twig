@@ -84,6 +84,19 @@
         @update:value="onAutomationChange"
     />
 
+    <sw-single-select
+        v-if="isCoupon"
+        class="mvx-ac-flow-action-modal__coupon"
+        :value="config.campaignId"
+        :options="couponCampaignOptions"
+        :label="$tc('mvx-active-campaign.flow.modal.couponCampaign')"
+        :help-text="$tc('mvx-active-campaign.flow.modal.couponCampaignHelp')"
+        :error="errorFor('campaignId')"
+        :disabled="!config.connectionId"
+        required
+        @update:value="onCampaignChange"
+    />
+
     <div v-if="type === 'track_event'">
         <sw-text-field
             v-model:value="config.eventName"

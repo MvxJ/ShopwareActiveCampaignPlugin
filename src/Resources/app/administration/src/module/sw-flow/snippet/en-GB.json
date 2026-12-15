@@ -31,7 +31,8 @@
                 "update_field": "ActiveCampaign: set contact field",
                 "create_deal": "ActiveCampaign: create deal",
                 "add_note": "ActiveCampaign: add deal note",
-                "create_task": "ActiveCampaign: create deal task"
+                "create_task": "ActiveCampaign: create deal task",
+                "issue_coupon": "ActiveCampaign: give coupon code"
             },
             "description": {
                 "tags": "Tags",
@@ -50,7 +51,8 @@
                 "note": "Note",
                 "task": "Task",
                 "dueDays": "Due in days",
-                "assignee": "Assignee"
+                "assignee": "Assignee",
+                "couponCampaign": "Coupon campaign"
             },
             "modal": {
                 "connection": "ActiveCampaign connection",
@@ -66,6 +68,8 @@
                 "list": "List",
                 "automation": "Automation",
                 "automationHelp": "Inactive automations are marked; ActiveCampaign refuses to add contacts to them.",
+                "couponCampaign": "Coupon campaign",
+                "couponCampaignHelp": "The contact gets a unique code of the campaign, written into the campaign's ActiveCampaign field. Needs the coupons module of the connection.",
                 "inactive": "inactive",
                 "eventName": "Event name",
                 "eventNameHelp": "1 to 32 characters: a-z, 0-9 and _. Event tracking must be set up for the connection.",

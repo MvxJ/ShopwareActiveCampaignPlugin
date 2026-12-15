@@ -1,0 +1,37 @@
+.mvx-active-campaign-coupons {
+    &__help {
+        margin-bottom: 16px;
+        color: #52667a;
+    }
+
+    &__table {
+        width: 100%;
+        border-collapse: collapse;
+
+        th,
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #d1d9e0;
+            text-align: left;
+            vertical-align: top;
+        }
+    }
+
+    &__mono {
+        font-family: monospace;
+        word-break: break-all;
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 16px;
+    }
+}
