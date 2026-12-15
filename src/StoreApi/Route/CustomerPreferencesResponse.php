@@ -16,8 +16,10 @@ use Shopware\Core\System\SalesChannel\StoreApiResponse;
  */
 final class CustomerPreferencesResponse extends StoreApiResponse
 {
-    public function __construct(CustomerPreferences $preferences, ?bool $pending = null)
-    {
+    public function __construct(
+        private readonly CustomerPreferences $preferences,
+        private readonly ?bool $pending = null,
+    ) {
         $data = $preferences->toArray();
         if ($pending !== null) {
             $data['pending'] = $pending;
@@ -29,16 +31,11 @@ final class CustomerPreferencesResponse extends StoreApiResponse
 
     public function getPreferences(): CustomerPreferences
     {
-        $lists = $this->object->get('lists');
-        $newsletter = $this->object->get('newsletter');
-        $status = \is_array($newsletter) && \is_string($newsletter['status'] ?? null) ? $newsletter['status'] : null;
-
-        /** @var list<array{listId: string, label: string, description: ?string, status: string, syncing: bool}> $lists */
-        return new CustomerPreferences(\is_array($lists) ? $lists : [], $status, $this->object->get('doubleOptIn') === true);
+        return $this->preferences;
     }
 
     public function isPending(): bool
     {
-        return $this->object->get('pending') === true;
+        return $this->pending === true;
     }
 }
