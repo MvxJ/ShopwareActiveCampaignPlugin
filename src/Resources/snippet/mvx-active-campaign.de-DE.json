@@ -36,6 +36,28 @@
                 "general": "Das Formular konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
                 "invalidConfirmation": "Der Bestätigungslink ist ungültig oder abgelaufen."
             }
+        },
+        "preferences": {
+            "menu": "Newsletter-Themen",
+            "title": "Newsletter-Themen",
+            "intro": "Wählen Sie die Themen, zu denen Sie E-Mails erhalten möchten. Sie können Ihre Auswahl jederzeit ändern.",
+            "empty": "Es gibt keine Newsletter-Themen zur Auswahl.",
+            "statusSubscribed": "Abonniert",
+            "statusUnsubscribed": "Nicht abonniert",
+            "statusPending": "Wartet auf Bestätigung",
+            "syncing": "Wird aktualisiert…",
+            "doubleOptInHint": "Bitte bestätigen Sie Ihre Anmeldung über den Link in der E-Mail, die wir Ihnen senden.",
+            "privacy": "Sie können sich jederzeit über den Link in jeder E-Mail oder auf dieser Seite abmelden. Details finden Sie in unserer Datenschutzerklärung.",
+            "save": "Speichern",
+            "unsubscribeAll": "Von allen abmelden",
+            "saved": "Ihre Newsletter-Themen wurden gespeichert.",
+            "pending": "Gespeichert. Bitte bestätigen Sie Ihre Anmeldung über den Link in der E-Mail, die wir Ihnen gesendet haben.",
+            "failed": "Ihre Newsletter-Themen konnten nicht gespeichert werden. Bitte versuchen Sie es später erneut."
+        },
+        "signup": {
+            "consent": "Ja, ich möchte E-Mails zu Neuigkeiten und Angeboten erhalten. Ich kann mich jederzeit abmelden.",
+            "consentList": "Ja, ich möchte E-Mails zu „%list%“ erhalten. Ich kann mich jederzeit abmelden.",
+            "chooseLists": "Themen (keine Auswahl = alle):"
         }
     }
 }

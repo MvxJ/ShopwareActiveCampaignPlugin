@@ -46,12 +46,19 @@ use Mvx\ActiveCampaign\Rule\Condition\CustomerListRule;
 use Mvx\ActiveCampaign\Rule\Condition\CustomerTagRule;
 use Mvx\ActiveCampaign\Rule\Data\ContactDataContextFactory;
 use Mvx\ActiveCampaign\Rule\Refresh\RuleDataRefreshTask;
+use Mvx\ActiveCampaign\StoreApi\Route\AbstractCustomerPreferencesRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractFormConfirmRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractFormSubmitRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractTrackingConsentRoute;
+use Mvx\ActiveCampaign\StoreApi\Route\AbstractTrackingRoute;
+use Mvx\ActiveCampaign\StoreApi\Route\CustomerPreferencesRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\FormConfirmRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\FormSubmitRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\TrackingConsentRoute;
+use Mvx\ActiveCampaign\StoreApi\Route\TrackingRoute;
+use Mvx\ActiveCampaign\Storefront\Account\PreferencesController;
+use Mvx\ActiveCampaign\Storefront\Account\PreferencesPageLoader;
+use Mvx\ActiveCampaign\Storefront\Account\PreferencesTwigExtension;
 use Mvx\ActiveCampaign\Storefront\Cart\CartRecoveryController;
 use Mvx\ActiveCampaign\Storefront\Cookie\TrackingCookieAvailability;
 use Mvx\ActiveCampaign\Storefront\Cookie\TrackingCookieListener;
@@ -165,6 +172,8 @@ return static function (ContainerConfigurator $configurator): void {
     $services->alias(AbstractFormSubmitRoute::class, FormSubmitRoute::class);
     $services->alias(AbstractFormConfirmRoute::class, FormConfirmRoute::class);
     $services->alias(AbstractTrackingConsentRoute::class, TrackingConsentRoute::class);
+    $services->alias(AbstractCustomerPreferencesRoute::class, CustomerPreferencesRoute::class);
+    $services->alias(AbstractTrackingRoute::class, TrackingRoute::class);
 
     // Shared by all workers on hosts that share cache.app (and the lock store). Multi-host setups
     // need Redis for cache.app and LOCK_DSN.
@@ -219,7 +228,7 @@ return static function (ContainerConfigurator $configurator): void {
     }
 
     // Storefront controllers are wired like Shopware's own (container for the storefront helpers).
-    foreach ([CartRecoveryController::class, TrackingController::class, StorefrontFormController::class] as $controller) {
+    foreach ([CartRecoveryController::class, TrackingController::class, StorefrontFormController::class, PreferencesController::class] as $controller) {
         $services->set($controller)
             ->autoconfigure(false)
             ->public()
@@ -230,6 +239,9 @@ return static function (ContainerConfigurator $configurator): void {
     // Tracking consent: the cookie for storefront requests, the context token for Store API requests.
     $services->alias(TrackingConsentInterface::class, ContextTrackingConsent::class);
     $services->set(TrackingPageSubscriber::class);
+    // Account menu entry and signup checkbox (Twig functions, one cached query per request).
+    $services->set(PreferencesTwigExtension::class);
+    $services->set(PreferencesPageLoader::class);
     $services->set(TrackingCookieAvailability::class);
     // Exactly one registration of the cookie group: the collect event from 6.7.3, else the
     // (deprecated) cookie provider decorator.

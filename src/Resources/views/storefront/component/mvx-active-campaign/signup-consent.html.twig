@@ -1,0 +1,42 @@
+{# Consent checkbox with list choice at registration and checkout. Variables: mvxForm (form id of inputs outside the form), mvxSuffix (unique ids). #}
+{% block component_mvx_active_campaign_signup_consent %}
+    {% set mvxLists = mvx_active_campaign_signup_lists(context) %}
+    {% if mvxLists is not empty %}
+        {% set mvxConsentId = 'mvxActiveCampaignConsent' ~ mvxSuffix %}
+        <div class="form-check mvx-active-campaign-signup mb-3">
+            <input type="checkbox"
+                   class="form-check-input"
+                   id="{{ mvxConsentId }}"
+                   name="mvxActiveCampaign[consent]"
+                   value="1"
+                   {% if mvxForm %}form="{{ mvxForm }}"{% endif %}>
+            <label class="form-check-label" for="{{ mvxConsentId }}">
+                {% if mvxLists|length == 1 %}
+                    {{ 'mvx-active-campaign.signup.consentList'|trans({'%list%': mvxLists|first.label})|sw_sanitize }}
+                {% else %}
+                    {{ 'mvx-active-campaign.signup.consent'|trans|sw_sanitize }}
+                {% endif %}
+            </label>
+            {% if mvxLists|length > 1 %}
+                <div class="mvx-active-campaign-signup__lists mt-1">
+                    <div class="form-text">{{ 'mvx-active-campaign.signup.chooseLists'|trans|sw_sanitize }}</div>
+                    {% for list in mvxLists %}
+                        {% set mvxListId = mvxConsentId ~ 'List' ~ loop.index %}
+                        <div class="form-check">
+                            <input type="checkbox"
+                                   class="form-check-input"
+                                   id="{{ mvxListId }}"
+                                   name="mvxActiveCampaign[lists][]"
+                                   value="{{ list.listId }}"
+                                   {% if mvxForm %}form="{{ mvxForm }}"{% endif %}>
+                            <label class="form-check-label" for="{{ mvxListId }}">{{ list.label }}</label>
+                            {% if list.description %}
+                                <div class="form-text">{{ list.description }}</div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+{% endblock %}

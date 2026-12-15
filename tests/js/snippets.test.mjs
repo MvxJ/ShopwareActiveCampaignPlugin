@@ -34,3 +34,20 @@ for (const module of modules) {
         }
     });
 }
+
+// The storefront snippet files have the same keys in every language as well.
+const STOREFRONT = join(import.meta.dirname, '../../src/Resources/snippet');
+
+test('storefront snippets have the same keys in every language', () => {
+    const snippets = Object.fromEntries(LOCALES.map((locale) => [
+        locale,
+        Object.fromEntries(flatten(JSON.parse(readFileSync(join(STOREFRONT, `mvx-active-campaign.${locale}.json`), 'utf8')))),
+    ]));
+    const reference = Object.keys(snippets['en-GB']).sort();
+    for (const locale of LOCALES) {
+        assert.deepEqual(Object.keys(snippets[locale]).sort(), reference, `storefront ${locale}`);
+        for (const [key, value] of Object.entries(snippets[locale])) {
+            assert.ok(typeof value === 'string' && value.trim() !== '', `storefront ${locale} ${key} is empty`);
+        }
+    }
+});

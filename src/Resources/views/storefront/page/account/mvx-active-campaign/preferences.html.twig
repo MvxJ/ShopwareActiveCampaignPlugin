@@ -1,0 +1,59 @@
+{% sw_extends '@Storefront/storefront/page/account/_page.html.twig' %}
+
+{% block page_account_main_content %}
+    {% set preferences = page.preferences %}
+    <div class="account-mvx-active-campaign-preferences">
+        {% block page_account_mvx_active_campaign_preferences_header %}
+            <h1 class="account-welcome h3">{{ 'mvx-active-campaign.preferences.title'|trans|sw_sanitize }}</h1>
+            <p>{{ 'mvx-active-campaign.preferences.intro'|trans|sw_sanitize }}</p>
+        {% endblock %}
+
+        {% block page_account_mvx_active_campaign_preferences_form %}
+            {% if preferences.lists is empty %}
+                <p>{{ 'mvx-active-campaign.preferences.empty'|trans|sw_sanitize }}</p>
+            {% else %}
+                <form method="post" action="{{ path('frontend.account.mvx-active-campaign.preferences.save') }}" class="card">
+                    <div class="card-body">
+                        {% for list in preferences.lists %}
+                            {% set inputId = 'mvxActiveCampaignList' ~ loop.index %}
+                            <div class="form-check mb-3 mvx-active-campaign-preferences__list">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       id="{{ inputId }}"
+                                       name="lists[{{ list.listId }}]"
+                                       value="1"
+                                       {% if list.status != 'unsubscribed' %}checked="checked"{% endif %}>
+                                <label class="form-check-label" for="{{ inputId }}">
+                                    <strong>{{ list.label }}</strong>
+                                    {% if list.status == 'pending_confirmation' %}
+                                        <span class="badge text-bg-warning">{{ 'mvx-active-campaign.preferences.statusPending'|trans|sw_sanitize }}</span>
+                                    {% elseif list.status == 'subscribed' %}
+                                        <span class="badge text-bg-success">{{ 'mvx-active-campaign.preferences.statusSubscribed'|trans|sw_sanitize }}</span>
+                                    {% else %}
+                                        <span class="badge text-bg-secondary">{{ 'mvx-active-campaign.preferences.statusUnsubscribed'|trans|sw_sanitize }}</span>
+                                    {% endif %}
+                                    {% if list.syncing %}
+                                        <small class="text-muted">{{ 'mvx-active-campaign.preferences.syncing'|trans|sw_sanitize }}</small>
+                                    {% endif %}
+                                </label>
+                                {% if list.description %}
+                                    <div class="form-text">{{ list.description }}</div>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+
+                        {% if preferences.doubleOptIn %}
+                            <p class="form-text">{{ 'mvx-active-campaign.preferences.doubleOptInHint'|trans|sw_sanitize }}</p>
+                        {% endif %}
+                        <p class="form-text">{{ 'mvx-active-campaign.preferences.privacy'|trans|sw_sanitize }}</p>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary">{{ 'mvx-active-campaign.preferences.save'|trans|sw_sanitize }}</button>
+                            <button type="submit" name="unsubscribeAll" value="1" class="btn btn-outline-secondary">{{ 'mvx-active-campaign.preferences.unsubscribeAll'|trans|sw_sanitize }}</button>
+                        </div>
+                    </div>
+                </form>
+            {% endif %}
+        {% endblock %}
+    </div>
+{% endblock %}

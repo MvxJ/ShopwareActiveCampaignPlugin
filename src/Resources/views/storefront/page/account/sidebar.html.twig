@@ -1,0 +1,17 @@
+{% sw_extends '@Storefront/storefront/page/account/sidebar.html.twig' %}
+
+{% block page_account_sidebar_link_orders %}
+    {{ parent() }}
+
+    {% block page_account_sidebar_link_mvx_active_campaign_preferences %}
+        {% if mvx_active_campaign_preferences_available(context) %}
+            {% set mvxPreferencesRoute = 'frontend.account.mvx-active-campaign.preferences.page' %}
+            <a href="{{ path(mvxPreferencesRoute) }}"
+               title="{{ 'mvx-active-campaign.preferences.menu'|trans|striptags }}"
+               class="list-group-item list-group-item-action account-aside-item{% if activeRoute is same as(mvxPreferencesRoute) %} is-active{% endif %}"
+               {% if activeRoute is same as(mvxPreferencesRoute) %} aria-current="page"{% endif %}>
+                {{ 'mvx-active-campaign.preferences.menu'|trans|sw_sanitize }}
+            </a>
+        {% endif %}
+    {% endblock %}
+{% endblock %}

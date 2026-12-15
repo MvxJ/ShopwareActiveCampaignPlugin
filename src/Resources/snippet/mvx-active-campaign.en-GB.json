@@ -36,6 +36,28 @@
                 "general": "The form could not be sent. Please try again.",
                 "invalidConfirmation": "The confirmation link is invalid or has expired."
             }
+        },
+        "preferences": {
+            "menu": "Newsletter topics",
+            "title": "Newsletter topics",
+            "intro": "Choose the topics you want to receive e-mails about. You can change your choice at any time.",
+            "empty": "There are no newsletter topics to choose from.",
+            "statusSubscribed": "Subscribed",
+            "statusUnsubscribed": "Not subscribed",
+            "statusPending": "Waiting for confirmation",
+            "syncing": "Being updated…",
+            "doubleOptInHint": "To subscribe, please confirm the link in the e-mail we will send you.",
+            "privacy": "You can unsubscribe at any time with the link in every e-mail or on this page. See our privacy policy for details.",
+            "save": "Save",
+            "unsubscribeAll": "Unsubscribe from all",
+            "saved": "Your newsletter topics have been saved.",
+            "pending": "Saved. Please confirm your subscription with the link in the e-mail we have sent you.",
+            "failed": "Your newsletter topics could not be saved. Please try again later."
+        },
+        "signup": {
+            "consent": "Yes, I would like to receive e-mails about news and offers. I can unsubscribe at any time.",
+            "consentList": "Yes, I would like to receive e-mails about \"%list%\". I can unsubscribe at any time.",
+            "chooseLists": "Topics (none selected = all):"
         }
     }
 }

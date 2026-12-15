@@ -36,6 +36,28 @@
                 "general": "Nie udało się wysłać formularza. Spróbuj ponownie.",
                 "invalidConfirmation": "Link potwierdzający jest nieprawidłowy lub wygasł."
             }
+        },
+        "preferences": {
+            "menu": "Tematy newslettera",
+            "title": "Tematy newslettera",
+            "intro": "Wybierz tematy, o których chcesz otrzymywać e-maile. Wybór możesz zmienić w każdej chwili.",
+            "empty": "Brak tematów newslettera do wyboru.",
+            "statusSubscribed": "Zapisano",
+            "statusUnsubscribed": "Nie zapisano",
+            "statusPending": "Czeka na potwierdzenie",
+            "syncing": "Trwa aktualizacja…",
+            "doubleOptInHint": "Aby się zapisać, potwierdź link w e-mailu, który do Ciebie wyślemy.",
+            "privacy": "Możesz wypisać się w każdej chwili przez link w każdym e-mailu lub na tej stronie. Szczegóły znajdziesz w polityce prywatności.",
+            "save": "Zapisz",
+            "unsubscribeAll": "Wypisz mnie ze wszystkich",
+            "saved": "Tematy newslettera zostały zapisane.",
+            "pending": "Zapisano. Potwierdź subskrypcję linkiem z e-maila, który wysłaliśmy.",
+            "failed": "Nie udało się zapisać tematów newslettera. Spróbuj ponownie później."
+        },
+        "signup": {
+            "consent": "Tak, chcę otrzymywać e-maile z nowościami i ofertami. Mogę wypisać się w każdej chwili.",
+            "consentList": "Tak, chcę otrzymywać e-maile „%list%”. Mogę wypisać się w każdej chwili.",
+            "chooseLists": "Tematy (brak wyboru = wszystkie):"
         }
     }
 }
