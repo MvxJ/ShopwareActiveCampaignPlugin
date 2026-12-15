@@ -1489,7 +1489,7 @@ MVX_PERF_CONTACTS=10000 MVX_TEST_RATE_LIMIT_DEFAULT_MS=250 MVX_TEST_RATE_LIMIT_B
 ```
 
 The time is dominated by the rate limiter: 250 contacts per bulk import, imports 600 ms apart, so
-100,000 contacts take about 5 minutes of requests. `IndexerPerformanceTest` (`MVX_PERF_CUSTOMERS`)
+100,000 contacts take about 7 minutes (10,001 contacts: 43 s, 102 requests, 0 violations). `IndexerPerformanceTest` (`MVX_PERF_CUSTOMERS`)
 and the 5,000-product `ProductCatalogLoadTest` remain in the Integration suite.
 
 **Contract.** `tests/Contract/Shapes.php` lists the keys and types the plugin reads from each
