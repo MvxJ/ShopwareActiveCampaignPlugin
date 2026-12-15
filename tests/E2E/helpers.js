@@ -58,6 +58,7 @@ export async function adminApi() {
         get: (url) => call('GET', url),
         post: (url, data) => call('POST', url, data),
         patch: (url, data) => call('PATCH', url, data),
+        put: (url, data) => call('PUT', url, data),
         delete: (url) => call('DELETE', url),
         dispose: () => context.dispose(),
     };

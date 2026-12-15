@@ -403,7 +403,7 @@ final class FakeActiveCampaign
         $id = preg_match('#^contacts/(\d+)$#', $path, $match) === 1 ? (int) $match[1] : null;
 
         return match (true) {
-            $method === 'POST' && $path === 'contact/sync' && $email !== null => self::json(['contact' => ['id' => (string) $this->upsert($email), 'email' => $email]]),
+            $method === 'POST' && $path === 'contact/sync' && $email !== null => $this->syncContact($email, $contact),
             $method === 'GET' && $id !== null => isset($this->contacts[$id]) ? self::json(['contact' => ['id' => (string) $id, 'email' => $this->contacts[$id]]]) : self::json(['message' => 'No Result found'], 404),
             $method === 'PUT' && $id !== null => $this->updateContact($id, $email),
             $method === 'DELETE' && $id !== null => isset($this->contacts[$id]) ? $this->deleteContact($id) : self::json(['message' => 'No Result found'], 404),
@@ -420,6 +420,23 @@ final class FakeActiveCampaign
             ]),
             default => self::json(['message' => 'No Result found'], 404),
         };
+    }
+
+    /**
+     * contact/sync: upsert by e-mail; field values of the body are stored like POST fieldValues.
+     *
+     * @param array<mixed> $contact
+     */
+    private function syncContact(string $email, array $contact): MockResponse
+    {
+        $id = $this->upsert($email);
+        foreach (\is_array($contact['fieldValues'] ?? null) ? $contact['fieldValues'] : [] as $value) {
+            if (\is_array($value) && is_numeric($value['field'] ?? null)) {
+                $this->fieldValues[$id][(int) $value['field']] = \is_scalar($value['value'] ?? null) ? (string) $value['value'] : '';
+            }
+        }
+
+        return self::json(['contact' => ['id' => (string) $id, 'email' => $email]]);
     }
 
     /**
