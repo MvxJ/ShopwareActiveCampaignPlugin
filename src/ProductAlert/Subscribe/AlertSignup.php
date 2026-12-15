@@ -21,7 +21,6 @@ use Mvx\ActiveCampaign\ProductAlert\Settings\AlertSettings;
 use Mvx\ActiveCampaign\ProductAlert\Settings\AlertSettingsProvider;
 use Mvx\ActiveCampaign\Sync\Queue\SyncDispatcher;
 use Psr\Log\LoggerInterface;
-use Shopware\Core\Content\Newsletter\SalesChannel\AbstractNewsletterSubscribeRoute;
 use Shopware\Core\Content\Newsletter\SalesChannel\NewsletterSubscribeRoute;
 use Shopware\Core\Framework\Validation\DataBag\RequestDataBag;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
@@ -49,8 +48,9 @@ final readonly class AlertSignup
         private AlertUrlBuilder $urls,
         private SyncDispatcher $dispatcher,
         private EventDispatcherInterface $events,
+        /** core newsletter subscribe route: subscribeWithResponse() from 6.7, subscribe() on 6.6 */
         #[Autowire(service: NewsletterSubscribeRoute::class)]
-        private AbstractNewsletterSubscribeRoute $newsletter,
+        private object $newsletter,
         private ClockInterface $clock,
         #[Autowire(service: 'monolog.logger.activecampaign')]
         private LoggerInterface $logger,
@@ -166,7 +166,13 @@ final readonly class AlertSignup
     private function subscribeNewsletter(string $email, string $baseUrl, SalesChannelContext $context): void
     {
         try {
-            $this->newsletter->subscribe(new RequestDataBag(['email' => $email, 'option' => 'subscribe', 'storefrontUrl' => $baseUrl]), $context, false);
+            $data = new RequestDataBag(['email' => $email, 'option' => 'subscribe', 'storefrontUrl' => $baseUrl]);
+            $route = $this->newsletter;
+            if (method_exists($route, 'subscribeWithResponse')) {
+                $route->subscribeWithResponse($data, $context, false);
+            } elseif (method_exists($route, 'subscribe')) {
+                $route->subscribe($data, $context, false);
+            }
         } catch (\Throwable $error) {
             $this->logger->warning('Newsletter subscription of a product alert failed: {message}', ['message' => $error->getMessage()]);
         }

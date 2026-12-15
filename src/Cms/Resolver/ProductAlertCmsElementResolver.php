@@ -49,7 +49,7 @@ final class ProductAlertCmsElementResolver extends AbstractCmsElementResolver
         $product = self::pageProduct($resolverContext);
         $productId = self::configuredProduct($slot);
         if ($product === null && $productId !== null) {
-            $loaded = $result->get('mvx_ac_product_alert_' . $slot->getUniqueIdentifier())?->get($productId);
+            $loaded = $result->get('mvx_ac_product_alert_' . $slot->getUniqueIdentifier())?->getEntities()->get($productId);
             $product = $loaded instanceof SalesChannelProductEntity ? $loaded : null;
         }
         $title = $slot->getFieldConfig()->get('title')?->getStringValue() ?? '';
