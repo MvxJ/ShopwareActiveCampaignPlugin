@@ -69,7 +69,7 @@ function emptyCrmSettings() {
 }
 
 // Client-side tabs of the detail page; every card stays in this component, so saving is unchanged.
-const TABS = ['general', 'contacts', 'ecommerce', 'customObjects', 'tracking', 'forms', 'sync'];
+const TABS = ['general', 'contacts', 'ecommerce', 'customObjects', 'tracking', 'forms', 'notifications', 'sync'];
 
 Shopware.Component.register('mvx-active-campaign-connection-detail', {
     template,

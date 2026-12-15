@@ -12,6 +12,7 @@ import './service/mvx-active-campaign-crm.service';
 import './service/mvx-active-campaign-custom-object.service';
 import './service/mvx-active-campaign-admin.service';
 import './service/mvx-active-campaign-coupon.service';
+import './service/mvx-active-campaign-product-alert.service';
 import './module/mvx-active-campaign';
 import './module/sw-cms';
 import './module/sw-flow';

@@ -37,7 +37,8 @@
             "cmsForms": "Formularze CMS",
             "flowBuilder": "Akcje Flow Buildera",
             "ruleBuilder": "Warunki Rule Buildera",
-            "coupons": "Kody rabatowe"
+            "coupons": "Kody rabatowe",
+            "productAlerts": "Powiadomienia o produktach"
         },
         "connection": {
             "list": {
@@ -265,7 +266,8 @@
                     "tracking": "Śledzenie i webhooki",
                     "forms": "Formularze i zdarzenia",
                     "sync": "Synchronizacja",
-                    "customObjects": "Obiekty niestandardowe"
+                    "customObjects": "Obiekty niestandardowe",
+                    "notifications": "Powiadomienia"
                 },
                 "personalData": {
                     "title": "Dane osobowe wysyłane do ActiveCampaign",
@@ -1039,6 +1041,84 @@
             "saveHint": "Po zmianie przełącznika zapisz połączenie; schematy zostaną utworzone w tle.",
             "provision": "Utwórz lub zaktualizuj schematy",
             "provisioned": "Schematy zostały sprawdzone."
+        },
+        "productAlerts": {
+            "cardTitle": "Powiadomienia o produktach (ponownie dostępny, spadek ceny)",
+            "help": "„Powiadom mnie” na stronach produktów i w elemencie CMS. Gdy produkt wraca do magazynu lub tanieje, kontakt otrzymuje pola SW_ALERT_* i zdarzenie back_in_stock lub price_drop; automatyzacja ActiveCampaign uruchamiana tym zdarzeniem wysyła e-mail.",
+            "warning": {
+                "moduleOff": "Moduł „Powiadomienia o produktach” jest wyłączony dla tego połączenia lub w konfiguracji wtyczki.",
+                "eventTracking": "Śledzenie zdarzeń nie jest skonfigurowane (ID konta śledzenia i klucz zdarzeń): powiadomienia są zachowane, ale żadne zdarzenie nie jest wysyłane.",
+                "noList": "Nie wybrano listy powiadomień: ActiveCampaign wysyła e-maile automatyzacji tylko do kontaktów na liście.",
+                "fields": "Brakujące pola ActiveCampaign: {fields}. Zostaną utworzone przy pierwszym powiadomieniu lub teraz przyciskiem „Utwórz pola”."
+            },
+            "backInStock": "Powiadomienia o dostępności",
+            "priceDrop": "Powiadomienia o spadku ceny",
+            "threshold": "Próg spadku ceny (%)",
+            "thresholdHelp": "Spadek ceny liczy się od tego procentu poniżej ceny z chwili zapisu (listy życzeń: poniżej ostatnio zgłoszonej ceny). Małe obniżki sumują się.",
+            "wishlist": "Powiadamiaj listy życzeń o spadku ceny",
+            "wishlistHelp": "Klienci z produktem na liście życzeń, którzy zapisali się do newslettera (zgoda marketingowa).",
+            "doubleOptInLabel": "Double opt-in",
+            "doubleOptIn": {
+                "guests": "Tylko goście",
+                "always": "Wszyscy",
+                "never": "Nikt"
+            },
+            "consentLabel": "Zgoda marketingowa",
+            "consentHelp": "Bez zaznaczonego pola powiadomienie jest tylko powiadomieniem: kontakt trafia na listę powiadomień, nie na listę marketingową.",
+            "consent": {
+                "transactional": "Tylko powiadomienie (bez pola)",
+                "marketing_optional": "Opcjonalne pole newslettera",
+                "marketing_required": "Wymagane pole newslettera"
+            },
+            "list": "Lista powiadomień",
+            "listHelp": "Osobna lista ActiveCampaign dla kontaktów z powiadomieniami (np. „Powiadomienia o produktach”); nie lista marketingowa.",
+            "settle": "Czas ustalenia (minuty)",
+            "settleHelp": "Tak długo produkt musi pozostać dostępny, zanim zostanie wysłane „ponownie dostępny”; stan skaczący między 0 a 1 nie wysyła niczego podwójnie.",
+            "cooldown": "Okres blokady (godziny)",
+            "cooldownHelp": "Najwyżej jedno „ponownie dostępny” na produkt i kanał sprzedaży w tym czasie.",
+            "gap": "Odstęp między powiadomieniami jednego kontaktu (minuty)",
+            "gapHelp": "Oba powiadomienia zapisują te same pola; drugie czeka, aż pierwszy e-mail zostanie wysłany.",
+            "ttl": "Czas życia powiadomienia (dni)",
+            "ttlHelp": "Powiadomienia bez zdarzenia wygasają po tym czasie.",
+            "save": "Zapisz ustawienia",
+            "createFields": "Utwórz pola",
+            "open": "Pokaż powiadomienia",
+            "saved": "Ustawienia powiadomień zostały zapisane.",
+            "fieldsCreated": "Pola ActiveCampaign są gotowe.",
+            "error": {
+                "invalidThreshold": "Podaj wartość od 1 do 90.",
+                "invalidNumber": "Podaj liczbę całkowitą z dozwolonego zakresu."
+            },
+            "actionFailed": "Akcja nie powiodła się.",
+            "title": "Powiadomienia o produktach",
+            "topTitle": "Najbardziej oczekiwane produkty",
+            "listTitle": "Powiadomienia",
+            "columnProduct": "Produkt",
+            "columnType": "Typ",
+            "columnStatus": "Status",
+            "columnSalesChannel": "Kanał sprzedaży",
+            "columnEmail": "E-mail",
+            "columnDates": "Daty",
+            "type": {
+                "back_in_stock": "Ponownie dostępny",
+                "price_drop": "Spadek ceny"
+            },
+            "status": {
+                "pending": "Czeka na potwierdzenie",
+                "active": "Aktywne",
+                "notified": "Wysłane",
+                "expired": "Wygasłe",
+                "cancelled": "Anulowane"
+            },
+            "showAlerts": "Pokaż",
+            "empty": "Brak powiadomień.",
+            "all": "Wszystkie",
+            "created": "Utworzone",
+            "notified": "Wysłane",
+            "expires": "Wygasa",
+            "cancel": "Anuluj",
+            "cancelled": "Powiadomienie zostało anulowane.",
+            "page": "Strona {page} z {pages} ({total} powiadomień)"
         }
     },
     "sw-privileges": {

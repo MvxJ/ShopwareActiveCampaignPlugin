@@ -1,0 +1,177 @@
+{% block mvx_active_campaign_product_alerts %}
+<sw-page class="mvx-active-campaign-product-alerts">
+    <template #smart-bar-header>
+        <h2>{{ $tc('mvx-active-campaign.productAlerts.title') }}</h2>
+    </template>
+
+    <template #content>
+        <sw-card-view>
+            {% block mvx_active_campaign_product_alerts_top %}
+            <sw-card
+                :title="$tc('mvx-active-campaign.productAlerts.topTitle')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-product-alerts-top"
+            >
+                <table
+                    v-if="topProducts.length > 0"
+                    class="mvx-active-campaign-product-alerts__table"
+                >
+                    <thead>
+                        <tr>
+                            <th>{{ $tc('mvx-active-campaign.productAlerts.columnProduct') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.productAlerts.type.back_in_stock') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.productAlerts.type.price_drop') }}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="product in topProducts"
+                            :key="product.productId"
+                        >
+                            <td>{{ product.productName || product.productId }}</td>
+                            <td>{{ product.backInStock }}</td>
+                            <td>{{ product.priceDrop }}</td>
+                            <td>
+                                <sw-button
+                                    size="x-small"
+                                    @click="onFilter('productId', product.productId)"
+                                >
+                                    {{ $tc('mvx-active-campaign.productAlerts.showAlerts') }}
+                                </sw-button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p
+                    v-else-if="!isLoading"
+                    class="mvx-active-campaign-product-alerts__help"
+                >
+                    {{ $tc('mvx-active-campaign.productAlerts.empty') }}
+                </p>
+            </sw-card>
+            {% endblock %}
+
+            {% block mvx_active_campaign_product_alerts_list %}
+            <sw-card
+                :title="$tc('mvx-active-campaign.productAlerts.listTitle')"
+                :is-loading="isLoading"
+                position-identifier="mvx-active-campaign-product-alerts-list"
+            >
+                <div class="mvx-active-campaign-product-alerts__grid">
+                    <sw-single-select
+                        :value="filter.type"
+                        :options="typeOptions"
+                        :label="$tc('mvx-active-campaign.productAlerts.columnType')"
+                        :placeholder="$tc('mvx-active-campaign.productAlerts.all')"
+                        @update:value="onFilter('type', $event)"
+                    />
+                    <sw-single-select
+                        :value="filter.status"
+                        :options="statusOptions"
+                        :label="$tc('mvx-active-campaign.productAlerts.columnStatus')"
+                        :placeholder="$tc('mvx-active-campaign.productAlerts.all')"
+                        @update:value="onFilter('status', $event)"
+                    />
+                    <sw-entity-single-select
+                        entity="product"
+                        :value="filter.productId"
+                        :label="$tc('mvx-active-campaign.productAlerts.columnProduct')"
+                        @update:value="onFilter('productId', $event)"
+                        @change="onFilter('productId', $event)"
+                    />
+                    <sw-entity-single-select
+                        entity="sales_channel"
+                        :value="filter.salesChannelId"
+                        :label="$tc('mvx-active-campaign.productAlerts.columnSalesChannel')"
+                        @update:value="onFilter('salesChannelId', $event)"
+                        @change="onFilter('salesChannelId', $event)"
+                    />
+                </div>
+
+                <table
+                    v-if="alerts.length > 0"
+                    class="mvx-active-campaign-product-alerts__table"
+                >
+                    <thead>
+                        <tr>
+                            <th>{{ $tc('mvx-active-campaign.productAlerts.columnProduct') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.productAlerts.columnType') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.productAlerts.columnEmail') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.productAlerts.columnStatus') }}</th>
+                            <th>{{ $tc('mvx-active-campaign.productAlerts.columnDates') }}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            v-for="alert in alerts"
+                            :key="alert.id"
+                            class="mvx-active-campaign-product-alerts__row"
+                        >
+                            <td>
+                                {{ alert.productName || alert.productId }}
+                                <div class="mvx-active-campaign-product-alerts__mono">{{ alert.productNumber }}</div>
+                            </td>
+                            <td>{{ $tc(`mvx-active-campaign.productAlerts.type.${alert.type}`) }}</td>
+                            <td>{{ alert.email }}</td>
+                            <td>
+                                <sw-label
+                                    :variant="statusVariant(alert.status)"
+                                    appearance="pill"
+                                >
+                                    {{ $tc(`mvx-active-campaign.productAlerts.status.${alert.status}`) }}
+                                </sw-label>
+                            </td>
+                            <td>
+                                <div>{{ $tc('mvx-active-campaign.productAlerts.created') }}: {{ date(alert.createdAt) }}</div>
+                                <div v-if="alert.notifiedAt">{{ $tc('mvx-active-campaign.productAlerts.notified') }}: {{ date(alert.notifiedAt) }}</div>
+                                <div v-else>{{ $tc('mvx-active-campaign.productAlerts.expires') }}: {{ date(alert.expiresAt) }}</div>
+                            </td>
+                            <td>
+                                <sw-button
+                                    v-if="canEdit && isOpen(alert)"
+                                    size="x-small"
+                                    variant="danger"
+                                    :disabled="isWorking"
+                                    @click="onCancel(alert)"
+                                >
+                                    {{ $tc('mvx-active-campaign.productAlerts.cancel') }}
+                                </sw-button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p
+                    v-else-if="!isLoading"
+                    class="mvx-active-campaign-product-alerts__help"
+                >
+                    {{ $tc('mvx-active-campaign.productAlerts.empty') }}
+                </p>
+
+                <div
+                    v-if="pages > 1"
+                    class="mvx-active-campaign-product-alerts__actions"
+                >
+                    <sw-button
+                        size="x-small"
+                        :disabled="page <= 1 || isLoading"
+                        @click="onPage(page - 1)"
+                    >
+                        &lsaquo;
+                    </sw-button>
+                    <span>{{ $tc('mvx-active-campaign.productAlerts.page', 0, { page, pages, total }) }}</span>
+                    <sw-button
+                        size="x-small"
+                        :disabled="page >= pages || isLoading"
+                        @click="onPage(page + 1)"
+                    >
+                        &rsaquo;
+                    </sw-button>
+                </div>
+            </sw-card>
+            {% endblock %}
+        </sw-card-view>
+    </template>
+</sw-page>
+{% endblock %}

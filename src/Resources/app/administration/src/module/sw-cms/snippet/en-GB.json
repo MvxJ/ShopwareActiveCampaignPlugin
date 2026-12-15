@@ -4,13 +4,15 @@
             "elements": {
                 "form": "ActiveCampaign form",
                 "newsletter": "ActiveCampaign newsletter sign-up",
-                "embed": "ActiveCampaign form (embed)"
+                "embed": "ActiveCampaign form (embed)",
+                "productAlert": "Product alert (notify me)"
             },
             "blocks": {
                 "form": "ActiveCampaign form",
                 "newsletter": "ActiveCampaign newsletter sign-up",
                 "embed": "ActiveCampaign form (embed)",
-                "textImageForm": "Text, image and ActiveCampaign form"
+                "textImageForm": "Text, image and ActiveCampaign form",
+                "productAlert": "Product alert (notify me)"
             },
             "config": {
                 "connection": "ActiveCampaign connection",
@@ -74,14 +76,20 @@
                     "modal": "Modal"
                 },
                 "embedHost": "Form host",
-                "embedHostHelp": "Host of your ActiveCampaign forms, usually <account>.activehosted.com (see the embed code of the form). Suggested from the API URL."
+                "embedHostHelp": "Host of your ActiveCampaign forms, usually <account>.activehosted.com (see the embed code of the form). Suggested from the API URL.",
+                "productAlertInfo": "Shows \"Notify me\" for a product (back in stock, price drop) when product alerts are on for the sales channel's connection. On product page layouts the page's product is used.",
+                "product": "Product",
+                "productHelp": "Only needed outside product page layouts."
             },
             "preview": {
                 "noConnection": "Choose an ActiveCampaign connection.",
                 "consent": "I agree to receive marketing e-mails.",
                 "button": "Subscribe",
                 "noForm": "No form selected",
-                "openInAc": "Open in ActiveCampaign"
+                "openInAc": "Open in ActiveCampaign",
+                "productAlertTitle": "Notify me",
+                "productAlertEmail": "Your e-mail address",
+                "productAlertButton": "Notify me"
             }
         }
     },

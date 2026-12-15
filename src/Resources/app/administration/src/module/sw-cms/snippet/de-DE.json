@@ -4,13 +4,15 @@
             "elements": {
                 "form": "ActiveCampaign-Formular",
                 "newsletter": "ActiveCampaign-Newsletter-Anmeldung",
-                "embed": "ActiveCampaign-Formular (Einbettung)"
+                "embed": "ActiveCampaign-Formular (Einbettung)",
+                "productAlert": "Produktbenachrichtigung (Benachrichtigen)"
             },
             "blocks": {
                 "form": "ActiveCampaign-Formular",
                 "newsletter": "ActiveCampaign-Newsletter-Anmeldung",
                 "embed": "ActiveCampaign-Formular (Einbettung)",
-                "textImageForm": "Text, Bild und ActiveCampaign-Formular"
+                "textImageForm": "Text, Bild und ActiveCampaign-Formular",
+                "productAlert": "Produktbenachrichtigung (Benachrichtigen)"
             },
             "config": {
                 "connection": "ActiveCampaign-Verbindung",
@@ -74,14 +76,20 @@
                     "modal": "Modal"
                 },
                 "embedHost": "Formular-Host",
-                "embedHostHelp": "Host Ihrer ActiveCampaign-Formulare, meist <account>.activehosted.com (siehe Einbettungscode des Formulars). Vorschlag aus der API-URL."
+                "embedHostHelp": "Host Ihrer ActiveCampaign-Formulare, meist <account>.activehosted.com (siehe Einbettungscode des Formulars). Vorschlag aus der API-URL.",
+                "productAlertInfo": "Zeigt „Benachrichtigen“ für ein Produkt (wieder verfügbar, Preissenkung), wenn Produktbenachrichtigungen für die Verbindung des Verkaufskanals aktiv sind. In Produktseiten-Layouts wird das Produkt der Seite verwendet.",
+                "product": "Produkt",
+                "productHelp": "Nur außerhalb von Produktseiten-Layouts nötig."
             },
             "preview": {
                 "noConnection": "Wählen Sie eine ActiveCampaign-Verbindung.",
                 "consent": "Ich möchte Marketing-E-Mails erhalten.",
                 "button": "Anmelden",
                 "noForm": "Kein Formular gewählt",
-                "openInAc": "In ActiveCampaign öffnen"
+                "openInAc": "In ActiveCampaign öffnen",
+                "productAlertTitle": "Benachrichtigen",
+                "productAlertEmail": "Ihre E-Mail-Adresse",
+                "productAlertButton": "Benachrichtigen"
             }
         }
     },

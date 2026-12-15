@@ -15,12 +15,13 @@ const BLOCK_DEFAULTS = {
     { name: 'mvx-ac-form', element: 'mvx-ac-form', label: 'mvx-active-campaign.cms.blocks.form' },
     { name: 'mvx-ac-newsletter', element: 'mvx-ac-newsletter', label: 'mvx-active-campaign.cms.blocks.newsletter' },
     { name: 'mvx-ac-form-embed', element: 'mvx-ac-form-embed', label: 'mvx-active-campaign.cms.blocks.embed' },
+    { name: 'mvx-ac-product-alert', element: 'mvx-ac-product-alert', label: 'mvx-active-campaign.cms.blocks.productAlert' },
 ].forEach(({ name, element, label }) => {
     Component.register(`sw-cms-block-${name}`, {
         template: '<div class="sw-cms-block-mvx-ac-single"><slot name="content"></slot></div>',
     });
     Component.register(`sw-cms-preview-${name}`, {
-        template: `<div class="sw-cms-preview-mvx-ac"><sw-cms-el-preview-${element === 'mvx-ac-form-embed' ? 'mvx-ac-form-embed' : 'mvx-ac-form'} /></div>`,
+        template: `<div class="sw-cms-preview-mvx-ac"><sw-cms-el-preview-${['mvx-ac-form-embed', 'mvx-ac-product-alert'].includes(element) ? element : 'mvx-ac-form'} /></div>`,
     });
 
     Shopware.Service('cmsService').registerCmsBlock({

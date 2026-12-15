@@ -1,0 +1,132 @@
+{% block mvx_active_campaign_product_alert_card %}
+<sw-card
+    class="mvx-active-campaign-product-alert-card"
+    :title="$tc('mvx-active-campaign.productAlerts.cardTitle')"
+    :is-loading="isLoading"
+    position-identifier="mvx-active-campaign-product-alert-card"
+>
+    <p class="mvx-active-campaign-product-alerts__help">{{ $tc('mvx-active-campaign.productAlerts.help') }}</p>
+
+    <sw-alert
+        v-for="warning in warnings"
+        :key="warning"
+        class="mvx-active-campaign-product-alert-card__warning"
+        variant="warning"
+    >
+        {{ $tc(`mvx-active-campaign.productAlerts.warning.${warning}`, 0, { fields: missingFields.join(', ') }) }}
+    </sw-alert>
+
+    <div class="mvx-active-campaign-product-alerts__grid">
+        <sw-switch-field
+            v-model:value="form.backInStock"
+            :disabled="!canEdit"
+            :label="$tc('mvx-active-campaign.productAlerts.backInStock')"
+        />
+        <sw-switch-field
+            v-model:value="form.priceDrop"
+            :disabled="!canEdit"
+            :label="$tc('mvx-active-campaign.productAlerts.priceDrop')"
+        />
+        <sw-number-field
+            v-model:value="form.thresholdPercent"
+            number-type="float"
+            :min="1"
+            :max="90"
+            :disabled="!canEdit"
+            :label="$tc('mvx-active-campaign.productAlerts.threshold')"
+            :help-text="$tc('mvx-active-campaign.productAlerts.thresholdHelp')"
+            :error="fieldError('thresholdPercent')"
+        />
+        <sw-switch-field
+            v-model:value="form.wishlistPriceDrop"
+            :disabled="!canEdit"
+            :label="$tc('mvx-active-campaign.productAlerts.wishlist')"
+            :help-text="$tc('mvx-active-campaign.productAlerts.wishlistHelp')"
+        />
+        <sw-single-select
+            :value="form.doubleOptIn"
+            :options="doubleOptInOptions"
+            :disabled="!canEdit"
+            :label="$tc('mvx-active-campaign.productAlerts.doubleOptInLabel')"
+            @update:value="form.doubleOptIn = $event || 'guests'"
+        />
+        <sw-single-select
+            :value="form.consentMode"
+            :options="consentOptions"
+            :disabled="!canEdit"
+            :label="$tc('mvx-active-campaign.productAlerts.consentLabel')"
+            :help-text="$tc('mvx-active-campaign.productAlerts.consentHelp')"
+            @update:value="form.consentMode = $event || 'transactional'"
+        />
+        <sw-single-select
+            :value="form.listId"
+            :options="listOptions"
+            :disabled="!canEdit"
+            :label="$tc('mvx-active-campaign.productAlerts.list')"
+            :help-text="$tc('mvx-active-campaign.productAlerts.listHelp')"
+            @update:value="form.listId = $event || null"
+        />
+        <sw-number-field
+            v-model:value="form.settleMinutes"
+            number-type="int"
+            :min="0"
+            :max="1440"
+            :disabled="!canEdit"
+            :label="$tc('mvx-active-campaign.productAlerts.settle')"
+            :help-text="$tc('mvx-active-campaign.productAlerts.settleHelp')"
+            :error="fieldError('settleMinutes')"
+        />
+        <sw-number-field
+            v-model:value="form.cooldownHours"
+            number-type="int"
+            :min="0"
+            :max="720"
+            :disabled="!canEdit"
+            :label="$tc('mvx-active-campaign.productAlerts.cooldown')"
+            :help-text="$tc('mvx-active-campaign.productAlerts.cooldownHelp')"
+            :error="fieldError('cooldownHours')"
+        />
+        <sw-number-field
+            v-model:value="form.contactGapMinutes"
+            number-type="int"
+            :min="0"
+            :max="1440"
+            :disabled="!canEdit"
+            :label="$tc('mvx-active-campaign.productAlerts.gap')"
+            :help-text="$tc('mvx-active-campaign.productAlerts.gapHelp')"
+            :error="fieldError('contactGapMinutes')"
+        />
+        <sw-number-field
+            v-model:value="form.ttlDays"
+            number-type="int"
+            :min="1"
+            :max="365"
+            :disabled="!canEdit"
+            :label="$tc('mvx-active-campaign.productAlerts.ttl')"
+            :help-text="$tc('mvx-active-campaign.productAlerts.ttlHelp')"
+            :error="fieldError('ttlDays')"
+        />
+    </div>
+
+    <div class="mvx-active-campaign-product-alerts__actions">
+        <sw-button
+            v-if="canEdit"
+            variant="primary"
+            :disabled="isSaving || isLoading"
+            @click="onSave"
+        >
+            {{ $tc('mvx-active-campaign.productAlerts.save') }}
+        </sw-button>
+        <sw-button
+            v-if="canEdit && missingFields.length > 0"
+            :disabled="isSaving || isLoading"
+            @click="onCreateFields"
+        >
+            {{ $tc('mvx-active-campaign.productAlerts.createFields') }}
+        </sw-button>
+        <router-link :to="{ name: 'mvx.active.campaign.productAlerts', params: { id: connectionId } }">
+            {{ $tc('mvx-active-campaign.productAlerts.open') }}
+        </router-link>
+    </div>
+</sw-card>
+{% endblock %}

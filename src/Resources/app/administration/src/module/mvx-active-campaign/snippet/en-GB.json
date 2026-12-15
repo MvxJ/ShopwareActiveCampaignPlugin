@@ -37,7 +37,8 @@
             "cmsForms": "CMS forms",
             "flowBuilder": "Flow Builder actions",
             "ruleBuilder": "Rule Builder conditions",
-            "coupons": "Coupon codes"
+            "coupons": "Coupon codes",
+            "productAlerts": "Product alerts"
         },
         "connection": {
             "list": {
@@ -265,7 +266,8 @@
                     "tracking": "Tracking and webhooks",
                     "forms": "Forms and events",
                     "sync": "Sync",
-                    "customObjects": "Custom objects"
+                    "customObjects": "Custom objects",
+                    "notifications": "Notifications"
                 },
                 "personalData": {
                     "title": "Personal data sent to ActiveCampaign",
@@ -1039,6 +1041,84 @@
             "saveHint": "Save the connection after changing a switch; the schemas are then created in the background.",
             "provision": "Create or update schemas",
             "provisioned": "The schemas were checked."
+        },
+        "productAlerts": {
+            "cardTitle": "Product alerts (back in stock, price drop)",
+            "help": "\"Notify me\" on product pages and in the CMS element. When a product is back in stock or cheaper, the contact gets the SW_ALERT_* fields and the event back_in_stock or price_drop; an ActiveCampaign automation that starts on the event sends the e-mail.",
+            "warning": {
+                "moduleOff": "The module \"Product alerts\" is switched off for this connection or in the plugin configuration.",
+                "eventTracking": "Event tracking is not set up (tracking account id and event key): alerts are kept but no event is sent.",
+                "noList": "No notification list chosen: ActiveCampaign sends automation e-mails only to contacts on a list.",
+                "fields": "Missing ActiveCampaign fields: {fields}. They are created with the first alert, or now with \"Create fields\"."
+            },
+            "backInStock": "Back in stock alerts",
+            "priceDrop": "Price drop alerts",
+            "threshold": "Price drop threshold (%)",
+            "thresholdHelp": "A price drop counts from this percentage below the price at subscription (wishlists: below the last reported price). Small cuts add up.",
+            "wishlist": "Notify wishlists about price drops",
+            "wishlistHelp": "Customers with the product on their wishlist who subscribed to the newsletter (marketing consent).",
+            "doubleOptInLabel": "Double opt-in",
+            "doubleOptIn": {
+                "guests": "Guests only",
+                "always": "Everyone",
+                "never": "Nobody"
+            },
+            "consentLabel": "Marketing consent",
+            "consentHelp": "Without a ticked checkbox an alert is only a notification: the contact joins the notification list, no marketing list.",
+            "consent": {
+                "transactional": "Notification only (no checkbox)",
+                "marketing_optional": "Optional newsletter checkbox",
+                "marketing_required": "Newsletter checkbox required"
+            },
+            "list": "Notification list",
+            "listHelp": "Dedicated ActiveCampaign list for alert contacts (e.g. \"Product alerts\"); not a marketing list.",
+            "settle": "Settle time (minutes)",
+            "settleHelp": "A product must stay available this long before \"back in stock\" is sent, so stock flipping between 0 and 1 sends nothing twice.",
+            "cooldown": "Cooldown (hours)",
+            "cooldownHelp": "At most one \"back in stock\" per product and sales channel within this time.",
+            "gap": "Gap between alerts of one contact (minutes)",
+            "gapHelp": "Both alerts write the same fields; the second waits until the first e-mail is out.",
+            "ttl": "Lifetime of an alert (days)",
+            "ttlHelp": "Alerts without an event expire after this time.",
+            "save": "Save alert settings",
+            "createFields": "Create fields",
+            "open": "Show alerts",
+            "saved": "The alert settings have been saved.",
+            "fieldsCreated": "The ActiveCampaign fields are ready.",
+            "error": {
+                "invalidThreshold": "Enter a value between 1 and 90.",
+                "invalidNumber": "Enter a whole number in the allowed range."
+            },
+            "actionFailed": "The action failed.",
+            "title": "Product alerts",
+            "topTitle": "Most wanted products",
+            "listTitle": "Alerts",
+            "columnProduct": "Product",
+            "columnType": "Type",
+            "columnStatus": "Status",
+            "columnSalesChannel": "Sales channel",
+            "columnEmail": "E-mail",
+            "columnDates": "Dates",
+            "type": {
+                "back_in_stock": "Back in stock",
+                "price_drop": "Price drop"
+            },
+            "status": {
+                "pending": "Waiting for confirmation",
+                "active": "Active",
+                "notified": "Sent",
+                "expired": "Expired",
+                "cancelled": "Cancelled"
+            },
+            "showAlerts": "Show",
+            "empty": "No alerts yet.",
+            "all": "All",
+            "created": "Created",
+            "notified": "Sent",
+            "expires": "Expires",
+            "cancel": "Cancel",
+            "cancelled": "The alert has been cancelled.",
+            "page": "Page {page} of {pages} ({total} alerts)"
         }
     },
     "sw-privileges": {

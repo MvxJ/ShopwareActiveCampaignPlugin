@@ -1,0 +1,21 @@
+{% block sw_cms_el_config_mvx_ac_product_alert %}
+<div class="sw-cms-el-config-mvx-ac-product-alert">
+    <p class="sw-cms-el-config-mvx-ac-product-alert__info">{{ $tc('mvx-active-campaign.cms.config.productAlertInfo') }}</p>
+
+    <sw-entity-single-select
+        entity="product"
+        :label="$tc('mvx-active-campaign.cms.config.product')"
+        :help-text="$tc('mvx-active-campaign.cms.config.productHelp')"
+        :value="element.config.product.value"
+        @update:value="onProductChange"
+        @change="onProductChange"
+    />
+
+    <sw-text-field
+        :label="$tc('mvx-active-campaign.cms.config.title')"
+        :value="element.config.title.value"
+        @update:value="onTitleChange"
+        @change="onTitleChange"
+    />
+</div>
+{% endblock %}

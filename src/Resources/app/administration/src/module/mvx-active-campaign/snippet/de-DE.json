@@ -37,7 +37,8 @@
             "cmsForms": "CMS-Formulare",
             "flowBuilder": "Flow-Builder-Aktionen",
             "ruleBuilder": "Rule-Builder-Bedingungen",
-            "coupons": "Gutscheincodes"
+            "coupons": "Gutscheincodes",
+            "productAlerts": "Produktbenachrichtigungen"
         },
         "connection": {
             "list": {
@@ -265,7 +266,8 @@
                     "tracking": "Tracking und Webhooks",
                     "forms": "Formulare und Ereignisse",
                     "sync": "Synchronisation",
-                    "customObjects": "Custom Objects"
+                    "customObjects": "Custom Objects",
+                    "notifications": "Benachrichtigungen"
                 },
                 "personalData": {
                     "title": "An ActiveCampaign gesendete personenbezogene Daten",
@@ -1039,6 +1041,84 @@
             "saveHint": "Speichern Sie die Verbindung nach dem Ändern eines Schalters; die Schemas werden dann im Hintergrund angelegt.",
             "provision": "Schemas anlegen oder aktualisieren",
             "provisioned": "Die Schemas wurden geprüft."
+        },
+        "productAlerts": {
+            "cardTitle": "Produktbenachrichtigungen (wieder verfügbar, Preissenkung)",
+            "help": "„Benachrichtigen“ auf Produktseiten und im CMS-Element. Ist ein Produkt wieder verfügbar oder günstiger, erhält der Kontakt die Felder SW_ALERT_* und das Event back_in_stock oder price_drop; eine ActiveCampaign-Automatisierung, die auf das Event startet, sendet die E-Mail.",
+            "warning": {
+                "moduleOff": "Das Modul „Produktbenachrichtigungen“ ist für diese Verbindung oder in der Plugin-Konfiguration ausgeschaltet.",
+                "eventTracking": "Das Event-Tracking ist nicht eingerichtet (Tracking-Account-ID und Event-Key): Benachrichtigungen bleiben erhalten, aber es wird kein Event gesendet.",
+                "noList": "Keine Benachrichtigungsliste gewählt: ActiveCampaign sendet Automatisierungs-E-Mails nur an Kontakte auf einer Liste.",
+                "fields": "Fehlende ActiveCampaign-Felder: {fields}. Sie werden mit der ersten Benachrichtigung angelegt oder jetzt mit „Felder anlegen“."
+            },
+            "backInStock": "Benachrichtigung bei Verfügbarkeit",
+            "priceDrop": "Benachrichtigung bei Preissenkung",
+            "threshold": "Schwelle der Preissenkung (%)",
+            "thresholdHelp": "Eine Preissenkung zählt ab diesem Prozentsatz unter dem Preis bei der Anmeldung (Merklisten: unter dem zuletzt gemeldeten Preis). Kleine Senkungen summieren sich.",
+            "wishlist": "Merklisten über Preissenkungen benachrichtigen",
+            "wishlistHelp": "Kunden mit dem Produkt auf der Merkliste, die den Newsletter abonniert haben (Marketing-Einwilligung).",
+            "doubleOptInLabel": "Double-Opt-in",
+            "doubleOptIn": {
+                "guests": "Nur Gäste",
+                "always": "Alle",
+                "never": "Niemand"
+            },
+            "consentLabel": "Marketing-Einwilligung",
+            "consentHelp": "Ohne angehaktes Kontrollkästchen ist eine Benachrichtigung nur eine Benachrichtigung: Der Kontakt kommt auf die Benachrichtigungsliste, auf keine Marketingliste.",
+            "consent": {
+                "transactional": "Nur Benachrichtigung (kein Kontrollkästchen)",
+                "marketing_optional": "Optionales Newsletter-Kontrollkästchen",
+                "marketing_required": "Newsletter-Kontrollkästchen erforderlich"
+            },
+            "list": "Benachrichtigungsliste",
+            "listHelp": "Eigene ActiveCampaign-Liste für Kontakte mit Benachrichtigungen (z. B. „Produktbenachrichtigungen“); keine Marketingliste.",
+            "settle": "Wartezeit (Minuten)",
+            "settleHelp": "So lange muss ein Produkt verfügbar bleiben, bevor „wieder verfügbar“ gesendet wird; ein Bestand, der zwischen 0 und 1 wechselt, sendet nichts doppelt.",
+            "cooldown": "Sperrzeit (Stunden)",
+            "cooldownHelp": "Höchstens ein „wieder verfügbar“ je Produkt und Verkaufskanal in dieser Zeit.",
+            "gap": "Abstand zwischen Benachrichtigungen eines Kontakts (Minuten)",
+            "gapHelp": "Beide Benachrichtigungen schreiben dieselben Felder; die zweite wartet, bis die erste E-Mail versendet ist.",
+            "ttl": "Laufzeit einer Benachrichtigung (Tage)",
+            "ttlHelp": "Benachrichtigungen ohne Event laufen nach dieser Zeit ab.",
+            "save": "Einstellungen speichern",
+            "createFields": "Felder anlegen",
+            "open": "Benachrichtigungen anzeigen",
+            "saved": "Die Einstellungen wurden gespeichert.",
+            "fieldsCreated": "Die ActiveCampaign-Felder sind bereit.",
+            "error": {
+                "invalidThreshold": "Geben Sie einen Wert zwischen 1 und 90 ein.",
+                "invalidNumber": "Geben Sie eine ganze Zahl im erlaubten Bereich ein."
+            },
+            "actionFailed": "Die Aktion ist fehlgeschlagen.",
+            "title": "Produktbenachrichtigungen",
+            "topTitle": "Meistgewünschte Produkte",
+            "listTitle": "Benachrichtigungen",
+            "columnProduct": "Produkt",
+            "columnType": "Typ",
+            "columnStatus": "Status",
+            "columnSalesChannel": "Verkaufskanal",
+            "columnEmail": "E-Mail",
+            "columnDates": "Daten",
+            "type": {
+                "back_in_stock": "Wieder verfügbar",
+                "price_drop": "Preissenkung"
+            },
+            "status": {
+                "pending": "Wartet auf Bestätigung",
+                "active": "Aktiv",
+                "notified": "Gesendet",
+                "expired": "Abgelaufen",
+                "cancelled": "Beendet"
+            },
+            "showAlerts": "Anzeigen",
+            "empty": "Noch keine Benachrichtigungen.",
+            "all": "Alle",
+            "created": "Angelegt",
+            "notified": "Gesendet",
+            "expires": "Läuft ab",
+            "cancel": "Beenden",
+            "cancelled": "Die Benachrichtigung wurde beendet.",
+            "page": "Seite {page} von {pages} ({total} Benachrichtigungen)"
         }
     },
     "sw-privileges": {

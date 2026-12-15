@@ -4,13 +4,15 @@
             "elements": {
                 "form": "Formularz ActiveCampaign",
                 "newsletter": "Zapis do newslettera ActiveCampaign",
-                "embed": "Formularz ActiveCampaign (embed)"
+                "embed": "Formularz ActiveCampaign (embed)",
+                "productAlert": "Powiadomienie o produkcie (powiadom mnie)"
             },
             "blocks": {
                 "form": "Formularz ActiveCampaign",
                 "newsletter": "Zapis do newslettera ActiveCampaign",
                 "embed": "Formularz ActiveCampaign (embed)",
-                "textImageForm": "Tekst, obraz i formularz ActiveCampaign"
+                "textImageForm": "Tekst, obraz i formularz ActiveCampaign",
+                "productAlert": "Powiadomienie o produkcie (powiadom mnie)"
             },
             "config": {
                 "connection": "Połączenie ActiveCampaign",
@@ -74,14 +76,20 @@
                     "modal": "Modal"
                 },
                 "embedHost": "Host formularzy",
-                "embedHostHelp": "Host formularzy ActiveCampaign, zwykle <account>.activehosted.com (patrz kod osadzenia formularza). Podpowiedź z adresu API."
+                "embedHostHelp": "Host formularzy ActiveCampaign, zwykle <account>.activehosted.com (patrz kod osadzenia formularza). Podpowiedź z adresu API.",
+                "productAlertInfo": "Pokazuje „Powiadom mnie” dla produktu (ponownie dostępny, spadek ceny), gdy powiadomienia są włączone dla połączenia kanału sprzedaży. W układach strony produktu używany jest produkt strony.",
+                "product": "Produkt",
+                "productHelp": "Potrzebny tylko poza układami strony produktu."
             },
             "preview": {
                 "noConnection": "Wybierz połączenie ActiveCampaign.",
                 "consent": "Wyrażam zgodę na e-maile marketingowe.",
                 "button": "Zapisz się",
                 "noForm": "Nie wybrano formularza",
-                "openInAc": "Otwórz w ActiveCampaign"
+                "openInAc": "Otwórz w ActiveCampaign",
+                "productAlertTitle": "Powiadom mnie",
+                "productAlertEmail": "Twój adres e-mail",
+                "productAlertButton": "Powiadom mnie"
             }
         }
     },

@@ -4,5 +4,6 @@ import './connection-mixin';
 import './elements/mvx-ac-form';
 import './elements/mvx-ac-newsletter';
 import './elements/mvx-ac-form-embed';
+import './elements/mvx-ac-product-alert';
 import './blocks';
 import './mvx-ac-cms.scss';
