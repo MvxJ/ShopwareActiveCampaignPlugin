@@ -1,3 +1,14 @@
+# 0.27.0
+
+* Coupon codes (module `coupons`): coupon campaigns link a Shopware promotion with individual codes to an ActiveCampaign field (`SW_COUPON_<KEY>`); every contact gets one unique code per campaign, written into the field for automation e-mails (`%SW_COUPON_<KEY>%`)
+* Codes are given by CMS forms (before the contact enters the form's automation), the Flow Builder action "ActiveCampaign: give coupon code", the webhook action of an ActiveCampaign automation (new endpoint `/api/mvx-active-campaign/coupon/...`) and `mvx-active-campaign:coupons:issue`; a contact keeps its code and only gets a new one when the old one was used, deleted or expired
+* Code pools are refilled automatically below a low watermark (task every 15 minutes, optional maximum); exhausted or broken campaigns are shown in the administration and in the health check; optional validity per code in days
+* A used code marks the assignment as redeemed, tags the contact (`coupon-redeemed-<key>`) and can send the tracked event `coupon_redeemed`; orders created in the administration do not count
+* Privacy: assignments store only a keyed e-mail hash, are erased and exported with the person; anonymising a contact also blanks the coupon fields
+* Commands `mvx-active-campaign:coupons:issue`, `coupons:refill` and `coupons:status`
+* Fix: a queued creation of default field mappings for a connection deleted in the meantime is skipped instead of retried
+* Fix: changing a connection, its sales channels or the plugin configuration clears the plugin's storefront pages from the HTTP cache, so tracking and form settings apply at once
+
 # 0.26.0
 
 * Documentation: user guide in English, German and Polish (installation, connection, every module, privacy, monitoring, troubleshooting, FAQ, uninstall) under `docs/user-guide`; developer documentation (architecture, module reference, extension points, Store API, commands, development and release) under `docs/developer`; the README is now a short overview

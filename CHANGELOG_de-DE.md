@@ -1,3 +1,14 @@
+# 0.27.0
+
+* Gutscheincodes (Modul `coupons`): Gutscheinkampagnen verbinden eine Shopware-Aktion mit individuellen Codes mit einem ActiveCampaign-Feld (`SW_COUPON_<KEY>`); jeder Kontakt erhält je Kampagne einen eigenen Code, der für E-Mails von Automatisierungen in das Feld geschrieben wird (`%SW_COUPON_<KEY>%`)
+* Codes vergeben CMS-Formulare (bevor der Kontakt in die Automatisierung des Formulars kommt), die Flow-Builder-Aktion "ActiveCampaign: Gutscheincode vergeben", die Webhook-Aktion einer ActiveCampaign-Automatisierung (neuer Endpunkt `/api/mvx-active-campaign/coupon/...`) und `mvx-active-campaign:coupons:issue`; ein Kontakt behält seinen Code und erhält nur dann einen neuen, wenn der alte eingelöst, gelöscht oder abgelaufen ist
+* Code-Vorräte werden unter einem Mindestvorrat automatisch aufgefüllt (Aufgabe alle 15 Minuten, optionale Höchstzahl); aufgebrauchte oder gestörte Kampagnen erscheinen in der Administration und im Health-Check; optionale Gültigkeit je Code in Tagen
+* Ein eingelöster Code markiert die Zuordnung als eingelöst, versieht den Kontakt mit einem Tag (`coupon-redeemed-<key>`) und kann das getrackte Ereignis `coupon_redeemed` senden; in der Administration angelegte Bestellungen zählen nicht
+* Datenschutz: Zuordnungen speichern nur einen geschlüsselten E-Mail-Hash und werden mit der Person gelöscht und exportiert; das Anonymisieren eines Kontakts leert auch die Gutscheinfelder
+* Befehle `mvx-active-campaign:coupons:issue`, `coupons:refill` und `coupons:status`
+* Fehlerbehebung: Ein eingereihtes Anlegen der Standard-Feldzuordnungen einer inzwischen gelöschten Verbindung wird übersprungen statt wiederholt
+* Fehlerbehebung: Eine Änderung einer Verbindung, ihrer Verkaufskanäle oder der Plugin-Konfiguration entfernt die Storefront-Seiten des Plugins aus dem HTTP-Cache, sodass Tracking- und Formulareinstellungen sofort gelten
+
 # 0.26.0
 
 * Dokumentation: Benutzerhandbuch auf Englisch, Deutsch und Polnisch (Installation, Verbindung, alle Module, Datenschutz, Monitoring, Fehlerbehebung, FAQ, Deinstallation) unter `docs/user-guide`; Entwicklerdokumentation (Architektur, Modulreferenz, Erweiterungspunkte, Store API, Befehle, Entwicklung und Release) unter `docs/developer`; die README ist jetzt eine kurze Übersicht
