@@ -49,7 +49,7 @@ Stop and remove: `docker compose -p ac67 down -v`. A devenv setup is not provide
 | Unit | API client, payload builders, mappings, rules; contract shapes of fixtures and fake | `composer test:unit` | every PR (6.6/6.7 x PHP 8.2/8.3, 6.7/8.4) |
 | Integration | DAL, indexers, subscribers, handlers against the fake ActiveCampaign | `phpunit --testsuite Integration` (in a shop) | every PR, same matrix; nightly on the newest patch releases |
 | JS | storefront and administration helpers (`node --test`, at least 80 % lines, branches, functions) | `npm test` | every PR |
-| E2E | Playwright: connection wizard, list mapping, dashboard, CMS form, cookie consent, account topics | `bin/e2e-up.sh`, then `npx playwright test` in `tests/E2E` | every PR on 6.7, nightly on 6.6 |
+| E2E | Playwright: connection wizard, list mapping, dashboard, CMS form, cookie consent, account topics, blank install (no connection) | `bin/e2e-up.sh`, then `npx playwright test` in `tests/E2E` | every PR on 6.7, nightly on 6.6 |
 | Lifecycle | install, update, uninstall with and without user data | `bin/lifecycle-smoke.sh` | every PR |
 | Performance | full contact sync at volume against the fake in strict rate limit mode | `phpunit --testsuite Performance` with `MVX_PERF_CONTACTS` | nightly (100,000 contacts) and manual |
 | Contract | response shapes of the real ActiveCampaign API (sandbox account) | `phpunit --testsuite Contract` with `AC_SANDBOX_URL`, `AC_SANDBOX_KEY` | nightly, only with the secrets |
