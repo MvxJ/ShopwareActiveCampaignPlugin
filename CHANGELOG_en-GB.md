@@ -1,3 +1,13 @@
+# 0.28.0
+
+* Product alerts (module `productAlerts`): "Notify me" on product pages (below the buy button), as CMS element *Product alert (notify me)* and through the Store API; shoppers ask to be told when a product is back in stock or its price drops
+* Shopware detects the change (orders, administration, imports and APIs) and ActiveCampaign sends the e-mail: the contact gets the fields `SW_ALERT_*` (product name, URL, image, prices, currency, type, unsubscribe link) and then the event `back_in_stock` or `price_drop`, which starts your automation
+* No spam on stock that flips between 0 and 1: a settle time (10 minutes) and a cooldown (24 hours); every alert is sent once; a second alert of the same contact waits 30 minutes; large fan-outs use the bulk lane
+* Price drops from a threshold (10 %) below the price at subscription or below a target price; optionally wishlists of customers with newsletter consent, where small cuts add up
+* Consent per connection: notification only (default; the contact joins a dedicated notification list, no marketing list), optional or required newsletter checkbox; guests confirm by e-mail (new mail template and flow), honeypot, captcha and rate limits
+* Settings per connection in the new tab *Notifications*, an alert list with filters and the most wanted products in the administration; customers manage their alerts in the account
+* Privacy: alerts expire after 90 days, are erased and exported with the person; anonymising a contact also empties the alert fields
+
 # 0.27.0
 
 * Coupon codes (module `coupons`): coupon campaigns link a Shopware promotion with individual codes to an ActiveCampaign field (`SW_COUPON_<KEY>`); every contact gets one unique code per campaign, written into the field for automation e-mails (`%SW_COUPON_<KEY>%`)

@@ -1,3 +1,13 @@
+# 0.28.0
+
+* Produktbenachrichtigungen (Modul `productAlerts`): „Benachrichtigen“ auf Produktseiten (unter dem Kaufen-Button), als CMS-Element *Produktbenachrichtigung (Benachrichtigen)* und über die Store API; Kunden lassen sich benachrichtigen, wenn ein Produkt wieder verfügbar ist oder sein Preis sinkt
+* Shopware erkennt die Änderung (Bestellungen, Administration, Importe und APIs) und ActiveCampaign sendet die E-Mail: Der Kontakt erhält die Felder `SW_ALERT_*` (Produktname, URL, Bild, Preise, Währung, Typ, Abmeldelink) und danach das Event `back_in_stock` oder `price_drop`, das Ihre Automatisierung startet
+* Kein Spam bei einem Bestand, der zwischen 0 und 1 wechselt: Wartezeit (10 Minuten) und Sperrzeit (24 Stunden); jede Benachrichtigung wird einmal gesendet; eine zweite Benachrichtigung desselben Kontakts wartet 30 Minuten; große Mengen laufen über die Bulk-Warteschlange
+* Preissenkungen ab einer Schwelle (10 %) unter dem Preis bei der Anmeldung oder unter einem Wunschpreis; optional für Merklisten von Kunden mit Newsletter-Einwilligung, wobei sich kleine Senkungen summieren
+* Einwilligung je Verbindung: nur Benachrichtigung (Standard; der Kontakt kommt auf eine eigene Benachrichtigungsliste, keine Marketingliste), optionales oder erforderliches Newsletter-Kontrollkästchen; Gäste bestätigen per E-Mail (neue E-Mail-Vorlage und Flow), Honeypot, Captcha und Ratenbegrenzung
+* Einstellungen je Verbindung im neuen Tab *Benachrichtigungen*, eine Liste der Benachrichtigungen mit Filtern und die meistgewünschten Produkte in der Administration; Kunden verwalten ihre Benachrichtigungen im Konto
+* Datenschutz: Benachrichtigungen laufen nach 90 Tagen ab, werden mit der Person gelöscht und exportiert; das Anonymisieren eines Kontakts leert auch die Benachrichtigungsfelder
+
 # 0.27.0
 
 * Gutscheincodes (Modul `coupons`): Gutscheinkampagnen verbinden eine Shopware-Aktion mit individuellen Codes mit einem ActiveCampaign-Feld (`SW_COUPON_<KEY>`); jeder Kontakt erhält je Kampagne einen eigenen Code, der für E-Mails von Automatisierungen in das Feld geschrieben wird (`%SW_COUPON_<KEY>%`)
