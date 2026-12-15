@@ -106,11 +106,21 @@ final class AccountRateLimiterTest extends TestCase
      */
     public static function maxPerRollingSecond(array $times): int
     {
+        return self::maxPerWindow($times, 1.0);
+    }
+
+    /**
+     * Most requests within any window of the given length.
+     *
+     * @param list<float> $times
+     */
+    public static function maxPerWindow(array $times, float $seconds): int
+    {
         sort($times);
         $max = 0;
         $count = \count($times);
         for ($i = 0, $j = 0; $i < $count; ++$i) {
-            while ($times[$i] - $times[$j] > 1.0) {
+            while ($times[$i] - $times[$j] > $seconds) {
                 ++$j;
             }
             $max = max($max, $i - $j + 1);
