@@ -1,3 +1,11 @@
+# 0.29.0
+
+* Phone numbers go to ActiveCampaign in international format (E.164, e.g. `+48600123456`): national numbers get the calling code of the address's country (about 60 countries; libphonenumber when installed), numbers that cannot be converted are no longer sent
+* SMS and WhatsApp consents, separate from the e-mail consent (off by default; connection tab *Contacts and lists*): checkboxes with phone field at registration, checkout, on the account page *Newsletter topics*, in CMS forms and through the Store API (`/store-api/mvx-active-campaign/channel-consents`)
+* The consent goes to ActiveCampaign as contact fields `SW_SMS_CONSENT` / `SW_WHATSAPP_CONSENT` (`granted` and date) and tags `sw-sms-consent` / `sw-whatsapp-consent`; contacts without consent never get the flag; optional, experimental SMS list
+* Withdrawals in the account, the Store API or ActiveCampaign (SMS list unsubscribe, emptied field) are synced at once; a consent given in ActiveCampaign is never taken over
+* Proof per sales channel and address (time, source, text and its hash, phone, IP hash, history), kept after the customer is deleted, erased and exported with the person; the consents need phone numbers to be sent (data minimisation)
+
 # 0.28.0
 
 * Product alerts (module `productAlerts`): "Notify me" on product pages (below the buy button), as CMS element *Product alert (notify me)* and through the Store API; shoppers ask to be told when a product is back in stock or its price drops

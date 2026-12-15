@@ -1,3 +1,11 @@
+# 0.29.0
+
+* Telefonnummern gehen im internationalen Format (E.164, z. B. `+48600123456`) an ActiveCampaign: nationale Nummern erhalten die Ländervorwahl des Landes der Adresse (rund 60 Länder; libphonenumber, wenn installiert), nicht umwandelbare Nummern werden nicht mehr gesendet
+* SMS- und WhatsApp-Einwilligungen, getrennt von der E-Mail-Einwilligung (standardmäßig aus; Verbindungs-Tab *Kontakte und Listen*): Checkboxen mit Telefonfeld bei Registrierung, Checkout, im Kundenkonto *Newsletter-Themen*, in CMS-Formularen und über die Store API (`/store-api/mvx-active-campaign/channel-consents`)
+* Die Einwilligung geht als Kontaktfelder `SW_SMS_CONSENT` / `SW_WHATSAPP_CONSENT` (`granted` und Datum) und Tags `sw-sms-consent` / `sw-whatsapp-consent` an ActiveCampaign; Kontakte ohne Einwilligung erhalten nie das Kennzeichen; optionale, experimentelle SMS-Liste
+* Widerrufe im Kundenkonto, über die Store API oder in ActiveCampaign (Austragen aus der SMS-Liste, geleertes Feld) werden sofort übertragen; eine in ActiveCampaign erteilte Einwilligung wird nie übernommen
+* Nachweis je Verkaufskanal und Adresse (Zeitpunkt, Quelle, Text und dessen Hash, Telefonnummer, IP-Hash, Verlauf), bleibt nach dem Löschen des Kunden erhalten, wird mit der Person gelöscht und exportiert; die Einwilligungen setzen das Senden von Telefonnummern voraus (Datenminimierung)
+
 # 0.28.0
 
 * Produktbenachrichtigungen (Modul `productAlerts`): „Benachrichtigen“ auf Produktseiten (unter dem Kaufen-Button), als CMS-Element *Produktbenachrichtigung (Benachrichtigen)* und über die Store API; Kunden lassen sich benachrichtigen, wenn ein Produkt wieder verfügbar ist oder sein Preis sinkt
