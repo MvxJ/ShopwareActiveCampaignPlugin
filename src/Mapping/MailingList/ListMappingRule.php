@@ -9,6 +9,9 @@ namespace Mvx\ActiveCampaign\Mapping\MailingList;
  */
 final readonly class ListMappingRule
 {
+    /**
+     * @param array<string, array{label?: string, description?: string}> $labels keyed by language id (hex)
+     */
     public function __construct(
         public string $listId,
         public ListAudience $audience = ListAudience::Any,
@@ -16,6 +19,11 @@ final readonly class ListMappingRule
         public ?string $languageId = null,
         public ?string $customerGroupId = null,
         public bool $requiresConsent = true,
+        public bool $customerManageable = false,
+        public bool $offerAtSignup = false,
+        public int $position = 0,
+        public ?string $listName = null,
+        public array $labels = [],
     ) {
     }
 

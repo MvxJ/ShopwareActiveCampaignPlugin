@@ -31,6 +31,15 @@ final class ListMappingEntity extends Entity
 
     protected bool $active = true;
 
+    protected bool $customerManageable = false;
+
+    protected bool $offerAtSignup = false;
+
+    protected int $position = 0;
+
+    /** @var array<string, array{label?: string, description?: string}>|null */
+    protected ?array $labels = null;
+
     protected ?ConnectionEntity $connection = null;
 
     public function getConnectionId(): string
@@ -80,6 +89,29 @@ final class ListMappingEntity extends Entity
     public function isActive(): bool
     {
         return $this->active;
+    }
+
+    public function isCustomerManageable(): bool
+    {
+        return $this->customerManageable;
+    }
+
+    public function isOfferAtSignup(): bool
+    {
+        return $this->offerAtSignup;
+    }
+
+    public function getPosition(): int
+    {
+        return $this->position;
+    }
+
+    /**
+     * @return array<string, array{label?: string, description?: string}>|null keyed by language id
+     */
+    public function getLabels(): ?array
+    {
+        return $this->labels;
     }
 
     public function getConnection(): ?ConnectionEntity

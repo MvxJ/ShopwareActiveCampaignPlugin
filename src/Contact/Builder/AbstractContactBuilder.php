@@ -10,6 +10,7 @@ use Mvx\ActiveCampaign\Contact\Consent\ListStatusPlanner;
 use Mvx\ActiveCampaign\Contact\Consent\NewsletterConsent;
 use Mvx\ActiveCampaign\Contact\Consent\RemoteOptOutGuard;
 use Mvx\ActiveCampaign\Contact\Field\ContactFieldValues;
+use Mvx\ActiveCampaign\Contact\Preference\ListPreferenceStore;
 use Mvx\ActiveCampaign\Contact\Request\ContactRequestFactory;
 use Mvx\ActiveCampaign\Contact\Settings\ContactSettings;
 use Mvx\ActiveCampaign\Contact\Settings\ContactSettingsProvider;
@@ -27,7 +28,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Contact payloads of customers and newsletter recipients: standard fields, field values of the
  * contributors, list statuses (ListStatusPlanner), consent, the note link and the tags
  * (ContactTagCollector). Queries per batch are constant: records 1, settings 1 and mappings 2 per
- * connection (memoized), remote opt-outs 1, plus the contributors' and the tag collector's.
+ * connection (memoized), remote opt-outs 1, list preferences 1, plus the contributors' and the tag collector's.
  */
 abstract class AbstractContactBuilder implements PayloadBuilderInterface
 {
@@ -39,6 +40,7 @@ abstract class AbstractContactBuilder implements PayloadBuilderInterface
         private readonly ContactRequestFactory $requests,
         private readonly ContactTagCollector $tags,
         private readonly RemoteOptOutGuard $optOutGuard,
+        private readonly ListPreferenceStore $preferences,
         #[Autowire('%env(default::APP_URL)%')]
         private readonly ?string $appUrl = null,
     ) {
@@ -79,6 +81,7 @@ abstract class AbstractContactBuilder implements PayloadBuilderInterface
             }
         }
         $blocked = $this->optOutGuard->blockedLists($connectionId, $customerIds);
+        $preferences = $this->preferences->forRecords($connectionId, $eligible);
         foreach ($eligible as $entityId => $record) {
             $results[$entityId] = new PayloadDraft($record->salesChannelId, $this->requests->payload(
                 $record->email,
@@ -86,7 +89,7 @@ abstract class AbstractContactBuilder implements PayloadBuilderInterface
                 $settings->personalData->names ? $record->lastName : null,
                 $settings->personalData->phone ? $record->phone : null,
                 $fieldValues[$entityId] ?? [],
-                $this->planner->plan($record, $connectionId, $blocked[$entityId] ?? []),
+                $this->planner->plan($record, $connectionId, $blocked[$entityId] ?? [], $preferences[$entityId] ?? []),
                 NewsletterConsent::fromStatus($record->newsletterStatus),
                 $this->noteUrl($record, $settings),
                 $tags[$entityId] ?? null,

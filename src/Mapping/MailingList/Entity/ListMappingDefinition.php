@@ -16,6 +16,8 @@ use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\ApiAware;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\PrimaryKey;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\Flag\Required;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\IdField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\IntField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\JsonField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\ManyToOneAssociationField;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\StringField;
 use Shopware\Core\Framework\DataAbstractionLayer\FieldCollection;
@@ -25,6 +27,9 @@ use Shopware\Core\System\SalesChannel\SalesChannelDefinition;
 /**
  * Additive rule "contacts of this audience, sales channel, language and customer group go on this
  * list"; an empty condition matches every value. See ListMappingMatcher.
+ *
+ * customerManageable lists appear in the customer preferences (account page, Store API) and, with
+ * offerAtSignup, at registration and checkout; labels are {languageId: {label, description}}.
  *
  * Sales channel, language and customer group are plain foreign keys (database cascade on delete)
  * without associations, so no core definition has to be extended.
@@ -53,7 +58,7 @@ final class ListMappingDefinition extends EntityDefinition
      */
     public function getDefaults(): array
     {
-        return ['audience' => ListAudience::Any->value, 'active' => true, 'requiresConsent' => true];
+        return ['audience' => ListAudience::Any->value, 'active' => true, 'requiresConsent' => true, 'customerManageable' => false, 'offerAtSignup' => false, 'position' => 0];
     }
 
     protected function defineFields(): FieldCollection
@@ -69,6 +74,10 @@ final class ListMappingDefinition extends EntityDefinition
             new StringField('list_name', 'listName'),
             new BoolField('requires_consent', 'requiresConsent'),
             new BoolField('active', 'active'),
+            new BoolField('customer_manageable', 'customerManageable'),
+            new BoolField('offer_at_signup', 'offerAtSignup'),
+            new IntField('position', 'position'),
+            new JsonField('labels', 'labels'),
             new ManyToOneAssociationField('connection', 'connection_id', ConnectionDefinition::class, 'id', false),
         ]));
     }

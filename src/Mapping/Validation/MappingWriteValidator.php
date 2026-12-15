@@ -118,6 +118,10 @@ final readonly class MappingWriteValidator implements EventSubscriberInterface
             }
         }
 
+        if ($entityName === ListMappingDefinition::ENTITY_NAME) {
+            self::validateListPreferenceOptions($payload, $violations);
+        }
+
         if ($entityName === FieldMappingDefinition::ENTITY_NAME) {
             self::validateSourceAndTarget($payload, $violations);
             self::validateInbound($payload, $violations);
@@ -131,6 +135,38 @@ final readonly class MappingWriteValidator implements EventSubscriberInterface
         }
 
         return $violations;
+    }
+
+    /**
+     * "Offer at signup" only for lists the customer can manage; labels {languageId: {label?,
+     * description?}} with short texts.
+     *
+     * @param array<string, mixed> $payload
+     */
+    private static function validateListPreferenceOptions(array $payload, ConstraintViolationList $violations): void
+    {
+        if (!empty($payload['offer_at_signup']) && \array_key_exists('customer_manageable', $payload) && empty($payload['customer_manageable'])) {
+            $violations->add(self::violation('"Offer at signup" needs "customer can manage".', '/offerAtSignup', $payload['offer_at_signup']));
+        }
+        if (!\is_string($payload['labels'] ?? null)) {
+            return;
+        }
+        $labels = json_decode($payload['labels'], true);
+        $valid = \is_array($labels);
+        foreach (\is_array($labels) ? $labels : [] as $languageId => $entry) {
+            $valid = $valid && preg_match('/^[0-9a-f]{32}$/', (string) $languageId) === 1 && \is_array($entry);
+            foreach (\is_array($entry) ? $entry : [] as $key => $text) {
+                $max = match ($key) {
+                    'label' => 255,
+                    'description' => 1000,
+                    default => 0,
+                };
+                $valid = $valid && \is_string($text) && mb_strlen($text) <= $max;
+            }
+        }
+        if (!$valid) {
+            $violations->add(self::violation('Labels must be {languageId: {label, description}} with a label of at most 255 and a description of at most 1000 characters.', '/labels', null));
+        }
     }
 
     /**

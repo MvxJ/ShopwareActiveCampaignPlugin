@@ -70,6 +70,21 @@ final class ListMappingResolver implements EventSubscriberInterface, ResetInterf
         return $this->load($connectionId)['defaultListId'];
     }
 
+    /**
+     * Whether an active mapping of the connection lets customers manage the list (any audience and
+     * condition): webhooks of such lists change the list preference, not the newsletter consent.
+     */
+    public function isCustomerManageable(string $connectionId, string $listId): bool
+    {
+        foreach ($this->load($connectionId)['rules'] as $rule) {
+            if ($rule->customerManageable && $rule->listId === $listId) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function reset(): void
     {
         $this->byConnection = [];
@@ -87,7 +102,8 @@ final class ListMappingResolver implements EventSubscriberInterface, ResetInterf
         $id = Uuid::fromHexToBytes($connectionId);
         $rows = $this->connection->fetchAllAssociative(
             'SELECT `list_id`, `audience`, LOWER(HEX(`sales_channel_id`)) AS `sales_channel_id`,
-                    LOWER(HEX(`language_id`)) AS `language_id`, LOWER(HEX(`customer_group_id`)) AS `customer_group_id`, `requires_consent`
+                    LOWER(HEX(`language_id`)) AS `language_id`, LOWER(HEX(`customer_group_id`)) AS `customer_group_id`, `requires_consent`,
+                    `customer_manageable`, `offer_at_signup`, `position`, `list_name`, `labels`
              FROM `' . ListMappingDefinition::ENTITY_NAME . '`
              WHERE `connection_id` = :connectionId AND `active` = 1
              ORDER BY `created_at`, `id`',
@@ -108,6 +124,11 @@ final class ListMappingResolver implements EventSubscriberInterface, ResetInterf
                 self::nullableId($row['language_id']),
                 self::nullableId($row['customer_group_id']),
                 (bool) $row['requires_consent'],
+                (bool) $row['customer_manageable'],
+                (bool) $row['offer_at_signup'],
+                (int) self::string($row['position']),
+                self::nullableId($row['list_name']),
+                self::labels($row['labels']),
             );
         }
 
@@ -125,6 +146,29 @@ final class ListMappingResolver implements EventSubscriberInterface, ResetInterf
     private static function nullableId(mixed $value): ?string
     {
         return \is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /**
+     * @return array<string, array{label?: string, description?: string}>
+     */
+    private static function labels(mixed $value): array
+    {
+        $decoded = \is_string($value) ? json_decode($value, true) : null;
+        $labels = [];
+        foreach (\is_array($decoded) ? $decoded : [] as $languageId => $entry) {
+            if (!\is_array($entry)) {
+                continue;
+            }
+            $texts = [];
+            foreach (['label', 'description'] as $key) {
+                if (\is_string($entry[$key] ?? null) && trim($entry[$key]) !== '') {
+                    $texts[$key] = trim($entry[$key]);
+                }
+            }
+            $labels[strtolower((string) $languageId)] = $texts;
+        }
+
+        return $labels;
     }
 
     private static function string(mixed $value): string
