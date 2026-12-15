@@ -16,6 +16,10 @@ permissions:
 env:
     EXTENSION_NAME: MvxActiveCampaign
     SHOPWARE_CLI_VERSION: 0.14.3
+    # Latest patch releases, pinned so that a new Shopware release cannot break a PR. The nightly
+    # workflow tests the newest 6.6 and 6.7 tags.
+    SHOPWARE_66: v6.6.10.33
+    SHOPWARE_67: v6.7.17.0
 
 jobs:
     static:
@@ -28,9 +32,9 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
+                shopware: ['6.6', '6.7']
+                php: ['8.2', '8.3']
                 include:
-                    - shopware: '6.6'
-                      php: '8.2'
                     - shopware: '6.7'
                       php: '8.4'
         steps:
@@ -96,30 +100,61 @@ jobs:
               run: shopware-cli extension validate --full --check-against ${{ matrix.check-against }} --reporter github .
 
     integration:
-        name: Integration and lifecycle (Shopware ${{ matrix.shopware }})
+        name: Integration and lifecycle (Shopware ${{ matrix.shopware }}, PHP ${{ matrix.php }})
         runs-on: ubuntu-latest
         strategy:
             fail-fast: false
             matrix:
+                shopware: ['6.6', '6.7']
+                php: ['8.2', '8.3']
                 include:
-                    - shopware: v6.6.10.33
-                      php: '8.2'
-                    - shopware: v6.7.17.0
+                    - shopware: '6.7'
                       php: '8.4'
         steps:
+            - name: Resolve the Shopware tag
+              id: version
+              run: echo "tag=${{ matrix.shopware == '6.6' && env.SHOPWARE_66 || env.SHOPWARE_67 }}" >> "$GITHUB_OUTPUT"
+
             - name: Set up Shopware with the extension
               uses: shopware/github-actions/setup-extension@main
               with:
                   extensionName: ${{ env.EXTENSION_NAME }}
-                  shopwareVersion: ${{ matrix.shopware }}
+                  shopwareVersion: ${{ steps.version.outputs.tag }}
                   phpVersion: ${{ matrix.php }}
                   install: true
                   # Pinned Shopware releases depend on packages with published advisories (tcpdf, predis)
                   allow-insecure-versions: true
 
+            # Coverage of unit and integration tests together, measured once (Shopware 6.7, PHP 8.3).
+            - name: Enable pcov
+              if: matrix.shopware == '6.7' && matrix.php == '8.3'
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: ${{ matrix.php }}
+                  coverage: pcov
+                  ini-values: memory_limit=-1
+
             - name: PHPUnit (integration)
+              if: ${{ !(matrix.shopware == '6.7' && matrix.php == '8.3') }}
               working-directory: custom/plugins/${{ env.EXTENSION_NAME }}
               run: php ../../../vendor/bin/phpunit --testsuite Integration
+
+            - name: PHPUnit (unit and integration, with coverage)
+              if: matrix.shopware == '6.7' && matrix.php == '8.3'
+              working-directory: custom/plugins/${{ env.EXTENSION_NAME }}
+              run: php -d pcov.enabled=1 -d pcov.directory=src ../../../vendor/bin/phpunit --coverage-clover build/coverage/clover.xml --coverage-html build/coverage/html
+
+            - name: Coverage gate (Api, Sync, Mapping >= 80 %)
+              if: matrix.shopware == '6.7' && matrix.php == '8.3'
+              working-directory: custom/plugins/${{ env.EXTENSION_NAME }}
+              run: php bin/coverage-gate.php build/coverage/clover.xml src/Api=80 src/Sync=80 src/Mapping=80 --report=src/Contact,src/Ecom,src/Webhook,src/Privacy,src/Form,src/Tracking
+
+            - uses: actions/upload-artifact@v7
+              if: always() && matrix.shopware == '6.7' && matrix.php == '8.3'
+              with:
+                  name: coverage
+                  path: custom/plugins/${{ env.EXTENSION_NAME }}/build/coverage
+                  if-no-files-found: ignore
 
             # setup-extension requires the extension through Composer. Shopware then removes that Composer
             # dependency during plugin:update (the plugin does not manage Composer itself), which drops its
@@ -134,9 +169,16 @@ jobs:
             - name: Lifecycle smoke test
               run: custom/plugins/${{ env.EXTENSION_NAME }}/bin/lifecycle-smoke.sh
 
+    # Smoke set on Shopware 6.7 for every PR; 6.6 runs in the nightly workflow.
+    e2e:
+        name: E2E
+        uses: ./.github/workflows/e2e.yml
+        with:
+            shopware-version: '6.7.17.0'
+
     build-zip:
         name: Build extension zip
-        needs: [static, js-lint, validate]
+        needs: [static, js-lint, validate, integration, e2e]
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
