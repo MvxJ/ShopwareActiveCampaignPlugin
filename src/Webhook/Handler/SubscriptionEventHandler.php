@@ -6,8 +6,15 @@ namespace Mvx\ActiveCampaign\Webhook\Handler;
 
 use Mvx\ActiveCampaign\Api\Resource\Contact\ListStatus;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
+use Mvx\ActiveCampaign\Contact\Preference\ListPreferenceStatus;
+use Mvx\ActiveCampaign\Contact\Preference\ListPreferenceStore;
+use Mvx\ActiveCampaign\Contact\Preference\PreferenceSource;
+use Mvx\ActiveCampaign\Contact\Source\ContactRecordLoader;
+use Mvx\ActiveCampaign\Mapping\MailingList\ListMappingResolver;
+use Mvx\ActiveCampaign\Sync\State\SyncEntity;
 use Mvx\ActiveCampaign\Webhook\Inbound\ContactRecordFinder;
 use Mvx\ActiveCampaign\Webhook\Inbound\EchoSuppressor;
+use Mvx\ActiveCampaign\Webhook\Inbound\InboundContact;
 use Mvx\ActiveCampaign\Webhook\Inbound\NewsletterStatusApplier;
 use Mvx\ActiveCampaign\Webhook\Inbound\RemoteContactStore;
 use Mvx\ActiveCampaign\Webhook\Inbox\WebhookPayload;
@@ -22,6 +29,9 @@ use Shopware\Core\Framework\Context;
  *  - subscribe to a consent list from one of the connection's subscribe sources (default: public,
  *    the contact itself on an ActiveCampaign form): optOut or notSet recipients become optIn with
  *    the event time as confirmation time; other sources only record the status (GDPR);
+ *  - a list the customer can manage (list mapping "customer can manage") changes the list
+ *    preference of the contact's addresses instead (source activecampaign): an unsubscribe from one
+ *    topic list does not withdraw the newsletter consent, a subscribe does not grant it;
  *  - no records are created.
  */
 final readonly class SubscriptionEventHandler implements WebhookEventHandlerInterface
@@ -31,6 +41,9 @@ final readonly class SubscriptionEventHandler implements WebhookEventHandlerInte
         private RemoteContactStore $remoteContacts,
         private NewsletterStatusApplier $newsletter,
         private EchoSuppressor $echo,
+        private ListMappingResolver $lists,
+        private ListPreferenceStore $preferences,
+        private ContactRecordLoader $records,
     ) {
     }
 
@@ -59,8 +72,11 @@ final readonly class SubscriptionEventHandler implements WebhookEventHandlerInte
         }
 
         $updates = [];
-        $consentRecipients = $this->newsletter->consentRecipients($connection->getId(), $contact, $payload->listId);
-        if (!$subscribe) {
+        $manageable = $payload->listId !== null && $payload->listId !== '0' && $this->lists->isCustomerManageable($connection->getId(), $payload->listId);
+        $consentRecipients = $manageable ? [] : $this->newsletter->consentRecipients($connection->getId(), $contact, $payload->listId);
+        if ($manageable) {
+            // the preference replaces the newsletter change, see the class comment
+        } elseif (!$subscribe) {
             $updates = NewsletterStatusApplier::updates($consentRecipients, NewsletterStatusApplier::OPT_OUT, ['direct', 'optIn', 'notSet'], $at);
         } elseif (\in_array($payload->source ?? '', $connection->getWebhookSubscribeSources(), true)) {
             $updates = NewsletterStatusApplier::updates($consentRecipients, NewsletterStatusApplier::OPT_IN, ['optOut', 'notSet'], $at);
@@ -69,7 +85,7 @@ final readonly class SubscriptionEventHandler implements WebhookEventHandlerInte
         $refs = $payload->listId !== null && $payload->listId !== '0'
             ? [$payload->listId => ($subscribe ? ListStatus::Active : ListStatus::Unsubscribed)->value]
             : [];
-        $this->echo->write($connection, $contact, $refs, function (Context $context) use ($connection, $payload, $contact, $at, $atText, $listKey, $subscribe, $updates): void {
+        $this->echo->write($connection, $contact, $refs, function (Context $context) use ($connection, $payload, $contact, $at, $atText, $listKey, $subscribe, $updates, $manageable): void {
             $this->remoteContacts->change($connection->getId(), (string) $payload->contactId, $contact, $at, static function (array $state) use ($payload, $atText, $listKey, $subscribe): array {
                 $state['listStatuses'][$listKey] = [
                     'status' => $subscribe ? RemoteContactStore::STATUS_ACTIVE : RemoteContactStore::STATUS_UNSUBSCRIBED,
@@ -80,8 +96,28 @@ final readonly class SubscriptionEventHandler implements WebhookEventHandlerInte
                 return $state;
             });
             $this->newsletter->write($updates, $context);
+            if ($manageable) {
+                $this->writePreference($connection->getId(), $contact, (string) $payload->listId, $subscribe ? ListPreferenceStatus::Subscribed : ListPreferenceStatus::Unsubscribed);
+            }
         });
 
-        return HandlerResult::processed(\count($updates) . ' recipient(s) changed');
+        return HandlerResult::processed($manageable ? 'list preference changed' : \count($updates) . ' recipient(s) changed');
+    }
+
+    /**
+     * Stores the preference for every address of the contact in the connection's sales channels.
+     */
+    private function writePreference(string $connectionId, InboundContact $contact, string $listId, ListPreferenceStatus $status): void
+    {
+        $addresses = [];
+        foreach ($this->records->load(SyncEntity::Customer, $contact->customerIds) as $customerId => $record) {
+            $addresses[$record->salesChannelId . '|' . $record->email] = [$record->salesChannelId, $record->email, (string) $customerId];
+        }
+        foreach ($contact->recipients as $recipient) {
+            $addresses[$recipient['salesChannelId'] . '|' . $contact->email] ??= [$recipient['salesChannelId'], $contact->email, null];
+        }
+        foreach ($addresses as [$salesChannelId, $email, $customerId]) {
+            $this->preferences->save($connectionId, $salesChannelId, $email, $customerId, [$listId => $status], PreferenceSource::ActiveCampaign);
+        }
     }
 }

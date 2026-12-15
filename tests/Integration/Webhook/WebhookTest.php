@@ -218,6 +218,38 @@ final class WebhookTest extends TestCase
         static::assertSame(['POST contact/sync'], $this->calls(), 'the free list is not set active again');
     }
 
+    public function testUnsubscribeFromAManageableListChangesOnlyTheListPreference(): void
+    {
+        $this->addListMapping('22', 'customer', ['requiresConsent' => true, 'customerManageable' => true]);
+        $customerId = $this->newCustomerId();
+        $recipientId = $this->newRecipient($this->customerEmail($customerId), 'direct');
+        $this->runQueue();
+        $remoteId = (string) $this->state(SyncEntity::Customer, $customerId)?->remoteId;
+
+        // manageable list: a list preference, the newsletter consent stays
+        $data = WebhookFixtures::data('unsubscribe', $remoteId, $this->customerEmail($customerId));
+        $data['list'] = '22';
+        $this->post($data);
+        $this->runQueue();
+        static::assertSame('direct', $this->recipientStatus($recipientId));
+        static::assertSame([], $this->calls(), 'nothing to send back');
+        static::assertSame(
+            ['22', 'unsubscribed', 'activecampaign'],
+            array_values((array) $this->db()->fetchAssociative('SELECT `list_id`, `status`, `source` FROM `activecampaign_list_preference` WHERE `customer_id` = ?', [Uuid::fromHexToBytes($customerId)])),
+        );
+        $this->repo('customer')->update([['id' => $customerId, 'lastName' => 'Changed']], Context::createDefaultContext());
+        $this->runQueue();
+        static::assertSame(['POST contact/sync'], $this->calls(), 'the list is not set active again');
+
+        // list without "customer can manage": the newsletter consent is withdrawn as before
+        $data = WebhookFixtures::data('unsubscribe', $remoteId, $this->customerEmail($customerId));
+        $data['list'] = '7';
+        $data['date_time'] = (new \DateTimeImmutable('+1 minute'))->format(\DATE_ATOM);
+        $this->post($data);
+        $this->runQueue();
+        static::assertSame('optOut', $this->recipientStatus($recipientId));
+    }
+
     public function testSubscribeGrantsConsentOnlyFromTheConfiguredSources(): void
     {
         $recipientId = $this->newRecipient(self::EMAIL, 'direct');
