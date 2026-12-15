@@ -139,6 +139,14 @@ jobs:
               working-directory: custom/plugins/${{ env.EXTENSION_NAME }}
               run: php ../../../vendor/bin/phpunit --testsuite Integration
 
+            # The Covers attributes document what a test is about and make PHPUnit attribute only the
+            # listed classes; the gate is about the lines the suites execute. The attributes are
+            # therefore removed from this CI checkout before measuring.
+            - name: Count every executed line
+              if: matrix.shopware == '6.7' && matrix.php == '8.3'
+              working-directory: custom/plugins/${{ env.EXTENSION_NAME }}
+              run: find tests -name '*Test.php' -exec sed -i -E '/^#\[Covers(Class|Nothing|Function|Trait|Method)\(/d' {} +
+
             - name: PHPUnit (unit and integration, with coverage)
               if: matrix.shopware == '6.7' && matrix.php == '8.3'
               working-directory: custom/plugins/${{ env.EXTENSION_NAME }}
