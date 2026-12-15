@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Proof of concept for docs/developer/app-variant-spike.md. Not part of the plugin. -->
+<manifest xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/shopware/shopware/trunk/src/Core/Framework/App/Manifest/Schema/manifest-3.0.xsd">
+    <meta>
+        <name>MvxActiveCampaignApp</name>
+        <label>ActiveCampaign Integration (App spike)</label>
+        <label lang="de-DE">ActiveCampaign Integration (App-Spike)</label>
+        <description>Proof of concept of the ActiveCampaign App variant: registration handshake, signed webhooks, an action button and an admin module served by an external app server.</description>
+        <description lang="de-DE">Machbarkeitstest der ActiveCampaign-App: Registrierung, signierte Webhooks, ein Aktionsbutton und ein Admin-Modul, die von einem externen App-Server bedient werden.</description>
+        <author>Mvx</author>
+        <copyright>(c) Mvx</copyright>
+        <version>0.1.0</version>
+        <icon>Resources/config/plugin.png</icon>
+        <license>proprietary</license>
+        <compatibility>~6.7.0</compatibility>
+    </meta>
+    <setup>
+        <registrationUrl>http://host.docker.internal:8080/app/register</registrationUrl>
+        <!-- Development only: apps distributed through the Shopware Store get their secret from the Store. -->
+        <secret>spike-app-secret-change-me</secret>
+    </setup>
+    <admin>
+        <action-button action="mvxAcSyncCustomer" entity="customer" view="detail" url="http://host.docker.internal:8080/app/action/sync-customer">
+            <label>Send to ActiveCampaign</label>
+            <label lang="de-DE">An ActiveCampaign senden</label>
+        </action-button>
+        <module name="mvxAcDashboard" source="http://host.docker.internal:8080/app/admin" parent="sw-marketing" position="50">
+            <label>ActiveCampaign</label>
+            <label lang="de-DE">ActiveCampaign</label>
+        </module>
+    </admin>
+    <permissions>
+        <read>customer</read>
+        <read>order</read>
+        <read>newsletter_recipient</read>
+    </permissions>
+    <webhooks>
+        <webhook name="customerWritten" url="http://host.docker.internal:8080/app/webhook" event="customer.written"/>
+        <webhook name="orderPlaced" url="http://host.docker.internal:8080/app/webhook" event="checkout.order.placed"/>
+        <webhook name="appDeleted" url="http://host.docker.internal:8080/app/webhook" event="app.deleted"/>
+    </webhooks>
+</manifest>

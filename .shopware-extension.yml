@@ -12,6 +12,8 @@ build:
           - tests
           - bin
           - docs
+          # App variant proof of concept (docs/developer/app-variant-spike.md), never shipped
+          - spike
           - compose.yaml
           - ecs.php
           - phpstan.neon.dist

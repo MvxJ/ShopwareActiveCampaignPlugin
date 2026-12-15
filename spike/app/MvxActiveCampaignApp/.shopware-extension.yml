@@ -1,0 +1,6 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shopware/shopware-cli/main/shopware-extension-schema.json
+compatibility_date: "2026-02-11"
+validation:
+  ignore:
+    # The spike runs only against a throwaway local shop, which needs the development secret.
+    - identifier: metadata.setup
