@@ -79,7 +79,18 @@
                 "embedHostHelp": "Host of your ActiveCampaign forms, usually <account>.activehosted.com (see the embed code of the form). Suggested from the API URL.",
                 "productAlertInfo": "Shows \"Notify me\" for a product (back in stock, price drop) when product alerts are on for the sales channel's connection. On product page layouts the page's product is used.",
                 "product": "Product",
-                "productHelp": "Only needed outside product page layouts."
+                "productHelp": "Only needed outside product page layouts.",
+                "channelConsent": "SMS/WhatsApp checkboxes",
+                "channelConsentHelp": "Optional checkboxes for SMS and WhatsApp consent, separate from the e-mail consent. They need a phone field and the SMS/WhatsApp consents of the connection.",
+                "channelConsentNeedsPhone": "Add a phone field: the SMS/WhatsApp checkboxes are only shown with one.",
+                "smsConsentText": "SMS checkbox text",
+                "whatsappConsentText": "WhatsApp checkbox text",
+                "channelConsentTextPlaceholder": "Empty = default text with withdrawal hint",
+                "channelConsentMode": {
+                    "off": "None",
+                    "sms": "SMS",
+                    "sms_whatsapp": "SMS and WhatsApp"
+                }
             },
             "preview": {
                 "noConnection": "Choose an ActiveCampaign connection.",

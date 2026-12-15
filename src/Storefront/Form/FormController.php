@@ -6,6 +6,7 @@ namespace Mvx\ActiveCampaign\Storefront\Form;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Mvx\ActiveCampaign\Contact\ChannelConsent\ChannelConsentException;
 use Mvx\ActiveCampaign\Form\FormException;
 use Mvx\ActiveCampaign\Form\Submission\SubmissionStore;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractFormConfirmRoute;
@@ -135,6 +136,7 @@ final class FormController extends StorefrontController
             NotBlank::IS_BLANK_ERROR, 'IS_BLANK_ERROR' => 'mvx-active-campaign.form.error.required',
             IsTrue::NOT_TRUE_ERROR, 'NOT_TRUE_ERROR' => 'mvx-active-campaign.form.error.consent',
             Email::INVALID_FORMAT_ERROR, 'INVALID_FORMAT_ERROR' => 'mvx-active-campaign.form.error.email',
+            ChannelConsentException::PHONE_INVALID => 'mvx-active-campaign.channelConsent.error.phone',
             default => 'mvx-active-campaign.form.error.invalid',
         });
     }

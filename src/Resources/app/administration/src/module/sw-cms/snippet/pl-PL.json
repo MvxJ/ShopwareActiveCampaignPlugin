@@ -79,7 +79,18 @@
                 "embedHostHelp": "Host formularzy ActiveCampaign, zwykle <account>.activehosted.com (patrz kod osadzenia formularza). Podpowiedź z adresu API.",
                 "productAlertInfo": "Pokazuje „Powiadom mnie” dla produktu (ponownie dostępny, spadek ceny), gdy powiadomienia są włączone dla połączenia kanału sprzedaży. W układach strony produktu używany jest produkt strony.",
                 "product": "Produkt",
-                "productHelp": "Potrzebny tylko poza układami strony produktu."
+                "productHelp": "Potrzebny tylko poza układami strony produktu.",
+                "channelConsent": "Pola zgody SMS/WhatsApp",
+                "channelConsentHelp": "Opcjonalne pola zgody na SMS i WhatsApp, niezależne od zgody e-mail. Wymagają pola telefonu i włączonych zgód SMS/WhatsApp w połączeniu.",
+                "channelConsentNeedsPhone": "Dodaj pole telefonu: pola zgody SMS/WhatsApp są wyświetlane tylko z nim.",
+                "smsConsentText": "Tekst zgody SMS",
+                "whatsappConsentText": "Tekst zgody WhatsApp",
+                "channelConsentTextPlaceholder": "Puste = tekst domyślny z informacją o wycofaniu",
+                "channelConsentMode": {
+                    "off": "Brak",
+                    "sms": "SMS",
+                    "sms_whatsapp": "SMS i WhatsApp"
+                }
             },
             "preview": {
                 "noConnection": "Wybierz połączenie ActiveCampaign.",

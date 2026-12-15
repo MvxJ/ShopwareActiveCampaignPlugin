@@ -5,7 +5,7 @@ const { Mixin } = Shopware;
 
 /**
  * Settings of the native form elements (also used by the newsletter element): connection, fields,
- * list, tags, coupon campaign, automation, consent, texts and visibility.
+ * list, tags, coupon campaign, automation, consent, SMS/WhatsApp checkboxes, texts and visibility.
  */
 Shopware.Component.register('sw-cms-el-config-mvx-ac-form', {
     template,
@@ -51,6 +51,16 @@ Shopware.Component.register('sw-cms-el-config-mvx-ac-form', {
 
         widthOptions() {
             return ['full', 'half'].map((width) => ({ value: width, label: this.$tc(`mvx-active-campaign.cms.config.width.${width}`) }));
+        },
+
+        channelConsentOptions() {
+            return ['off', 'sms', 'sms_whatsapp'].map((value) => ({ value, label: this.$tc(`mvx-active-campaign.cms.config.channelConsentMode.${value}`) }));
+        },
+
+        channelConsentNeedsPhone() {
+            const mode = this.element.config.channelConsent?.value || 'off';
+
+            return mode !== 'off' && !this.rows.some((row) => row.target === 'phone');
         },
 
         visibilityOptions() {

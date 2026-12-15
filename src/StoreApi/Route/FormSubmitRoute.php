@@ -7,6 +7,10 @@ namespace Mvx\ActiveCampaign\StoreApi\Route;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
+use Mvx\ActiveCampaign\Contact\ChannelConsent\ChannelConsentSettingsProvider;
+use Mvx\ActiveCampaign\Contact\ChannelConsent\ConsentChannel;
+use Mvx\ActiveCampaign\Contact\ChannelConsent\Validation\E164Phone;
+use Mvx\ActiveCampaign\Contact\Phone\PhoneNormalizer;
 use Mvx\ActiveCampaign\Form\Abuse\FormRateLimiter;
 use Mvx\ActiveCampaign\Form\Abuse\Honeypot;
 use Mvx\ActiveCampaign\Form\Definition\FormConfig;
@@ -19,9 +23,12 @@ use Mvx\ActiveCampaign\Form\Validation\FormValidationFactory;
 use Shopware\Core\Framework\Validation\DataBag\DataBag;
 use Shopware\Core\Framework\Validation\DataBag\RequestDataBag;
 use Shopware\Core\Framework\Validation\DataValidator;
+use Shopware\Core\Framework\Validation\Exception\ConstraintViolationException;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Validator\ConstraintViolation;
+use Symfony\Component\Validator\ConstraintViolationList;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route(defaults: ['_routeScope' => ['store-api']])]
@@ -34,6 +41,8 @@ final class FormSubmitRoute extends AbstractFormSubmitRoute
         private readonly DataValidator $validator,
         private readonly FormSubmitter $submitter,
         private readonly TranslatorInterface $translator,
+        private readonly ?ChannelConsentSettingsProvider $channelConsents = null,
+        private readonly PhoneNormalizer $phones = new PhoneNormalizer(),
     ) {
     }
 
@@ -43,8 +52,10 @@ final class FormSubmitRoute extends AbstractFormSubmitRoute
     }
 
     /**
-     * Body: {fields: {target: value}, consent: bool, hp: "", entity?: category|landing_page|product,
-     * entityId?, storefrontUrl?}. Lists, tags and the automation come from the slot config only.
+     * Body: {fields: {target: value}, consent: bool, channelConsents?: {sms?: bool, whatsapp?: bool}, hp: "",
+     * entity?: category|landing_page|product, entityId?, storefrontUrl?}. Lists, tags and the
+     * automation come from the slot config only. A ticked SMS/WhatsApp box needs a phone that can be
+     * converted to E.164 (violation MVX_AC_PHONE_INVALID at /fields/phone).
      */
     #[Route(
         path: '/store-api/mvx-active-campaign/form/{slotId}',
@@ -82,8 +93,25 @@ final class FormSubmitRoute extends AbstractFormSubmitRoute
         $values['email'] = $email;
         $this->rateLimiter->ensureEmailAccepted($email);
 
+        $country = $context->getShippingLocation()->getCountry()->getIso() ?? $this->channelConsents?->forConnection($connection->getId())->defaultPhoneCountry;
+        $phone = $this->phones->normalize(\is_string($values['phone'] ?? null) ? $values['phone'] : null, $country);
+        $channels = $this->tickedChannels($config, $data->get('channelConsents'));
+        if ($channels !== [] && $phone === null) {
+            throw new ConstraintViolationException(new ConstraintViolationList([new ConstraintViolation(
+                'mvx-active-campaign.channelConsent.error.phone',
+                'mvx-active-campaign.channelConsent.error.phone',
+                [],
+                null,
+                '/fields/phone',
+                $values['phone'] ?? null,
+                null,
+                E164Phone::INVALID,
+                new E164Phone(),
+            )]), $data->all());
+        }
+
         $storefrontUrl = $data->get('storefrontUrl');
-        $status = $this->submitter->submit($config, $connection, $values, $consent, $context, $request->getClientIp(), \is_string($storefrontUrl) && $storefrontUrl !== '' ? $storefrontUrl : null);
+        $status = $this->submitter->submit($config, $connection, $values, $consent, $context, $request->getClientIp(), \is_string($storefrontUrl) && $storefrontUrl !== '' ? $storefrontUrl : null, $phone, $channels);
 
         return $this->response($config, $status);
     }
@@ -113,6 +141,19 @@ final class FormSubmitRoute extends AbstractFormSubmitRoute
         }
 
         return $values;
+    }
+
+    /**
+     * Ticked SMS/WhatsApp boxes of the channels the form and its connection offer.
+     *
+     * @return list<ConsentChannel>
+     */
+    private function tickedChannels(FormConfig $config, mixed $input): array
+    {
+        $input = $input instanceof DataBag ? $input->all() : [];
+        $offered = $this->channelConsents?->formChannels($config) ?? [];
+
+        return array_values(array_filter($offered, static fn (ConsentChannel $channel): bool => filter_var($input[$channel->value] ?? false, \FILTER_VALIDATE_BOOL)));
     }
 
     /**

@@ -6,6 +6,7 @@ namespace Mvx\ActiveCampaign\Form\Submit;
 
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
 use Mvx\ActiveCampaign\Connection\Entity\DoubleOptInMode;
+use Mvx\ActiveCampaign\Contact\ChannelConsent\ConsentChannel;
 use Mvx\ActiveCampaign\Form\Confirm\ConfirmUrlBuilder;
 use Mvx\ActiveCampaign\Form\Definition\FormConfig;
 use Mvx\ActiveCampaign\Form\Event\FormDoubleOptInEvent;
@@ -26,7 +27,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * Stores a validated submit. With double opt-in (connection mode "shopware" and a list or a
  * required consent) the row waits for the confirmation and the flow event sends the mail; nothing
  * reaches ActiveCampaign before. Otherwise the row is queued at once. No ActiveCampaign call in the
- * request.
+ * request. Ticked SMS/WhatsApp boxes are stored with the shown texts and the E.164 phone in the
+ * payload; the consent itself is recorded when the submission is processed (after the opt-in).
  */
 final readonly class FormSubmitter
 {
@@ -44,10 +46,14 @@ final readonly class FormSubmitter
     ) {
     }
 
+    public const DEFAULT_CHANNEL_SNIPPET = 'mvx-active-campaign.channelConsent.%s.label';
+
     /**
-     * @param array<string, string|list<string>> $values validated values by target (email included)
+     * @param array<string, string|list<string>> $values   validated values by target (email included)
+     * @param ?string                            $phone    the phone field in E.164, null when empty or not convertible
+     * @param list<ConsentChannel>               $channels ticked SMS/WhatsApp boxes (need $phone)
      */
-    public function submit(FormConfig $config, ConnectionEntity $connection, array $values, bool $consent, SalesChannelContext $context, ?string $ip, ?string $storefrontUrl): SubmissionStatus
+    public function submit(FormConfig $config, ConnectionEntity $connection, array $values, bool $consent, SalesChannelContext $context, ?string $ip, ?string $storefrontUrl, ?string $phone = null, array $channels = []): SubmissionStatus
     {
         $email = \is_string($values['email'] ?? null) ? $values['email'] : '';
         $needsConfirmation = $connection->getDoubleOptInMode() !== DoubleOptInMode::None
@@ -76,6 +82,8 @@ final readonly class FormSubmitter
                 'tags' => $config->tags,
                 'automationId' => $config->automationId,
                 'couponCampaignId' => $config->couponCampaignId,
+                'phone' => $phone,
+                'channelConsents' => $phone === null ? [] : $this->channelTexts($config, $channels),
                 'done' => [],
             ],
             $consent,
@@ -102,6 +110,22 @@ final readonly class FormSubmitter
         ), FormDoubleOptInEvent::EVENT_NAME);
 
         return $status;
+    }
+
+    /**
+     * @param list<ConsentChannel> $channels
+     *
+     * @return array<string, string> consent text by channel value
+     */
+    private function channelTexts(FormConfig $config, array $channels): array
+    {
+        $texts = [];
+        foreach ($channels as $channel) {
+            $text = $config->consentChannelText($channel);
+            $texts[$channel->value] = $text !== '' ? $text : $this->translator->trans(\sprintf(self::DEFAULT_CHANNEL_SNIPPET, $channel->value));
+        }
+
+        return $texts;
     }
 
     public function ipHash(?string $ip): ?string

@@ -76,6 +76,35 @@
         :placeholder="$tc('mvx-active-campaign.cms.config.consentTextPlaceholder')"
     />
 
+    <template v-if="element.config.channelConsent">
+        <sw-single-select
+            :value="element.config.channelConsent.value || 'off'"
+            :options="channelConsentOptions"
+            :label="$tc('mvx-active-campaign.cms.config.channelConsent')"
+            :help-text="$tc('mvx-active-campaign.cms.config.channelConsentHelp')"
+            @update:value="element.config.channelConsent.value = $event || 'off'"
+        />
+        <sw-alert
+            v-if="channelConsentNeedsPhone"
+            variant="warning"
+            class="sw-cms-el-config-mvx-ac-form__channel-warning"
+        >
+            {{ $tc('mvx-active-campaign.cms.config.channelConsentNeedsPhone') }}
+        </sw-alert>
+        <sw-textarea-field
+            v-if="element.config.channelConsent.value !== 'off'"
+            v-model:value="element.config.smsConsentText.value"
+            :label="$tc('mvx-active-campaign.cms.config.smsConsentText')"
+            :placeholder="$tc('mvx-active-campaign.cms.config.channelConsentTextPlaceholder')"
+        />
+        <sw-textarea-field
+            v-if="element.config.channelConsent.value === 'sms_whatsapp'"
+            v-model:value="element.config.whatsappConsentText.value"
+            :label="$tc('mvx-active-campaign.cms.config.whatsappConsentText')"
+            :placeholder="$tc('mvx-active-campaign.cms.config.channelConsentTextPlaceholder')"
+        />
+    </template>
+
     <h3 class="sw-cms-el-config-mvx-ac-form__heading">{{ $tc('mvx-active-campaign.cms.config.fields') }}</h3>
 
     <div

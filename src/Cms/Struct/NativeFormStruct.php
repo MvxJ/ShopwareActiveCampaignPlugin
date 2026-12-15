@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Cms\Struct;
 
+use Mvx\ActiveCampaign\Contact\ChannelConsent\ConsentChannel;
 use Mvx\ActiveCampaign\Form\Definition\FormConfig;
 use Mvx\ActiveCampaign\Form\Definition\FormFieldDefinition;
 use Shopware\Core\Framework\Struct\Struct;
@@ -15,7 +16,8 @@ use Shopware\Core\Framework\Struct\Struct;
 final class NativeFormStruct extends Struct
 {
     /**
-     * @param list<array<string, mixed>> $fields
+     * @param list<array<string, mixed>>                     $fields
+     * @param list<array{channel: string, label: string}>    $channelConsents SMS/WhatsApp checkboxes (label empty = snippet)
      */
     public function __construct(
         protected bool $available = false,
@@ -30,10 +32,14 @@ final class NativeFormStruct extends Struct
         protected string $visibility = 'all',
         protected ?string $entity = null,
         protected ?string $entityId = null,
+        protected array $channelConsents = [],
     ) {
     }
 
-    public static function fromConfig(FormConfig $config, ?string $entity, ?string $entityId): self
+    /**
+     * @param list<ConsentChannel> $channels the SMS/WhatsApp channels the connection offers
+     */
+    public static function fromConfig(FormConfig $config, ?string $entity, ?string $entityId, array $channels = []): self
     {
         return new self(
             true,
@@ -48,7 +54,16 @@ final class NativeFormStruct extends Struct
             $config->visibility->value,
             $entity,
             $entityId,
+            array_map(static fn (ConsentChannel $channel): array => ['channel' => $channel->value, 'label' => $config->consentChannelText($channel)], $channels),
         );
+    }
+
+    /**
+     * @return list<array{channel: string, label: string}>
+     */
+    public function getChannelConsents(): array
+    {
+        return $this->channelConsents;
     }
 
     public function isAvailable(): bool

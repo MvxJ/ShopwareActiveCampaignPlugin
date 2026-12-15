@@ -72,6 +72,23 @@
                         {% endif %}
                     {% endblock %}
 
+                    {% block element_mvx_ac_form_channel_consents %}
+                        {% for item in mvxForm.channelConsents %}
+                            <div class="col-12 mb-2" data-mvx-ac-field="channelConsents.{{ item.channel }}">
+                                <div class="form-check">
+                                    <input type="checkbox"
+                                           class="form-check-input"
+                                           id="{{ formId }}-channel-{{ item.channel }}"
+                                           name="channelConsents[{{ item.channel }}]"
+                                           value="1">
+                                    <label class="form-check-label" for="{{ formId }}-channel-{{ item.channel }}">
+                                        {{ item.label ? item.label|sw_sanitize : ('mvx-active-campaign.channelConsent.' ~ item.channel ~ '.label')|trans|sw_sanitize }}
+                                    </label>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% endblock %}
+
                     {% block element_mvx_ac_form_hidden %}
                         {# honeypot: people leave it empty #}
                         <div class="mvx-ac-form__hp" aria-hidden="true">

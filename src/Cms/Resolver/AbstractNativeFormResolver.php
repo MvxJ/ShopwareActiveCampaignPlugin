@@ -7,6 +7,7 @@ namespace Mvx\ActiveCampaign\Cms\Resolver;
 use Mvx\ActiveCampaign\Cms\Struct\NativeFormStruct;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
+use Mvx\ActiveCampaign\Contact\ChannelConsent\ChannelConsentSettingsProvider;
 use Mvx\ActiveCampaign\Form\Definition\FormConfigParser;
 use Mvx\ActiveCampaign\Form\Definition\SlotFormConfigLoader;
 use Mvx\ActiveCampaign\Mapping\Field\Remote\RemoteFieldStore;
@@ -31,6 +32,7 @@ abstract class AbstractNativeFormResolver extends AbstractCmsElementResolver
         private readonly RemoteFieldStore $remoteFields,
         #[Autowire(service: 'monolog.logger.activecampaign')]
         private readonly LoggerInterface $logger,
+        private readonly ?ChannelConsentSettingsProvider $channelConsents = null,
     ) {
     }
 
@@ -68,6 +70,6 @@ abstract class AbstractNativeFormResolver extends AbstractCmsElementResolver
             $entityId = $resolverContext->getEntity()->getUniqueIdentifier();
         }
 
-        $slot->setData(NativeFormStruct::fromConfig($formConfig, $entity, $entityId));
+        $slot->setData(NativeFormStruct::fromConfig($formConfig, $entity, $entityId, $this->channelConsents?->formChannels($formConfig) ?? []));
     }
 }

@@ -50,6 +50,9 @@ final class FormConfigParser
             self::string($config, 'successMessage'),
             $visibility,
             self::uuid(self::string($config, 'couponCampaignId')),
+            \in_array(self::string($config, 'channelConsent'), ['sms', 'sms_whatsapp'], true) ? self::string($config, 'channelConsent') : 'off',
+            self::text(self::value($config, 'smsConsentText'), 1000),
+            self::text(self::value($config, 'whatsappConsentText'), 1000),
         );
     }
 
