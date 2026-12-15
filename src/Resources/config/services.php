@@ -150,6 +150,9 @@ return static function (ContainerConfigurator $configurator): void {
     // limit with the sync), and the bulk lane depth above which a run is skipped.
     $parameters->set('mvx_active_campaign.report.max_requests', 25);
     $parameters->set('mvx_active_campaign.report.max_bulk_backlog', 1000);
+    // Migration from another integration: pause between two pages of a run (one request per page),
+    // so a run uses at most about half of the account's rate and live changes keep flowing.
+    $parameters->set('mvx_active_campaign.migration.page_delay_ms', 500);
 
     $services = $configurator->services()
         ->defaults()
