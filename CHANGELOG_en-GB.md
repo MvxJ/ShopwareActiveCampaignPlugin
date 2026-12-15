@@ -1,3 +1,11 @@
+# 0.30.0
+
+* Migration from another integration (connection tab *Sync*, *Migration from another integration*; commands `mvx-active-campaign:migration:*`): detects the DeepData connections, contacts and contact fields that Mothership, Automation People or another integration left in ActiveCampaign
+* Dry run report before any change: matched, new, conflicting records and records only in ActiveCampaign for contacts and orders (by e-mail address, order id or order number), filterable and exported as CSV or JSON; it runs in pages on the bulk queue and continues where it stopped
+* Apply after confirmation (only a dry run younger than 24 hours): take over the old DeepData connection with its history, or keep both and skip the orders already in the old one, or contacts and fields only; the next synchronisation updates the linked contacts and orders instead of creating duplicates, orders keep their old external id
+* Fields of the previous integration (e.g. last order date, total spent) are kept and fed by the plugin, so automations based on them keep working
+* Nothing is deleted or changed in ActiveCampaign by the migration; an adopted DeepData connection and its orders are never deleted by the plugin; the wizard warns when the previous integration still writes
+
 # 0.29.0
 
 * Phone numbers go to ActiveCampaign in international format (E.164, e.g. `+48600123456`): national numbers get the calling code of the address's country (about 60 countries; libphonenumber when installed), numbers that cannot be converted are no longer sent
