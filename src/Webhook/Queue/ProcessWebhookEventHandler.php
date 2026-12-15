@@ -10,6 +10,7 @@ use Mvx\ActiveCampaign\Config\ModuleConfig;
 use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
 use Mvx\ActiveCampaign\Connection\ConnectionResolver;
 use Mvx\ActiveCampaign\Webhook\Event\ActiveCampaignWebhookReceivedEvent;
+use Mvx\ActiveCampaign\Webhook\Handler\ModuleBoundWebhookEventHandlerInterface;
 use Mvx\ActiveCampaign\Webhook\Handler\WebhookEventHandlerInterface;
 use Mvx\ActiveCampaign\Webhook\Inbox\WebhookEventStatus;
 use Mvx\ActiveCampaign\Webhook\Inbox\WebhookEventStore;
@@ -21,7 +22,8 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
- * Runs the handler of a stored webhook event and finishes the inbox row (processed, ignored with a
+ * Runs the handler of a stored webhook event (module webhooks, or the module of a
+ * ModuleBoundWebhookEventHandlerInterface handler) and finishes the inbox row (processed, ignored with a
  * reason, failed with the error); a processed event is announced with
  * ActiveCampaignWebhookReceivedEvent after its writes. Only received rows are processed, so a duplicate message does
  * nothing. Database errors reach the Messenger retry; other errors fail the event (logged).
@@ -52,15 +54,16 @@ final readonly class ProcessWebhookEventHandler
         }
 
         $context = Context::createCLIContext();
+        $handler = $this->handlerFor($event->type);
+        $module = $handler instanceof ModuleBoundWebhookEventHandlerInterface ? $handler->module() : Module::Webhooks;
         $connection = $this->resolver->get($event->connectionId, $context);
         if ($connection === null || !ConnectionResolver::isUsable($connection)
-            || !$this->moduleConfig->isEnabled(Module::Webhooks) || !ConnectionModuleGate::allows($connection, Module::Webhooks)) {
+            || !$this->moduleConfig->isEnabled($module) || !ConnectionModuleGate::allows($connection, $module)) {
             $this->store->finish($event->id, WebhookEventStatus::Ignored, 'connection_inactive', new \DateTimeImmutable());
 
             return;
         }
 
-        $handler = $this->handlerFor($event->type);
         if ($handler === null) {
             $this->store->finish($event->id, WebhookEventStatus::Ignored, 'unsupported_type', new \DateTimeImmutable());
 

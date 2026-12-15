@@ -24,11 +24,12 @@ final readonly class WebhookEventStore
     }
 
     /**
-     * @param array<mixed> $data form data of the delivery
+     * @param array<mixed>      $data       form data of the delivery
+     * @param array<mixed>|null $dedupeData data that identifies a repeated delivery (default: $data)
      *
      * @return string|null id of the new row, null for a repeated delivery
      */
-    public function insert(string $connectionId, WebhookPayload $payload, array $data, \DateTimeImmutable $now): ?string
+    public function insert(string $connectionId, WebhookPayload $payload, array $data, \DateTimeImmutable $now, ?array $dedupeData = null): ?string
     {
         $id = Uuid::randomHex();
         $inserted = $this->connection->executeStatement(
@@ -38,7 +39,7 @@ final readonly class WebhookEventStore
             [
                 'id' => Uuid::fromHexToBytes($id),
                 'connectionId' => Uuid::fromHexToBytes($connectionId),
-                'hash' => DedupeHasher::hash($data),
+                'hash' => DedupeHasher::hash($dedupeData ?? $data),
                 'type' => mb_substr($payload->type, 0, 64),
                 'source' => $payload->source === null ? null : mb_substr($payload->source, 0, 32),
                 'occurredAt' => $payload->occurredAt === null ? null : self::date($payload->occurredAt),

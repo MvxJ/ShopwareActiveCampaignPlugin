@@ -5,21 +5,12 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Webhook\Controller;
 
 use Mvx\ActiveCampaign\Config\Module;
-use Mvx\ActiveCampaign\Config\ModuleConfig;
-use Mvx\ActiveCampaign\Connection\ConnectionModuleGate;
-use Mvx\ActiveCampaign\Connection\ConnectionResolver;
 use Mvx\ActiveCampaign\Sync\Queue\SyncDispatcher;
 use Mvx\ActiveCampaign\Webhook\Inbox\WebhookEventStore;
 use Mvx\ActiveCampaign\Webhook\Inbox\WebhookPayload;
 use Mvx\ActiveCampaign\Webhook\Queue\ProcessWebhookEventMessage;
-use Mvx\ActiveCampaign\Webhook\Security\FailedAuthThrottle;
-use Mvx\ActiveCampaign\Webhook\Security\WebhookSignatureVerifier;
-use Mvx\ActiveCampaign\Webhook\Security\WebhookTokenStore;
-use Psr\Log\LoggerInterface;
+use Mvx\ActiveCampaign\Webhook\Security\InboundGuard;
 use Shopware\Core\Framework\Context;
-use Shopware\Core\Framework\Uuid\Uuid;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -29,26 +20,19 @@ use Symfony\Component\Routing\Attribute\Route;
  * works without a storefront and needs no CSRF token). The path keeps the URL contract of the
  * connection removal: /mvx-active-campaign/webhook/<connection id>.
  *
- * Checks, with constant work and without calling ActiveCampaign: body size (413), failed
- * authentications of the IP (429), connection and token (403, logged without token or body), the
- * optional signature header (403), connection and module switched on (else 202 "ignored", never
- * 410: ActiveCampaign would disable the webhook for good). The delivery is stored in the inbox
- * before the answer (202); a repeated delivery is answered 202 without a second message.
+ * The checks of InboundGuard come first (size 413, throttle 429, token and signature 403, module
+ * off 202 "ignored", never 410). The delivery is stored in the inbox before the answer (202); a
+ * repeated delivery is answered 202 without a second message.
  */
 #[Route(defaults: ['_routeScope' => ['api']])]
 final readonly class WebhookController
 {
-    public const MAX_BODY_BYTES = 262144;
+    public const MAX_BODY_BYTES = InboundGuard::MAX_BODY_BYTES;
 
     public function __construct(
-        private WebhookTokenStore $tokens,
-        private FailedAuthThrottle $throttle,
-        private ConnectionResolver $resolver,
-        private ModuleConfig $moduleConfig,
+        private InboundGuard $guard,
         private WebhookEventStore $inbox,
         private SyncDispatcher $dispatcher,
-        #[Autowire(service: 'monolog.logger.activecampaign')]
-        private LoggerInterface $logger,
     ) {
     }
 
@@ -60,63 +44,24 @@ final readonly class WebhookController
     )]
     public function receive(string $connectionId, string $token, Request $request, Context $context): Response
     {
-        $body = (string) $request->getContent();
-        if (\strlen($body) > self::MAX_BODY_BYTES) {
-            return self::answer('payload_too_large', Response::HTTP_REQUEST_ENTITY_TOO_LARGE);
-        }
-
-        $ip = $request->getClientIp();
-        if ($this->throttle->isBlocked($ip)) {
-            return self::answer('too_many_failures', Response::HTTP_TOO_MANY_REQUESTS);
-        }
-
-        $connectionId = strtolower($connectionId);
         $data = $request->request->all();
         $type = \is_string($data['type'] ?? null) ? mb_substr($data['type'], 0, 64) : null;
-        if (!Uuid::isValid($connectionId) || !$this->tokens->matches($connectionId, $token)) {
-            return $this->refuse($connectionId, $ip, $type, 'invalid_token');
-        }
-
-        $signature = $request->headers->get(WebhookSignatureVerifier::HEADER);
-        if ($signature !== null && !WebhookSignatureVerifier::verify($body, $signature, WebhookTokenStore::signingSecret($token))) {
-            return $this->refuse($connectionId, $ip, $type, 'invalid_signature');
-        }
-
-        $connection = $this->resolver->get($connectionId, $context);
-        if ($connection === null || !ConnectionResolver::isUsable($connection)
-            || !$this->moduleConfig->isEnabled(Module::Webhooks) || !ConnectionModuleGate::allows($connection, Module::Webhooks)) {
-            return self::answer('ignored', Response::HTTP_ACCEPTED);
+        $check = $this->guard->check($connectionId, $token, $request, $context, Module::Webhooks, $type);
+        if ($check->response !== null || $check->connection === null) {
+            return $check->response ?? InboundGuard::answer('ignored', Response::HTTP_ACCEPTED);
         }
 
         $payload = WebhookPayload::fromArray($data);
         if (!$payload->isSupported()) {
-            return self::answer('ignored', Response::HTTP_ACCEPTED);
+            return InboundGuard::answer('ignored', Response::HTTP_ACCEPTED);
         }
 
-        $eventId = $this->inbox->insert($connectionId, $payload, $data, new \DateTimeImmutable());
+        $eventId = $this->inbox->insert($check->connection->getId(), $payload, $data, new \DateTimeImmutable());
         if ($eventId === null) {
-            return self::answer('duplicate', Response::HTTP_ACCEPTED);
+            return InboundGuard::answer('duplicate', Response::HTTP_ACCEPTED);
         }
-        $this->dispatcher->dispatch(new ProcessWebhookEventMessage($connectionId, $eventId));
+        $this->dispatcher->dispatch(new ProcessWebhookEventMessage($check->connection->getId(), $eventId));
 
-        return self::answer('accepted', Response::HTTP_ACCEPTED);
-    }
-
-    private function refuse(string $connectionId, ?string $ip, ?string $type, string $reason): Response
-    {
-        $this->throttle->fail($ip);
-        $this->logger->warning('ActiveCampaign webhook refused: {reason}', [
-            'reason' => $reason,
-            'connectionId' => Uuid::isValid($connectionId) ? $connectionId : null,
-            'ip' => $ip,
-            'type' => $type,
-        ]);
-
-        return self::answer('forbidden', Response::HTTP_FORBIDDEN);
-    }
-
-    private static function answer(string $status, int $code): JsonResponse
-    {
-        return new JsonResponse(['status' => $status], $code);
+        return InboundGuard::answer('accepted', Response::HTTP_ACCEPTED);
     }
 }
