@@ -189,7 +189,7 @@
                     "checkedAt": "Last check",
                     "runSetup": "Run tracking setup",
                     "setupQueued": "The tracking setup was queued; reload the page in a minute to see the result.",
-                    "conversionHint": "Conversions: ActiveCampaign has no API for the conversion trigger. Create a conversion in ActiveCampaign (Settings > Conversions) and add the trigger \"Event order_placed is tracked\" once; see the README.",
+                    "conversionHint": "Conversions: ActiveCampaign has no API for the conversion trigger. Create a conversion in ActiveCampaign (Settings > Conversions) and add the trigger \"Event order_placed is tracked\" once; see the user guide (Site and event tracking).",
                     "hint": {
                         "missingAccountId": "Enter the tracking account id (actid) from Settings > Tracking in ActiveCampaign; without it no event is sent.",
                         "missingEventKey": "Enter the event key from Settings > Tracking > Event tracking; without it no event is sent.",

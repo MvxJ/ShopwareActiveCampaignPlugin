@@ -621,7 +621,7 @@ Sync\Metadata (hourly, TrackingSetupTrigger on writes, admin route) ─► Track
   (`{checkedAt, siteTracking, accountId, domains: [{host, status}], eventTracking, eventNames: [{name,
   status}], errors}`) and the next step runs. The derived account id is used for the site script only;
   the event `actid` is always the entered `tracking_account_id`.
-- **Conversions** are not created (no API for triggers); README documents the manual trigger on the
+- **Conversions** are not created (no API for triggers); the user guide documents the manual trigger on the
   tracked `order_placed` event.
 - Columns `custom_tracking_events` and `tracking_setup` (write protected), migration 1797897600.
 

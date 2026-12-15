@@ -189,7 +189,7 @@
                     "checkedAt": "Ostatnie sprawdzenie",
                     "runSetup": "Uruchom konfigurację śledzenia",
                     "setupQueued": "Konfiguracja śledzenia została zaplanowana; odśwież stronę za minutę, aby zobaczyć wynik.",
-                    "conversionHint": "Konwersje: ActiveCampaign nie ma API dla wyzwalacza konwersji. Utwórz konwersję w ActiveCampaign (Ustawienia > Konwersje) i jednorazowo dodaj wyzwalacz „Zdarzenie order_placed jest śledzone”; zobacz README.",
+                    "conversionHint": "Konwersje: ActiveCampaign nie ma API dla wyzwalacza konwersji. Utwórz konwersję w ActiveCampaign (Ustawienia > Konwersje) i jednorazowo dodaj wyzwalacz „Zdarzenie order_placed jest śledzone”; zobacz podręcznik użytkownika (śledzenie witryny i zdarzeń).",
                     "hint": {
                         "missingAccountId": "Wpisz identyfikator konta śledzenia (actid) z Ustawienia > Śledzenie w ActiveCampaign; bez niego żadne zdarzenie nie zostanie wysłane.",
                         "missingEventKey": "Wpisz klucz zdarzeń z Ustawienia > Śledzenie > Śledzenie zdarzeń; bez niego żadne zdarzenie nie zostanie wysłane.",

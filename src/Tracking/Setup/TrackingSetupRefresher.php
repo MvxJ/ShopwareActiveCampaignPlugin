@@ -31,7 +31,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *    of the track event flow actions registered.
  *
  * Conversions are not created: ActiveCampaign has no documented API for the conversion trigger,
- * see the README for the manual step.
+ * see docs/user-guide/en/06-tracking.md for the manual step.
  */
 final readonly class TrackingSetupRefresher implements MetadataRefresherInterface
 {

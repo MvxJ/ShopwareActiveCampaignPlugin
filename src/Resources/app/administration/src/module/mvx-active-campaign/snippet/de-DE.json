@@ -189,7 +189,7 @@
                     "checkedAt": "Letzte Prüfung",
                     "runSetup": "Tracking-Einrichtung ausführen",
                     "setupQueued": "Die Tracking-Einrichtung wurde eingeplant; laden Sie die Seite in einer Minute neu, um das Ergebnis zu sehen.",
-                    "conversionHint": "Konversionen: ActiveCampaign bietet keine API für den Konversions-Auslöser. Legen Sie in ActiveCampaign eine Konversion an (Einstellungen > Konversionen) und fügen Sie einmalig den Auslöser „Ereignis order_placed wird getrackt“ hinzu; siehe README.",
+                    "conversionHint": "Konversionen: ActiveCampaign bietet keine API für den Konversions-Auslöser. Legen Sie in ActiveCampaign eine Konversion an (Einstellungen > Konversionen) und fügen Sie einmalig den Auslöser „Ereignis order_placed wird getrackt“ hinzu; siehe Benutzerhandbuch (Site- und Event-Tracking).",
                     "hint": {
                         "missingAccountId": "Geben Sie die Tracking-Konto-ID (actid) aus Einstellungen > Tracking in ActiveCampaign ein; ohne sie wird kein Ereignis gesendet.",
                         "missingEventKey": "Geben Sie den Event-Schlüssel aus Einstellungen > Tracking > Event-Tracking ein; ohne ihn wird kein Ereignis gesendet.",
