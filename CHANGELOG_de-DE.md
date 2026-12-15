@@ -1,3 +1,12 @@
+# 0.26.0
+
+* Dokumentation: Benutzerhandbuch auf Englisch, Deutsch und Polnisch (Installation, Verbindung, alle Module, Datenschutz, Monitoring, Fehlerbehebung, FAQ, Deinstallation) unter `docs/user-guide`; Entwicklerdokumentation (Architektur, Modulreferenz, Erweiterungspunkte, Store API, Befehle, Entwicklung und Release) unter `docs/developer`; die README ist jetzt eine kurze Übersicht
+* Vorbereitung für den Shopware Store unter `docs/store`: Listing-Texte auf Englisch und Deutsch mit Funktionstabelle, Screenshot-Liste, Storyboard für das Video, Review-Checkliste, Entwurf des Changelogs 1.0.0 und Release-Checkliste
+* Store-Screenshots werden von einem Playwright-Skript gegen den E2E-Shop erzeugt (`npm run screenshots` in `tests/E2E`)
+* Tests: Installation und Aktivierung rufen keinen externen Dienst auf; ohne Verbindung funktionieren Storefront, Registrierung, Checkout und Administration, und nichts erreicht ActiveCampaign
+* Release-Workflow: manueller Probelauf (Zip als Workflow-Artefakt, nichts wird veröffentlicht), Prüfung, dass Tag und Version übereinstimmen und beide Changelogs den Eintrag haben, Store-Compliance-Validierung und Prüfung des Zip-Inhalts
+* Der Hinweis zu Konversionen in der Administration verweist auf das Benutzerhandbuch
+
 # 0.24.0
 
 * Befehle: `mvx-active-campaign:sync:full` (Resync-Läufe je Verbindung, Verkaufskanal und Typ; `--force`, `--dry-run`, `--wait`), `mvx-active-campaign:sync:retry-failed`, `mvx-active-campaign:metadata:refresh` (läuft sofort, `--queue` für einen Worker) und `mvx-active-campaign:health`; Aliasse `mvx-active-campaign:connection:test` (testet jetzt auch gespeicherte Zugangsdaten mit `--connection` oder `--all`) und `mvx-active-campaign:webhooks:register`; jeder Befehl hat eine Hilfe mit Beispielen und Exit-Codes, die meisten `--format=json`
