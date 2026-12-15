@@ -27,6 +27,7 @@ import './component/mvx-active-campaign-coupon-modal';
 import './component/mvx-active-campaign-coupon-card';
 import './page/mvx-active-campaign-product-alerts';
 import './component/mvx-active-campaign-product-alert-card';
+import './component/mvx-active-campaign-channel-consent-card';
 import './component/mvx-active-campaign-crm-card';
 import './component/mvx-active-campaign-custom-object-card';
 import './extension/sw-settings-rule-detail-assignments';

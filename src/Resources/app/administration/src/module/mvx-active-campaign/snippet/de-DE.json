@@ -275,7 +275,7 @@
                     "names": "Vor- und Nachname",
                     "namesHelp": "Sendet Vor- und Nachnamen der Kontakte.",
                     "phone": "Telefonnummer",
-                    "phoneHelp": "Sendet die Telefonnummer der Kontakte.",
+                    "phoneHelp": "Sendet die Telefonnummer der Kontakte. Wird auch für die SMS-/WhatsApp-Einwilligungen benötigt.",
                     "identifyVisitors": "Angemeldete Besucher im Site-Tracking identifizieren",
                     "identifyVisitorsHelp": "Site-Tracking verknüpft die Besuche angemeldeter Kunden, die dem Tracking zugestimmt haben, mit ihrem Kontakt (setEmail). Aus: Besuche bleiben anonym."
                 }
@@ -871,6 +871,11 @@
                 "unsubscribed": "abgemeldet",
                 "bounced": "unzustellbar",
                 "unconfirmed": "unbestätigt"
+            },
+            "channelConsents": "SMS- & WhatsApp-Einwilligungen",
+            "channelConsentStatus": {
+                "granted": "erteilt",
+                "withdrawn": "widerrufen"
             }
         },
         "reports": {
@@ -1119,6 +1124,48 @@
             "cancel": "Beenden",
             "cancelled": "Die Benachrichtigung wurde beendet.",
             "page": "Seite {page} von {pages} ({total} Benachrichtigungen)"
+        },
+        "channelConsents": {
+            "cardTitle": "SMS- & WhatsApp-Einwilligungen",
+            "help": "Getrennte Checkboxen für SMS und WhatsApp bei Registrierung, Checkout, im Kundenkonto und in CMS-Formularen. Die Telefonnummer geht im internationalen Format (E.164) an ActiveCampaign; die Einwilligung in die Kontaktfelder SW_SMS_CONSENT / SW_WHATSAPP_CONSENT (Wert „granted“ und Datum). Kontakte ohne Einwilligung erhalten kein Kennzeichen. Widerrufe werden sofort übertragen.",
+            "warning": {
+                "phoneOff": "Diese Verbindung überträgt keine Telefonnummern (Personenbezogene Daten > Telefonnummer). Schalten Sie das ein, bevor Sie die Einwilligungen aktivieren.",
+                "smsList": "Experimentell: Das Eintragen in eine SMS-Liste von ActiveCampaign über die API kann die SMS-Bestätigung von ActiveCampaign umgehen. Prüfen Sie das in Ihrem ActiveCampaign-Konto, bevor Sie es nutzen.",
+                "fields": "Fehlende ActiveCampaign-Felder: {fields}. Legen Sie sie mit „Felder anlegen“ an."
+            },
+            "error": {
+                "phoneOff": "Schalten Sie zuerst Telefonnummern (Personenbezogene Daten) ein.",
+                "noChannel": "Wählen Sie mindestens einen Kanal.",
+                "country": "Geben Sie einen zweistelligen Ländercode ein, z. B. DE."
+            },
+            "enabled": "SMS-/WhatsApp-Einwilligungen erfassen",
+            "channels": "Kanäle",
+            "channel": {
+                "sms": "SMS",
+                "whatsapp": "WhatsApp"
+            },
+            "capturePoints": "Checkboxen anzeigen bei",
+            "point": {
+                "registration": "Registrierung",
+                "checkout": "Checkout",
+                "account": "Kundenkonto"
+            },
+            "tags": "Kontakte mit Einwilligung taggen",
+            "tagsHelp": "Fügt sw-sms-consent / sw-whatsapp-consent hinzu, solange die Einwilligung besteht, und entfernt den Tag beim Widerruf.",
+            "country": "Standardland für Telefonnummern",
+            "countryHelp": "Für Nummern ohne Ländervorwahl, wenn die Adresse kein Land hat (zweistelliger Code).",
+            "smsList": "SMS-Liste in ActiveCampaign (optional, experimentell)",
+            "smsListHelp": "Standardmäßig aus. Kontakte mit SMS-Einwilligung werden eingetragen, Widerrufe tragen sie aus. Für WhatsApp gibt es keine Liste.",
+            "text": {
+                "sms": "Text der SMS-Checkbox",
+                "whatsapp": "Text der WhatsApp-Checkbox"
+            },
+            "textPlaceholder": "Leer = Standardtext der Storefront-Textbausteine (mit Widerrufshinweis)",
+            "save": "Speichern",
+            "saved": "SMS-/WhatsApp-Einstellungen gespeichert.",
+            "createFields": "Felder anlegen",
+            "fieldsCreated": "Felder in ActiveCampaign angelegt.",
+            "actionFailed": "Die Aktion ist fehlgeschlagen."
         }
     },
     "sw-privileges": {

@@ -275,7 +275,7 @@
                     "names": "Imię i nazwisko",
                     "namesHelp": "Wysyła imię i nazwisko kontaktów.",
                     "phone": "Numer telefonu",
-                    "phoneHelp": "Wysyła numer telefonu kontaktów.",
+                    "phoneHelp": "Wysyła numer telefonu kontaktów. Wymagany także przez zgody SMS/WhatsApp.",
                     "identifyVisitors": "Identyfikuj zalogowanych odwiedzających w śledzeniu witryny",
                     "identifyVisitorsHelp": "Śledzenie witryny łączy wizyty zalogowanych klientów, którzy zgodzili się na śledzenie, z ich kontaktem (setEmail). Wyłączone: wizyty pozostają anonimowe."
                 }
@@ -871,6 +871,11 @@
                 "unsubscribed": "wypisany",
                 "bounced": "odbity",
                 "unconfirmed": "niepotwierdzony"
+            },
+            "channelConsents": "Zgody SMS i WhatsApp",
+            "channelConsentStatus": {
+                "granted": "udzielona",
+                "withdrawn": "wycofana"
             }
         },
         "reports": {
@@ -1119,6 +1124,48 @@
             "cancel": "Anuluj",
             "cancelled": "Powiadomienie zostało anulowane.",
             "page": "Strona {page} z {pages} ({total} powiadomień)"
+        },
+        "channelConsents": {
+            "cardTitle": "Zgody SMS i WhatsApp",
+            "help": "Osobne pola zgody na SMS i WhatsApp przy rejestracji, w checkoucie, na koncie klienta i w formularzach CMS. Numer telefonu trafia do ActiveCampaign w formacie międzynarodowym (E.164), a zgoda do pól kontaktu SW_SMS_CONSENT / SW_WHATSAPP_CONSENT (wartość „granted” i data). Kontakty bez zgody nie dostają flagi. Wycofanie zgody jest wysyłane od razu.",
+            "warning": {
+                "phoneOff": "To połączenie nie wysyła numerów telefonów (Dane osobowe > Numer telefonu). Włącz je przed włączeniem zgód.",
+                "smsList": "Eksperymentalne: zapis kontaktów do listy SMS w ActiveCampaign przez API może pominąć potwierdzenie SMS wysyłane przez ActiveCampaign. Sprawdź to na swoim koncie ActiveCampaign przed użyciem.",
+                "fields": "Brakujące pola ActiveCampaign: {fields}. Utwórz je przyciskiem „Utwórz pola”."
+            },
+            "error": {
+                "phoneOff": "Najpierw włącz numery telefonów (Dane osobowe).",
+                "noChannel": "Wybierz co najmniej jeden kanał.",
+                "country": "Podaj dwuliterowy kod kraju, np. PL."
+            },
+            "enabled": "Zbieraj zgody SMS/WhatsApp",
+            "channels": "Kanały",
+            "channel": {
+                "sms": "SMS",
+                "whatsapp": "WhatsApp"
+            },
+            "capturePoints": "Pola zgody pokazuj przy",
+            "point": {
+                "registration": "Rejestracji",
+                "checkout": "Checkoucie",
+                "account": "Na koncie klienta"
+            },
+            "tags": "Taguj kontakty ze zgodą",
+            "tagsHelp": "Dodaje sw-sms-consent / sw-whatsapp-consent, dopóki zgoda obowiązuje, i usuwa tag po jej wycofaniu.",
+            "country": "Domyślny kraj numerów telefonów",
+            "countryHelp": "Dla numerów bez kierunkowego, gdy adres nie ma kraju (kod dwuliterowy).",
+            "smsList": "Lista SMS w ActiveCampaign (opcjonalnie, eksperymentalnie)",
+            "smsListHelp": "Domyślnie wyłączone. Kontakty ze zgodą SMS są zapisywane na listę, wycofanie zgody je wypisuje. WhatsApp nie ma listy.",
+            "text": {
+                "sms": "Tekst zgody SMS",
+                "whatsapp": "Tekst zgody WhatsApp"
+            },
+            "textPlaceholder": "Puste = tekst domyślny ze snippetów sklepu (z informacją o wycofaniu)",
+            "save": "Zapisz",
+            "saved": "Ustawienia SMS/WhatsApp zapisane.",
+            "createFields": "Utwórz pola",
+            "fieldsCreated": "Pola utworzone w ActiveCampaign.",
+            "actionFailed": "Akcja nie powiodła się."
         }
     },
     "sw-privileges": {

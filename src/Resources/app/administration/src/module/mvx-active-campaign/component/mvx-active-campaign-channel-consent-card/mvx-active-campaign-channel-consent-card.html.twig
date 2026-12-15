@@ -1,0 +1,104 @@
+{% block mvx_active_campaign_channel_consent_card %}
+<sw-card
+    class="mvx-active-campaign-channel-consent-card"
+    :title="$tc('mvx-active-campaign.channelConsents.cardTitle')"
+    :is-loading="isLoading"
+    position-identifier="mvx-active-campaign-channel-consent-card"
+>
+    <p>{{ $tc('mvx-active-campaign.channelConsents.help') }}</p>
+
+    <sw-alert
+        v-for="warning in warnings"
+        :key="warning"
+        class="mvx-active-campaign-channel-consent-card__warning"
+        variant="warning"
+    >
+        {{ $tc(`mvx-active-campaign.channelConsents.warning.${warning}`, 0, { fields: missingFields.join(', ') }) }}
+    </sw-alert>
+
+    <sw-alert
+        v-if="error"
+        variant="error"
+    >
+        {{ $tc(`mvx-active-campaign.channelConsents.error.${error}`) }}
+    </sw-alert>
+
+    <sw-switch-field
+        v-model:value="form.enabled"
+        :disabled="!canEdit || (status && !status.phoneAllowed && !form.enabled)"
+        :label="$tc('mvx-active-campaign.channelConsents.enabled')"
+        bordered
+    />
+
+    <h4>{{ $tc('mvx-active-campaign.channelConsents.channels') }}</h4>
+    <sw-checkbox-field
+        v-for="channel in channels"
+        :key="channel"
+        :value="form.channels.includes(channel)"
+        :disabled="!canEdit"
+        :label="$tc(`mvx-active-campaign.channelConsents.channel.${channel}`)"
+        @update:value="toggle('channels', channel, $event)"
+    />
+
+    <h4>{{ $tc('mvx-active-campaign.channelConsents.capturePoints') }}</h4>
+    <sw-checkbox-field
+        v-for="point in capturePoints"
+        :key="point"
+        :value="form.capturePoints.includes(point)"
+        :disabled="!canEdit"
+        :label="$tc(`mvx-active-campaign.channelConsents.point.${point}`)"
+        @update:value="toggle('capturePoints', point, $event)"
+    />
+
+    <sw-switch-field
+        v-model:value="form.tags"
+        :disabled="!canEdit"
+        :label="$tc('mvx-active-campaign.channelConsents.tags')"
+        :help-text="$tc('mvx-active-campaign.channelConsents.tagsHelp')"
+    />
+
+    <sw-text-field
+        v-model:value="form.defaultPhoneCountry"
+        :disabled="!canEdit"
+        :label="$tc('mvx-active-campaign.channelConsents.country')"
+        :help-text="$tc('mvx-active-campaign.channelConsents.countryHelp')"
+        placeholder="PL"
+    />
+
+    <sw-single-select
+        :value="form.smsListId"
+        :options="listOptions"
+        :disabled="!canEdit || !form.channels.includes('sms')"
+        :label="$tc('mvx-active-campaign.channelConsents.smsList')"
+        :help-text="$tc('mvx-active-campaign.channelConsents.smsListHelp')"
+        @update:value="form.smsListId = $event || null"
+    />
+
+    <sw-textarea-field
+        v-for="channel in form.channels"
+        :key="`text-${channel}`"
+        v-model:value="form.texts[channel]"
+        :disabled="!canEdit"
+        :label="$tc(`mvx-active-campaign.channelConsents.text.${channel}`)"
+        :placeholder="$tc('mvx-active-campaign.channelConsents.textPlaceholder')"
+    />
+
+    <div class="mvx-active-campaign-channel-consent-card__actions">
+        <sw-button
+            v-if="canEdit"
+            variant="primary"
+            :disabled="isSaving || isLoading"
+            @click="onSave"
+        >
+            {{ $tc('mvx-active-campaign.channelConsents.save') }}
+        </sw-button>
+        <sw-button
+            v-if="canEdit && form.enabled && missingFields.length > 0"
+            :disabled="isSaving || isLoading"
+            @click="onCreateFields"
+        >
+            {{ $tc('mvx-active-campaign.channelConsents.createFields') }}
+        </sw-button>
+    </div>
+</sw-card>
+{% endblock %}

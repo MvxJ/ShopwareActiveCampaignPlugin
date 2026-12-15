@@ -372,6 +372,13 @@
             />
             {% endblock %}
 
+            {% block mvx_active_campaign_connection_detail_channel_consents %}
+            <mvx-active-campaign-channel-consent-card
+                v-if="!isCreate && isTab('contacts')"
+                :connection-id="connectionId"
+            />
+            {% endblock %}
+
             {% block mvx_active_campaign_connection_detail_product_alerts %}
             <mvx-active-campaign-product-alert-card
                 v-if="!isCreate && isTab('notifications')"

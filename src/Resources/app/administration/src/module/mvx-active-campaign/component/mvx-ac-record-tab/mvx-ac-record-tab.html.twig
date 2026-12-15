@@ -123,6 +123,23 @@
     </sw-card>
 
     <sw-card
+        v-if="data && entity === 'customer' && data.channelConsents && data.channelConsents.length"
+        :title="$tc('mvx-active-campaign.record.channelConsents')"
+        position-identifier="mvx-ac-record-tab-channel-consents"
+    >
+        <p
+            v-for="consent in data.channelConsents"
+            :key="consent.channel"
+            class="mvx-ac-record-tab__channel-consent"
+        >
+            <strong>{{ consent.channel === 'sms' ? 'SMS' : 'WhatsApp' }}</strong>:
+            {{ $tc(`mvx-active-campaign.record.channelConsentStatus.${consent.status}`) }}
+            · {{ formatDate(consent.status === 'granted' ? consent.grantedAt : consent.withdrawnAt) }}
+            · {{ consent.source }}<template v-if="consent.phone"> · {{ consent.phone }}</template>
+        </p>
+    </sw-card>
+
+    <sw-card
         v-if="data"
         :title="$tc('mvx-active-campaign.record.states')"
         position-identifier="mvx-ac-record-tab-states"

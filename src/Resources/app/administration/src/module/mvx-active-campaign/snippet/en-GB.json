@@ -275,7 +275,7 @@
                     "names": "First and last name",
                     "namesHelp": "Sends the first and last name of contacts.",
                     "phone": "Phone number",
-                    "phoneHelp": "Sends the phone number of contacts.",
+                    "phoneHelp": "Sends the phone number of contacts. Also needed by the SMS/WhatsApp consents.",
                     "identifyVisitors": "Identify logged-in visitors in site tracking",
                     "identifyVisitorsHelp": "Site tracking links the visits of logged-in customers who allowed tracking to their contact (setEmail). Off: visits stay anonymous."
                 }
@@ -871,6 +871,11 @@
                 "unsubscribed": "unsubscribed",
                 "bounced": "bounced",
                 "unconfirmed": "unconfirmed"
+            },
+            "channelConsents": "SMS & WhatsApp consents",
+            "channelConsentStatus": {
+                "granted": "granted",
+                "withdrawn": "withdrawn"
             }
         },
         "reports": {
@@ -1119,6 +1124,48 @@
             "cancel": "Cancel",
             "cancelled": "The alert has been cancelled.",
             "page": "Page {page} of {pages} ({total} alerts)"
+        },
+        "channelConsents": {
+            "cardTitle": "SMS & WhatsApp consents",
+            "help": "Separate checkboxes for SMS and WhatsApp at registration, checkout, on the account page and in CMS forms. The phone number goes to ActiveCampaign in international format (E.164); the consent goes into the contact fields SW_SMS_CONSENT / SW_WHATSAPP_CONSENT (value \"granted\" and the date). Contacts without consent get no flag. Withdrawals are sent at once.",
+            "warning": {
+                "phoneOff": "This connection does not send phone numbers (Personal data > Phone number). Switch it on before enabling the consents.",
+                "smsList": "Experimental: subscribing contacts to an ActiveCampaign SMS list through the API may bypass ActiveCampaign's own SMS confirmation. Check this in your ActiveCampaign account before using it.",
+                "fields": "Missing ActiveCampaign fields: {fields}. Create them with \"Create fields\"."
+            },
+            "error": {
+                "phoneOff": "Switch on phone numbers (Personal data) first.",
+                "noChannel": "Choose at least one channel.",
+                "country": "Enter a two-letter country code, e.g. PL."
+            },
+            "enabled": "Collect SMS/WhatsApp consents",
+            "channels": "Channels",
+            "channel": {
+                "sms": "SMS",
+                "whatsapp": "WhatsApp"
+            },
+            "capturePoints": "Checkboxes shown at",
+            "point": {
+                "registration": "Registration",
+                "checkout": "Checkout",
+                "account": "Account page"
+            },
+            "tags": "Tag consenting contacts",
+            "tagsHelp": "Adds sw-sms-consent / sw-whatsapp-consent while the consent is granted and removes it on withdrawal.",
+            "country": "Default country for phone numbers",
+            "countryHelp": "Used for numbers without country code when the address has no country (two-letter code).",
+            "smsList": "ActiveCampaign SMS list (optional, experimental)",
+            "smsListHelp": "Off by default. Contacts with SMS consent are subscribed, withdrawals unsubscribe them. WhatsApp has no list.",
+            "text": {
+                "sms": "SMS checkbox text",
+                "whatsapp": "WhatsApp checkbox text"
+            },
+            "textPlaceholder": "Empty = default text of the storefront snippets (with withdrawal hint)",
+            "save": "Save",
+            "saved": "SMS/WhatsApp settings saved.",
+            "createFields": "Create fields",
+            "fieldsCreated": "Fields created in ActiveCampaign.",
+            "actionFailed": "The action failed."
         }
     },
     "sw-privileges": {
