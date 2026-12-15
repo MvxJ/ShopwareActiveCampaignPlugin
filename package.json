@@ -7,9 +7,10 @@
         "node": ">=22"
     },
     "scripts": {
-        "lint": "npm run lint:js && npm run lint:scss",
+        "lint": "npm run lint:js && npm run lint:scss && npm run lint:docs",
         "lint:js": "eslint src/Resources/app",
         "lint:scss": "stylelint \"src/Resources/app/**/*.scss\" --allow-empty-input",
+        "lint:docs": "node bin/check-docs-links.mjs",
         "test": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 \"tests/js/*.test.mjs\""
     },
     "devDependencies": {
