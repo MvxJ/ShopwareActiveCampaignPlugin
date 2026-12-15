@@ -21,6 +21,7 @@ A disabled module does nothing.
 | Flow Builder      | `MvxActiveCampaign.config.flowBuilder`      | off     |
 | Rule Builder      | `MvxActiveCampaign.config.ruleBuilder`      | off     |
 | Coupon codes      | `MvxActiveCampaign.config.coupons`          | off     |
+| Product alerts    | `MvxActiveCampaign.config.productAlerts`    | off     |
 | Site tracking     | `MvxActiveCampaign.config.siteTracking`     | off     |
 | Event tracking    | `MvxActiveCampaign.config.eventTracking`    | off     |
 
@@ -1087,6 +1088,95 @@ Admin API (`/api/_action/mvx-active-campaign/coupons/{connectionId}`, ACL `activ
 **Not verified on a live account** (`@todo sandbox`): the payload of the automation webhook action
 (form-encoded `contact[...]` assumed, probably without `type`) and whether ActiveCampaign retries a
 failed call (assumed not; the endpoint always answers 2xx quickly).
+
+## Product alerts (back in stock, price drop)
+
+Module `productAlerts` (off by default; plugin configuration and connection switch). Shoppers ask to be
+told when a product is back in stock or cheaper; Shopware detects the change and ActiveCampaign sends
+the e-mail. User guide: [Product alerts](../user-guide/en/18-product-alerts.md).
+
+**Delivery model.** Shopware sends no alert e-mail. For each person the plugin syncs the contact with
+the fields `SW_ALERT_PRODUCT_NAME`, `_URL`, `_IMAGE`, `_PRICE`, `_OLD_PRICE`, `_CURRENCY`, `_TYPE` and
+`_UNSUBSCRIBE_URL` (one `contact/sync` request; the text fields are created on first use or with
+*Create fields*), then queues the tracked event `back_in_stock` or `price_drop` (event data: product
+number). The merchant's automation starts on the event and builds the e-mail from the fields
+(`%SW_ALERT_PRODUCT_NAME%`, ...). The event needs the connection's event tracking (tracking account id
+and event key) but no visitor tracking consent; the names are registered with the tracking setup when
+the module is on and are reserved (not usable as custom events). An alert that becomes active queues
+`RegisterAlertMessage`: contact (e-mail only), the **notification list** of the settings (status
+active) and the tag `sw-alert-back-in-stock` or `sw-alert-price-drop`. Subscriptions are not stored as
+ActiveCampaign custom objects (tag and fields cover the automation).
+
+**Data.** `activecampaign_product_alert` (one row per person, product, sales channel and type;
+generated `active_key` = keyed e-mail hash while pending or active, unique, so a repeated subscribe
+returns the open alert with a new lifetime) and `activecampaign_product_alert_state` (availability,
+reference and last price per product, sales channel and currency; only for products somebody waits
+for). Settings: JSON column `activecampaign_connection.product_alert_settings`
+(`ProductAlert\Settings\AlertSettings`).
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `backInStock`, `priceDrop` | on, on | offered alert types |
+| `thresholdPercent` | 10 | price drop from this percentage (1–90), inclusive |
+| `wishlistPriceDrop` | off | notify wishlists (customers with newsletter consent `optIn`/`direct` in the channel) |
+| `doubleOptIn` | `guests` | `guests`, `always`, `never` |
+| `consentMode` | `transactional` | `transactional`, `marketing_optional`, `marketing_required` |
+| `listId` | none | notification list (not a marketing list) |
+| `settleMinutes` | 10 | availability must hold this long before "back in stock" |
+| `cooldownHours` | 24 | at most one back in stock report per product and channel |
+| `contactGapMinutes` | 30 | minimum time between two alerts of one contact |
+| `ttlDays` | 90 | lifetime of an alert |
+
+**Capture.** Buy widget of the product page (block `buy_widget_buy_form`, shown when product alerts run
+for the channel; "back in stock" only when the product cannot be bought: `!available || (isCloseout &&
+stock < minPurchase)`), the CMS element `mvx-ac-product-alert` (product of a product page layout or the
+configured product) and the Store API. Logged-in customers subscribe with their account e-mail (filled
+in the browser from the private form state, so pages stay cacheable). Guests: honeypot, captcha,
+rate limits per IP (5 in 10 minutes, `mvx_active_campaign_alert`) and e-mail (3 per hour,
+`mvx_active_campaign_alert_email`), double opt-in mail template
+`mvx_active_campaign_product_alert_double_opt_in` (flow event `mvx_active_campaign.product_alert.double_opt_in`,
+link valid 7 days). Checks: product active and visible in the channel, type offered, back in stock only
+for a product that cannot be bought (`ALREADY_AVAILABLE`), target price below the current price, at
+most 50 open alerts per customer. Consent: unticked always means notification only; ticked (modes
+`marketing_*`) also subscribes the newsletter through Shopware's newsletter route (its double opt-in).
+
+**Detection** (`ProductAlert\Detection`). `ProductStockAlteredEvent` (order stock), `ProductIndexerEvent`
+(admin and API writes; parents expand to their variants), `product_price.written` and
+`customer_wishlist_product.written` queue `ProductAlertCheckMessage` for products of interest only (one
+query per batch). The checker loads availability and price as an anonymous visitor of the channel
+(default customer group; rule prices are not applied) in the channel's default currency and the
+currencies of price drop alerts and compares with the state row (first sight = baseline):
+
+- not available → available: `BackInStockSettleMessage` delayed by `settleMinutes`. It reports only when
+  the availability that started then still holds and the cooldown has passed (conditional update of the
+  state row), so stock flipping between 0 and 1 is reported once. Each active alert is then marked
+  notified with a conditional update: an alert is used exactly once.
+- price changed while available: price drop alerts whose condition holds (target price, else at least
+  the threshold below the price at subscription) are notified.
+- at least the threshold below the reference price: wishlists (if switched on). The reference follows
+  rises and is lowered only by a reported drop, so small cuts add up.
+
+**Fan-out** (`ProductAlert\Delivery\AlertFanOut`): one `DeliverAlertMessage` per person; more than 50 go
+to the bulk lane (`BulkDeliverAlertMessage`). A second alert of the same contact within
+`contactGapMinutes` is queued again with a delay (the fields are shared). Retries through
+`OperationRetrier`; the event is queued last, once.
+
+**Expiry and privacy.** Daily pruner: active alerts past `expires_at` → `expired`; unconfirmed alerts
+deleted after 7 days; notified, expired and cancelled ones after 30 days; states nobody needs after a
+day. Erasure deletes the person's alerts, the export lists them (key `productAlerts`), anonymising a
+contact blanks the `SW_ALERT_*` fields. Unsubscribe: HMAC-signed link
+`/mvx-active-campaign/product-alert/unsubscribe/{id}/{signature}` in `SW_ALERT_UNSUBSCRIBE_URL`; logged-in
+customers cancel on the account page *Product alerts*.
+
+Store API: see [store-api.md](store-api.md#product-alerts). Admin API
+(`/api/_action/mvx-active-campaign/product-alerts/{connectionId}`, ACL `activecampaign_connection:read` /
+`:update`): `GET` status (settings, fields, lists, most wanted products), `PUT /settings`,
+`POST /fields`, `GET /alerts` (`type`, `status`, `productId`, `salesChannelId`, `page`, `limit`),
+`POST /alerts/{id}/cancel`.
+
+**Not verified on a live account** (`@todo sandbox`): whether event tracking records the event for a
+contact created a moment before, whether an automation e-mail reaches a contact that is only on the
+notification list, and whether the e-mail shows the fields written right before the event.
 
 ## Administration
 

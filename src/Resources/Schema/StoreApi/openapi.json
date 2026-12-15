@@ -7,7 +7,7 @@
     "tags": [
         {
             "name": "ActiveCampaign",
-            "description": "Routes of the ActiveCampaign plugin for headless frontends: CMS forms, tracking consent, customer list preferences and event tracking. Registration (/account/register) and order (/checkout/order) accept the optional body field mvxActiveCampaign (schema MvxActiveCampaignSignupConsent) for the consent checkbox with list choice."
+            "description": "Routes of the ActiveCampaign plugin for headless frontends: CMS forms, tracking consent, customer list preferences, event tracking and product alerts. Registration (/account/register) and order (/checkout/order) accept the optional body field mvxActiveCampaign (schema MvxActiveCampaignSignupConsent) for the consent checkbox with list choice."
         }
     ],
     "paths": {
@@ -388,6 +388,202 @@
                     }
                 }
             }
+        },
+        "/mvx-active-campaign/product-alert": {
+            "post": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "Subscribe to a product alert (back in stock, price drop)",
+                "operationId": "mvxActiveCampaignProductAlertSubscribe",
+                "description": "Logged-in customers subscribe with their account e-mail; guests give `email` and confirm by e-mail unless double opt-in is off. A repeated subscribe returns the open alert. Rate limits: 5 per IP in 10 minutes, 3 per e-mail address per hour.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "productId": {
+                                        "type": "string"
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "back_in_stock",
+                                            "price_drop"
+                                        ],
+                                        "default": "back_in_stock"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "targetPrice": {
+                                        "type": "number",
+                                        "description": "price_drop only, below the current price"
+                                    },
+                                    "marketingConsent": {
+                                        "type": "boolean",
+                                        "description": "Ticked newsletter checkbox (consent modes marketing_optional and marketing_required)"
+                                    },
+                                    "storefrontUrl": {
+                                        "type": "string",
+                                        "description": "Domain of the sales channel for the confirmation link"
+                                    },
+                                    "hp": {
+                                        "type": "string",
+                                        "description": "Honeypot, leave empty"
+                                    }
+                                },
+                                "required": [
+                                    "productId"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MvxActiveCampaignProductAlertResult"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ALREADY_AVAILABLE, INVALID_EMAIL, INVALID_TARGET_PRICE, CONSENT_REQUIRED, TYPE_DISABLED or TOO_MANY_ALERTS"
+                    },
+                    "404": {
+                        "description": "Unknown product or product alerts off"
+                    },
+                    "429": {
+                        "description": "Rate limit"
+                    }
+                }
+            },
+            "get": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "Open product alerts of the logged-in customer",
+                "operationId": "mvxActiveCampaignProductAlertList",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MvxActiveCampaignProductAlertResult"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "No logged-in customer"
+                    }
+                }
+            }
+        },
+        "/mvx-active-campaign/product-alert/confirm": {
+            "post": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "Confirm a product alert double opt-in",
+                "operationId": "mvxActiveCampaignProductAlertConfirm",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "string"
+                                    },
+                                    "token": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "token"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MvxActiveCampaignProductAlertResult"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Wrong or expired link"
+                    }
+                }
+            }
+        },
+        "/mvx-active-campaign/product-alert/{id}": {
+            "delete": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "Cancel a product alert",
+                "operationId": "mvxActiveCampaignProductAlertCancel",
+                "description": "An open alert of the logged-in customer, or of anybody with the signature of the unsubscribe link (body `signature`).",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{32}$"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "signature": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MvxActiveCampaignProductAlertResult"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unknown alert, wrong signature or not the customer's"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -499,6 +695,84 @@
                     }
                 },
                 "description": "Optional field mvxActiveCampaign of POST /account/register and POST /checkout/order."
+            },
+            "MvxActiveCampaignProductAlertResult": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "pending_confirmation",
+                            "active",
+                            "confirmed",
+                            "cancelled",
+                            "list"
+                        ]
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "alert": {
+                        "type": "object",
+                        "nullable": true,
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "type": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "alerts": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string"
+                                },
+                                "productId": {
+                                    "type": "string"
+                                },
+                                "productName": {
+                                    "type": "string",
+                                    "nullable": true
+                                },
+                                "type": {
+                                    "type": "string",
+                                    "enum": [
+                                        "back_in_stock",
+                                        "price_drop"
+                                    ]
+                                },
+                                "status": {
+                                    "type": "string",
+                                    "enum": [
+                                        "pending",
+                                        "active"
+                                    ]
+                                },
+                                "targetPrice": {
+                                    "type": "number",
+                                    "nullable": true
+                                },
+                                "priceAtSubscription": {
+                                    "type": "number",
+                                    "nullable": true
+                                },
+                                "createdAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                },
+                                "expiresAt": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

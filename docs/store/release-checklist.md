@@ -52,6 +52,12 @@ covers the response shapes once the secrets `AC_SANDBOX_URL` and `AC_SANDBOX_KEY
       a real automation (time from entering the automation to the e-mail with `%SW_COUPON_<KEY>%`), the
       event `coupon_redeemed` and the tag on the contact after a storefront order with the code
 
+- [ ] **Product alerts**: event tracking records `back_in_stock` / `price_drop` for a contact created
+      by `contact/sync` a moment before; an automation "event occurs" sends its e-mail to a contact that is
+      only on the notification list; the e-mail shows the `SW_ALERT_*` fields written right before the
+      event (and a second alert after `contactGapMinutes` shows the new values); the README recipe works
+      as written
+
 Fix what differs, remove the `@todo sandbox` markers and the "Not verified" notes in
 [reference.md](../developer/reference.md).
 

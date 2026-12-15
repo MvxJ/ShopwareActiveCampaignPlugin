@@ -25,6 +25,7 @@ Andere Sprachen: [English](../en/index.md) · [Polski](../pl/index.md)
 15. [Häufige Fragen](15-faq.md)
 16. [Deinstallation](16-uninstall.md)
 17. [Gutscheincodes für Automatisierungen](17-coupons.md)
+18. [Produktbenachrichtigungen: wieder verfügbar und Preissenkung](18-product-alerts.md)
 
 ## So funktioniert das Plugin in einer Minute
 
@@ -57,3 +58,4 @@ Andere Sprachen: [English](../en/index.md) · [Polski](../pl/index.md)
 | Custom Objects | Merkzettel und Produktbewertungen als Custom-Object-Datensätze | Enterprise (Custom Objects) | aus |
 | Berichte | Kampagnen-, Automations-, Ziel- und E-Commerce-Berichte in der Administration | jeder Tarif (Teile hängen vom Tarif ab) | immer |
 | Gutscheincodes | Eigene Shopware-Aktionscodes je Kontakt in einem ActiveCampaign-Feld, automatisch aufgefüllt | jeder Tarif | aus |
+| Produktbenachrichtigungen | „Benachrichtigen“ bei Verfügbarkeit und Preissenkung (auch für Merklisten), versendet von ActiveCampaign-Automatisierungen | jeder Tarif (Event-Tracking) | aus |

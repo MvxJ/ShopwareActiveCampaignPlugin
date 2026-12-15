@@ -14,6 +14,7 @@ to `Mvx\ActiveCampaign\`. The behaviour of the modules is described in [referenc
 | `Contact\Preference\ListPreferencesUpdatedEvent` | After the list preferences of an address were stored (account page, Store API, signup) | Mirror newsletter topics elsewhere |
 | `Storefront\Account\PreferencesPageLoadedEvent` | The storefront page *Newsletter topics* is loaded | Add page extensions |
 | `Form\Event\FormDoubleOptInEvent` (flow event) | A CMS form submit needs the visitor's confirmation | Flow Builder: change the default mail flow |
+| `ProductAlert\Subscribe\ProductAlertDoubleOptInEvent` (flow event) | A product alert needs the person's confirmation (variables `url`, `productName`, `alertType`, `email`) | Flow Builder: change the default mail flow |
 | `Flow\Trigger\Event\Contact*Event`, `DealUpdatedEvent` (flow events) | Webhook triggers *Contact subscribed / unsubscribed / tag added / tag removed*, *Deal updated* | Flow Builder triggers (see [reference.md](reference.md#flow-builder)) |
 
 ## Tagged interfaces
@@ -41,6 +42,8 @@ to `Mvx\ActiveCampaign\`. The behaviour of the modules is described in [referenc
   request only; deny without a request). Frontend CMPs can use the browser event instead, see
   [reference.md](reference.md#site-and-event-tracking).
 - The custom object types (`CustomObject\Type\*Type`) are meant to be decorated to add fields.
+- The Store API routes (`StoreApi\Route\Abstract*Route`, e.g. `AbstractProductAlertRoute` for product
+  alerts) follow Shopware's route pattern: decorate them to change the behaviour.
 - Projects that decorate the core register or order route and build their own request must pass the
   `mvxActiveCampaign` body field on (`Contact\Preference\SignupConsentRecorder` reads it from the main
   request).

@@ -45,6 +45,7 @@ privacy policy.
 | CRM (`crm`) | e-mail, company (name, VAT id), order value | `deals`, `accounts`, `accountContacts`, `notes`, `dealTasks` | B2B orders | contract / legitimate interest (B2B sales) |
 | Custom objects (`customObjects`, per type) | e-mail (to find the contact); wishlist items (product, price, date, sales channel); product reviews of registered customers (title, text, rating, approval, date, locale) | `customObjects/records` | wishlist item or review created/changed/deleted | legitimate interest (marketing based on the customer's own wishlist or review); the merchant's decision per type, off by default |
 | Flow Builder (`flowBuilder`) | e-mail, the values of the configured actions | per action | merchant-defined flows | consent for list and tracking actions unless the merchant declares another legal basis in the action |
+| Product alerts (`productAlerts`) | e-mail, product name, URL, image, prices and currency of the last alert (contact fields `SW_ALERT_*`), notification list, tag of the alert type, event name with the product number | `contact/sync`, `contactLists`, `contactTags`, `trackcmp.net` | alert confirmed (registration) and product back in stock or cheaper (delivery) | consent to the notification (Art. 6(1)(a)), not a marketing consent; wishlist price drops only for customers with newsletter consent |
 | Webhooks (`webhooks`) | e-mail, list status, tags, bounces sent back by ActiveCampaign | inbound | changes in ActiveCampaign | as for the contact |
 
 ¹ Can be switched off per connection (*Contacts and lists > Personal data sent to ActiveCampaign*).
@@ -67,6 +68,7 @@ Every consent is read from its source of truth (`Privacy\Consent\ConsentType`):
 | `forms_embed` | cookie `mvx-active-campaign-forms` | embedded forms |
 | `list_preference` | per-list choice of a customer on top of the newsletter consent (account page, Store API, signup checkbox, unsubscribes in ActiveCampaign from manageable lists); proof in `activecampaign_list_preference` (time, source, label shown, IP hash) | list status of that list; an unsubscribe always wins |
 | `form` | consent checkbox of a CMS form; proof in `activecampaign_form_submission` (time, consent text, form element, keyed e-mail hash) | list subscription |
+| `product_alert` | the person's request for one product alert (storefront, CMS element, Store API); proof in `activecampaign_product_alert` (time, confirmation time with double opt-in, source); a ticked newsletter checkbox is a separate newsletter consent | notification list, tag `sw-alert-*`, fields `SW_ALERT_*` |
 | `other_legal_basis` | merchant configuration: list mappings without consent, flow actions with "other legal basis", carts for all customers (changes are written to the event log) | as configured |
 
 Tracking consent is decided in the visitor's browser and is not stored per visitor on the server.
@@ -124,6 +126,7 @@ your account (`@todo sandbox`). List them in your cookie policy.
 | `activecampaign_form_submission` | e-mail, form values, IP hash, consent text | values blanked after `formRetentionDays` (30); the consent proof stays |
 | `activecampaign_list_preference` | e-mail, customer id, chosen lists, source, label shown, IP hash | while the person's data exists (erased and exported with the person) |
 | `activecampaign_coupon_assignment` | keyed e-mail hash, ActiveCampaign contact id, customer id, code, order number | while the person's data exists; erasure removes the link to the person and keeps the code (never given again); exported with the person |
+| `activecampaign_product_alert` | e-mail, keyed e-mail hash, customer id, product, prices, status, source, dates | active alerts expire after `ttlDays` (90, per connection); unconfirmed alerts deleted after 7 days; sent, expired and cancelled alerts after 30 days; erased and exported with the person |
 | `activecampaign_webhook_event` | payload of ActiveCampaign webhooks | processed/ignored after 7 days, failed after `webhookRetentionDays` (30) |
 | `activecampaign_log` | masked messages, record ids | `logRetentionDays` (30) |
 | `activecampaign_erasure` | keyed hash of erased addresses | kept (see below) |
@@ -131,12 +134,19 @@ your account (`@todo sandbox`). List them in your cookie policy.
 
 Sync state rows of custom object records (wishlist items, reviews) are erased and exported with the
 customer (`CustomObject\Privacy\CustomObjectRecordStates`). Tables of configuration, ActiveCampaign
-metadata, custom object schemas, coupon campaigns, reports (aggregated) and CRM accounts (companies) hold no personal data (`Privacy\NoPersonalData`). The cleanup runs daily (scheduled task
+metadata, custom object schemas, coupon campaigns, product alert states (availability and price per product), reports (aggregated) and CRM accounts (companies) hold no personal data (`Privacy\NoPersonalData`). The cleanup runs daily (scheduled task
 `mvx_active_campaign.sync_prune`).
 
 **Coupon codes**: anonymising a contact in ActiveCampaign also blanks the coupon fields
 (`SW_COUPON_*`) of the connection's campaigns. Shopware writes the customer's name into the payload of
 a used promotion code; that is order data of the core, not of the plugin.
+
+**Product alerts**: the alert is a consent to one notification, not to marketing. Without a ticked
+newsletter checkbox the contact only joins the connection's notification list (choose a dedicated list,
+not a marketing list); guests confirm by e-mail first (default). Wishlist price drops are sent only to
+customers with a newsletter consent (`optIn` or `direct`) in the sales channel. Every alert e-mail
+carries a signed unsubscribe link (`SW_ALERT_UNSUBSCRIBE_URL`); logged-in customers cancel alerts on the
+account page *Product alerts*. Anonymising a contact also blanks the `SW_ALERT_*` fields.
 
 **Log masking**: every record of the `activecampaign` log channel is masked before any handler sees
 it (e-mail addresses, phone numbers, names, addresses, secrets), so the shop's log files and the

@@ -25,6 +25,7 @@ Other languages: [Deutsch](../de/index.md) · [Polski](../pl/index.md)
 15. [FAQ](15-faq.md)
 16. [Uninstalling](16-uninstall.md)
 17. [Coupon codes for automations](17-coupons.md)
+18. [Product alerts: back in stock and price drop](18-product-alerts.md)
 
 ## How the plugin works in one minute
 
@@ -55,3 +56,4 @@ Other languages: [Deutsch](../de/index.md) · [Polski](../pl/index.md)
 | Custom objects | Wishlists and product reviews as custom object records | Enterprise (custom objects) | off |
 | Reports | Campaign, automation, goal and e-commerce reports in the administration | every plan (parts depend on the plan) | always |
 | Coupon codes | Unique Shopware promotion codes per contact in an ActiveCampaign field, refilled automatically | every plan | off |
+| Product alerts | "Notify me" for back in stock and price drop (also for wishlists), sent by ActiveCampaign automations | every plan (event tracking) | off |

@@ -30,6 +30,7 @@ Only layers that contain code exist as directories. Planned layers:
 | `Cms`         | CMS element data resolvers and structs (forms)                               |
 | `Form`        | CMS form use cases: slot config, validation, submissions, double opt-in, queue, contact form (module cmsForms) |
 | `Coupon`      | Coupon campaigns: unique promotion codes per contact, pool refill, automation endpoint, redemption (module coupons) |
+| `ProductAlert` | Back in stock and price drop alerts: subscriptions, double opt-in, detection, fan-out, delivery (module productAlerts) |
 | `Admin`       | Administration API controllers and the dashboard reader                      |
 | `Log`         | Event log: Monolog handler and masking processor, table access, pruning       |
 | `Privacy`     | GDPR: consents, erasure (delete modes, forget me, erasure list), export, retention |
@@ -42,8 +43,8 @@ Only layers that contain code exist as directories. Planned layers:
 | `Lifecycle`   | Install, update and uninstall logic                                         |
 | `Migration`   | Database migrations                                                          |
 
-Present in 0.27.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Coupon`, `Crm`, `CustomObject`, `Ecom`, `Flow`, `Form`,
-`Health`, `Indexer`, `Lifecycle`, `Log`, `Mapping`, `Migration`, `Privacy`, `Report`, `Rule`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
+Present in 0.28.0: `Admin`, `Api`, `Cms`, `Command`, `Config`, `Connection`, `Contact`, `Coupon`, `Crm`, `CustomObject`, `Ecom`, `Flow`, `Form`,
+`Health`, `Indexer`, `Lifecycle`, `Log`, `Mapping`, `Migration`, `Privacy`, `ProductAlert`, `Report`, `Rule`, `Storefront`, `StoreApi`, `Subscriber`, `Sync`, `Tracking`, `Webhook`.
 
 ### Dependency direction
 
@@ -73,6 +74,7 @@ Sync\Engine (FailureRecorder, OperationRetrier) ──► Connection\Write\Conne
 Sync\Resync ──► Indexer\RecordChangeProcessor; Contact\Insight ──► Sync, Connection, Api
 Coupon (campaigns, issuer, pool, endpoint, redemption) ──► Sync, Connection, Webhook (inbox, InboundGuard, handler interface), Mapping\Field\Remote, Contact\Tag\Remote, Tracking (consent, EventTracker), Privacy (interfaces, EmailHasher), Health (contributor interface), Api
 Form\Queue, Flow (FlowActionConfig) ──► Coupon; Tracking\Setup ──► Coupon\Redemption (event name), Connection\Cache
+ProductAlert ──► Sync (queue, OperationRetrier), Connection, Ecom (product lines, URLs), Mapping\Field\Remote, Contact\Tag\Remote, Tracking\Event (message), Form (honeypot, confirm token), Privacy (interfaces, EmailHasher); Tracking (setup, custom event names) ──► ProductAlert\Alert\AlertType
 Log depends on Api\Logging\Redactor only; every layer logs through the channel `activecampaign`
 ```
 
@@ -955,6 +957,28 @@ the event with the coupons module instead of the webhooks module), `Coupon\Redem
 the payload of expired codes. Campaigns are not DAL entities: the administration uses the action
 routes of `Admin\Controller\CouponController`.
 
+## Product alerts
+
+Module `productAlerts`, see [reference.md](reference.md#product-alerts-back-in-stock-price-drop).
+`ProductAlert\Alert` (plain SQL store; status changes that must happen once are conditional updates),
+`ProductAlert\Settings` (per-connection JSON settings), `ProductAlert\Subscribe` (signup, double opt-in
+event and confirmation, rate limits), `ProductAlert\Detection` (change subscriber, state store, pure
+transition and price rules, checker, settle handler), `ProductAlert\Delivery` (fan-out, registration,
+delivery with the `SW_ALERT_*` fields, contact gap, signed unsubscribe link) and `ProductAlert\Privacy`.
+Alerts are not DAL entities: the administration uses `Admin\Controller\ProductAlertController`, the
+storefront `Storefront\ProductAlert` and headless clients `StoreApi\Route\ProductAlertRoute`.
+
+```
+order stock / product write / price / wishlist entry
+   └─► ProductAlertChangeSubscriber ─(products of interest)─► ProductAlertCheckMessage
+          └─► AlertStateChecker ─ compare with activecampaign_product_alert_state
+                 ├─ 0 → >0 ─► BackInStockSettleMessage (delay settleMinutes) ─► settle handler (still available, cooldown)
+                 ├─ price changed ─► price drop alerts due
+                 └─ drop ≥ threshold vs. reference ─► wishlists with newsletter consent
+                         └─► AlertFanOut (alert marked notified once; > 50 people: bulk lane)
+                                └─► DeliverAlertMessage ─► contact/sync with SW_ALERT_* ─► TrackEventMessage (back_in_stock | price_drop)
+```
+
 ## Storefront HTTP cache
 
 Every storefront page dispatches `AddCacheTagEvent('mvx-active-campaign-storefront')`
@@ -1167,7 +1191,7 @@ Current remote cleaner: `WebhookUninstallCleaner` (webhooks of every connection)
 connections are not removed on uninstall (use `mvx-active-campaign:cleanup-remote --only=all`).
 
 Current local cleaners: `ScheduledTaskCleaner` (`scheduled_task` rows in the plugin namespace),
-`FormMailCleaner` (flows on the form double opt-in event, its mail templates and type),
+`FormMailCleaner` (flows on the double opt-in events of forms and product alerts, their mail templates and types),
 `FlowCleaner` (flows on the ActiveCampaign triggers, sequences of the ActiveCampaign actions),
 `SystemConfigCleaner` (every key `MvxActiveCampaign.%`, also keys written by code),
 `MessengerQueueCleaner` (rows of the plugin transports and the plugin's messages in the `failed`

@@ -25,6 +25,7 @@ Inne języki: [English](../en/index.md) · [Deutsch](../de/index.md)
 15. [FAQ](15-faq.md)
 16. [Odinstalowanie](16-uninstall.md)
 17. [Kody rabatowe dla automatyzacji](17-coupons.md)
+18. [Powiadomienia o produktach: ponownie dostępny i spadek ceny](18-product-alerts.md)
 
 ## Jak działa wtyczka – w minutę
 
@@ -56,3 +57,4 @@ Inne języki: [English](../en/index.md) · [Deutsch](../de/index.md)
 | Obiekty niestandardowe | Listy życzeń i opinie o produktach jako rekordy obiektów niestandardowych | Enterprise (obiekty niestandardowe) | wyłączony |
 | Raporty | Raporty kampanii, automatyzacji, celów i e-commerce w panelu administracyjnym | każdy plan (część zależy od planu) | zawsze |
 | Kody rabatowe | Unikalne kody promocji Shopware dla każdego kontaktu w polu ActiveCampaign, uzupełniane automatycznie | każdy plan | wyłączony |
+| Powiadomienia o produktach | „Powiadom mnie” o dostępności i spadku ceny (także dla list życzeń), wysyłane przez automatyzacje ActiveCampaign | każdy plan (śledzenie zdarzeń) | wyłączony |
