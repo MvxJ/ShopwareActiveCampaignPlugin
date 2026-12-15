@@ -21,6 +21,9 @@ use Mvx\ActiveCampaign\Sync\State\SyncStateRecord;
  * is already taken in the DeepData connection (another guest record of the same person), that
  * customer is adopted: several Shopware customers then share one remote id.
  *
+ * A customer adopted from another integration (migration, remote references `legacy` and
+ * `legacyExternalId`) keeps that integration's external id.
+ *
  * @todo sandbox: the 422 of a duplicate e-mail address
  */
 final readonly class EcomCustomerWriter implements RemoteWriterInterface
@@ -37,7 +40,7 @@ final readonly class EcomCustomerWriter implements RemoteWriterInterface
 
     public function write(ActiveCampaignClient $client, SyncStateKey $key, array $payload, ?SyncStateRecord $state): WriteResult
     {
-        return new WriteResult((string) $this->upsert($client, self::request($payload), $state?->remoteId));
+        return new WriteResult((string) $this->upsert($client, self::request($payload, $state), $state?->remoteId));
     }
 
     /**
@@ -74,11 +77,14 @@ final readonly class EcomCustomerWriter implements RemoteWriterInterface
     /**
      * @param array<string, mixed> $payload
      */
-    public static function request(array $payload): EcomCustomerPayload
+    public static function request(array $payload, ?SyncStateRecord $state = null): EcomCustomerPayload
     {
+        $legacyExternalId = ($state?->remoteRefs['legacy'] ?? false) === true && \is_string($state->remoteRefs['legacyExternalId'] ?? null)
+            ? $state->remoteRefs['legacyExternalId'] : '';
+
         return new EcomCustomerPayload(
             is_numeric($payload['connectionid'] ?? null) ? (int) $payload['connectionid'] : 0,
-            \is_string($payload['externalid'] ?? null) ? $payload['externalid'] : '',
+            $legacyExternalId !== '' ? $legacyExternalId : (\is_string($payload['externalid'] ?? null) ? $payload['externalid'] : ''),
             \is_string($payload['email'] ?? null) ? $payload['email'] : '',
             ($payload['acceptsMarketing'] ?? false) === true,
         );

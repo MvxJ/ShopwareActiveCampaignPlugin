@@ -431,6 +431,46 @@ final readonly class SyncStateStore
     }
 
     /**
+     * Links a record to an object that already exists in ActiveCampaign (migration from another
+     * integration). Insert or keep: a row that already has a remote id is never changed (false). The
+     * row has no sent payload, so the next sync updates the remote object instead of creating one; with
+     * $skipReason it is skipped instead (the record must not be sent). References are merged.
+     *
+     * @param array<string, mixed> $remoteRefs
+     *
+     * @return bool whether the row was written
+     */
+    public function seedRemote(SyncStateKey $key, ?string $remoteId, array $remoteRefs, \DateTimeImmutable $now, ?string $skipReason = null): bool
+    {
+        if ($this->find($key)?->remoteId !== null) {
+            return false;
+        }
+
+        $values = $this->insertValues($key, $now) + [
+            'remote_id' => $remoteId,
+            'remote_refs' => json_encode((object) $remoteRefs, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION),
+            'status' => $skipReason === null ? SyncStatus::Pending->value : SyncStatus::Skipped->value,
+            'last_error_code' => $skipReason === null ? null : mb_substr($skipReason, 0, 64),
+        ];
+
+        try {
+            $this->upsert($values, <<<'SQL'
+                `remote_refs` = JSON_MERGE_PATCH(COALESCE(`remote_refs`, '{}'), VALUES(`remote_refs`)),
+                `remote_id` = COALESCE(`remote_id`, VALUES(`remote_id`)),
+                `payload_hash` = IF(`remote_id` <=> VALUES(`remote_id`), NULL, `payload_hash`),
+                `status` = IF(VALUES(`status`) = 'skipped', 'skipped', `status`),
+                `last_error_code` = IF(VALUES(`status`) = 'skipped', VALUES(`last_error_code`), `last_error_code`),
+                `updated_at` = VALUES(`created_at`)
+                SQL);
+        } catch (ForeignKeyConstraintViolationException) {
+            // the record was deleted meanwhile
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Records that the record is deliberately not sent (no consent, module off, ...).
      */
     public function markSkipped(SyncStateKey $key, string $reasonCode, \DateTimeImmutable $now): void

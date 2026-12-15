@@ -113,6 +113,7 @@ final class ConnectionDefinition extends EntityDefinition
             self::api(new StringField('tracking_account_id', 'trackingAccountId', 64)),
             self::api(self::system(new StringField('deep_data_connection_id', 'deepDataConnectionId', 64))),
             self::api(self::system(new DateTimeField('deep_data_since', 'deepDataSince'))),
+            self::api(self::system(new BoolField('deep_data_adopted', 'deepDataAdopted'))),
             self::api(new StringField('logo_url', 'logoUrl', 1024)),
             self::api(self::system(new StringField('account_name', 'accountName'))),
             self::api(self::system(new StringField('status', 'status', 32))),

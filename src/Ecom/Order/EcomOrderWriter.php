@@ -30,6 +30,10 @@ use Mvx\ActiveCampaign\Sync\State\SyncStateRecord;
  *
  * A cancelled order in mode delete is deleted (404 counts as done). Remote references:
  * `customerId`, `cartId` (converted cart), `deleted`.
+ *
+ * Orders adopted from another integration (migration, references `legacy` and `legacyExternalId`)
+ * keep the external id of that integration on every update and are never deleted in ActiveCampaign:
+ * a delete only marks them deleted locally.
  */
 final readonly class EcomOrderWriter implements RemoteWriterInterface
 {
@@ -56,7 +60,15 @@ final readonly class EcomOrderWriter implements RemoteWriterInterface
         $order = \is_array($payload['order'] ?? null) ? $payload['order'] : [];
         $remoteId = is_numeric($state?->remoteId) && ($state->remoteRefs['deleted'] ?? false) !== true ? (int) $state->remoteId : null;
 
+        $legacy = ($state?->remoteRefs['legacy'] ?? false) === true;
+        if ($legacy && \is_string($state->remoteRefs['legacyExternalId'] ?? null) && $state->remoteRefs['legacyExternalId'] !== '') {
+            $order['externalid'] = $state->remoteRefs['legacyExternalId'];
+        }
+
         if (($payload['delete'] ?? false) === true) {
+            if ($legacy) {
+                return new WriteResult(null, ['deleted' => true, 'cartId' => null]);
+            }
             $remoteId ??= $orders->findByExternalId(is_numeric($order['connectionid'] ?? null) ? (int) $order['connectionid'] : 0, $key->entityId)?->id;
             if ($remoteId !== null) {
                 try {

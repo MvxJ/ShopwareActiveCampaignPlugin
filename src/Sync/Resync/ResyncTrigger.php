@@ -10,4 +10,6 @@ enum ResyncTrigger: string
     /** Module switched on, sales channel assigned or connection usable again. */
     case Auto = 'auto';
     case Setup = 'setup';
+    /** After a migration from another integration was applied. */
+    case Migration = 'migration';
 }

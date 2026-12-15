@@ -71,6 +71,8 @@ final class ConnectionEntity extends Entity
 
     protected ?\DateTimeInterface $deepDataSince = null;
 
+    protected bool $deepDataAdopted = false;
+
     protected ?\DateTimeInterface $unhealthySince = null;
 
     protected ?\DateTimeInterface $healthAlertedAt = null;
@@ -291,6 +293,15 @@ final class ConnectionEntity extends Entity
     public function getDeepDataSince(): ?\DateTimeInterface
     {
         return $this->deepDataSince;
+    }
+
+    /**
+     * The DeepData connection was created by another integration and adopted by a migration
+     * (IntegrationMigration): the plugin never deletes it.
+     */
+    public function isDeepDataAdopted(): bool
+    {
+        return $this->deepDataAdopted;
     }
 
     /**

@@ -34,6 +34,8 @@ final class NoPersonalData
         'activecampaign_coupon_campaign',
         // product alerts: last seen availability and price per product, sales channel and currency
         'activecampaign_product_alert_state',
+        // migration runs: mode, cursor, counts and the detected integrations (the report lines are erased)
+        'activecampaign_migration_run',
     ];
 
     /**

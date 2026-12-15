@@ -24,6 +24,9 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  * by Privacy\Erasure\CustomerOrderCollector. The carts of a deleted
  * customer go with it (foreign key); its remote carts go with the remote customer.
  *
+ * Orders and e-commerce customers adopted from another integration (migration, remote reference
+ * `legacy`) are never deleted in ActiveCampaign.
+ *
  * @todo sandbox: whether deleting an e-commerce customer also deletes its orders and carts
  */
 final readonly class EcomDeleteReaction implements EventSubscriberInterface
@@ -71,6 +74,9 @@ final readonly class EcomDeleteReaction implements EventSubscriberInterface
      */
     private function message(DeletedSyncRecord $record, array $deleted): ?AbstractOperationMessage
     {
+        if (($record->remoteRefs['legacy'] ?? false) === true) {
+            return null;
+        }
         if ($record->remoteType === RemoteType::EcomOrder) {
             return ($record->remoteRefs['deleted'] ?? false) === true ? null : new DeleteEcomRecordMessage($record->connectionId, DeleteEcomRecordMessage::ORDER, $record->remoteId);
         }

@@ -10,7 +10,8 @@ use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
 
 /**
  * Deletes the DeepData connection; ActiveCampaign deletes its e-commerce customers and orders
- * with it.
+ * with it. A connection adopted from another integration (migration) is never deleted: its history
+ * was not created by the plugin.
  */
 final readonly class DeepDataConnectionCleanup implements ConnectionRemoteCleanupInterface
 {
@@ -22,7 +23,7 @@ final readonly class DeepDataConnectionCleanup implements ConnectionRemoteCleanu
     public function cleanUp(ConnectionEntity $connection, ActiveCampaignClient $client): bool
     {
         $id = $connection->getDeepDataConnectionId();
-        if ($id === null || !ctype_digit($id)) {
+        if ($id === null || !ctype_digit($id) || $connection->isDeepDataAdopted()) {
             return false;
         }
 

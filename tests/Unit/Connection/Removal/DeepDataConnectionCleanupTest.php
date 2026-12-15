@@ -39,6 +39,16 @@ final class DeepDataConnectionCleanupTest extends TestCase
         static::assertSame([], $env->requests);
     }
 
+    public function testAnAdoptedConnectionOfAnotherIntegrationIsNeverDeleted(): void
+    {
+        $env = new ApiTestEnvironment();
+        $connection = self::connection('42');
+        $connection->assign(['deepDataAdopted' => true]);
+
+        static::assertFalse((new DeepDataConnectionCleanup())->cleanUp($connection, $env->client()));
+        static::assertSame([], $env->requests);
+    }
+
     public function testServerErrorsAreReported(): void
     {
         $env = (new ApiTestEnvironment())->always(ApiTestEnvironment::json([], 500));

@@ -18,6 +18,7 @@ use Mvx\ActiveCampaign\Sync\Payload\PayloadDraft;
 use Mvx\ActiveCampaign\Sync\Payload\SkipReason;
 use Mvx\ActiveCampaign\Sync\State\RemoteType;
 use Mvx\ActiveCampaign\Sync\State\SyncEntity;
+use Mvx\ActiveCampaign\Sync\State\SyncStateStore;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\Uuid\Uuid;
@@ -31,7 +32,10 @@ use Shopware\Core\Framework\Uuid\Uuid;
  * Everything is read from stored data only (no clock), so a payload changes only with the order:
  * the update date is the latest state change of the order, its payments and deliveries.
  *
- * Queries per batch: orders 1, lines 1, payments 1, deliveries 1, refunds 1, state history 1,
+ * Orders that a migration in parallel mode found in the DeepData connection of another integration
+ * (sync state reference `legacyParallel`) are skipped, so their revenue is not counted twice.
+ *
+ * Queries per batch: legacy orders 1, orders 1, lines 1, payments 1, deliveries 1, refunds 1, state history 1,
  * domains 1, plus the ProductLineEnricher's per sales channel and language.
  */
 final readonly class EcomOrderBuilder implements PayloadBuilderInterface
@@ -122,6 +126,13 @@ final readonly class EcomOrderBuilder implements PayloadBuilderInterface
             $params,
             $types,
         );
+        $legacy = array_flip(array_values(array_filter($this->connection->fetchFirstColumn(
+            'SELECT LOWER(HEX(`entity_id`)) FROM `' . SyncStateStore::TABLE . '`
+             WHERE `connection_id` = :connectionId AND `entity_name` = :entity AND `remote_type` = :remoteType AND `entity_id` IN (:ids)
+               AND JSON_UNQUOTE(JSON_EXTRACT(`remote_refs`, \'$.legacyParallel\')) = \'true\'',
+            ['connectionId' => Uuid::fromHexToBytes($connection->getId()), 'entity' => SyncEntity::Order->value, 'remoteType' => RemoteType::EcomOrder->value, 'ids' => $params['ids']],
+            $types,
+        ), 'is_string')));
         $domains = $this->urls->load(array_values(array_unique(array_map(static fn (array $order): string => RowValue::string($order['channel']), $orders))));
 
         $products = [];
@@ -144,6 +155,11 @@ final readonly class EcomOrderBuilder implements PayloadBuilderInterface
         $results = [];
         foreach ($orders as $order) {
             $id = RowValue::string($order['id']);
+            if (isset($legacy[$id])) {
+                $results[$id] = new SkipReason(SkipReason::MIGRATED_LEGACY);
+
+                continue;
+            }
             $domain = $domains->match(RowValue::string($order['channel']), RowValue::string($order['language']), RowValue::string($order['currency_id']));
             $results[$id] = $this->payload(
                 $order,

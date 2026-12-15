@@ -29,6 +29,9 @@ final readonly class SkipReason
     public const VARIANT_PARENT = 'variant_parent';
     public const ERASED = 'erased';
 
+    /** The order is already in the DeepData connection of another integration (migration, parallel mode). */
+    public const MIGRATED_LEGACY = 'migrated_legacy';
+
     public function __construct(
         public string $code,
     ) {

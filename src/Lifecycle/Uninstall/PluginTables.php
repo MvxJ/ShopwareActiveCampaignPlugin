@@ -15,6 +15,8 @@ final class PluginTables
      * @var list<string>
      */
     public const ALL = [
+        'activecampaign_migration_item',
+        'activecampaign_migration_run',
         'activecampaign_channel_consent',
         'activecampaign_product_alert',
         'activecampaign_product_alert_state',

@@ -66,7 +66,7 @@ final readonly class EcomCustomerResolver
             if (is_numeric($state?->remoteId) && $state->payloadHash === $built->hash) {
                 return (int) $state->remoteId;
             }
-            $id = $this->writer->upsert($client, EcomCustomerWriter::request($built->payload), $state?->remoteId);
+            $id = $this->writer->upsert($client, EcomCustomerWriter::request($built->payload, $state), $state?->remoteId);
             $this->store->markSynced($key, (string) $id, [], $built->hash, new \DateTimeImmutable());
 
             return $id;
