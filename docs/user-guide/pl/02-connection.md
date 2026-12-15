@@ -3,6 +3,8 @@
 > **Ścieżka w panelu**: *Marketing > ActiveCampaign > Połączenia > Dodaj połączenie*
 > **Plan ActiveCampaign**: każdy plan
 
+![connection](../img/01-connection.png)
+
 ## Tworzenie połączenia
 
 1. W ActiveCampaign otwórz *Settings > Developer* i skopiuj **API URL** (na przykład

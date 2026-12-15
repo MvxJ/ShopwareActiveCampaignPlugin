@@ -3,6 +3,8 @@
 > **Pfad in der Administration**: *Marketing > ActiveCampaign > Verbindungen > Verbindung hinzufügen*
 > **ActiveCampaign-Tarif**: jeder Tarif
 
+![connection](../img/01-connection.png)
+
 ## Verbindung anlegen
 
 1. Öffnen Sie in ActiveCampaign *Settings > Developer* und kopieren Sie die **API-URL** (zum Beispiel

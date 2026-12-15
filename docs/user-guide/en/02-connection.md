@@ -3,6 +3,8 @@
 > **Admin path**: *Marketing > ActiveCampaign > Connections > Add connection*
 > **ActiveCampaign plan**: every plan
 
+![connection](../img/01-connection.png)
+
 ## Create a connection
 
 1. In ActiveCampaign open *Settings > Developer* and copy the **API URL** (for example

@@ -4,6 +4,10 @@
 > **ActiveCampaign plan**: every plan
 > **Module**: *Contacts and lists* (on by default)
 
+![list mappings](../img/03-list-mappings.png)
+
+![storefront newsletter topics](../img/04-storefront-newsletter-topics.png)
+
 ## Who becomes a contact
 
 - **Customers** of the connection's sales channels and **newsletter recipients**. The e-mail address

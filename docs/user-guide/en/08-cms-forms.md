@@ -5,6 +5,10 @@
 > **ActiveCampaign plan**: every plan
 > **Module**: *CMS forms* (off by default)
 
+![cms form element](../img/11-cms-form-element.png)
+
+![storefront cms form](../img/09-storefront-cms-form.png)
+
 ## Blocks
 
 | Block | Use it for |

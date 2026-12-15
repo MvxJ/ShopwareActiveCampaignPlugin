@@ -4,6 +4,8 @@
 
 > **Ścieżka w panelu**: *Marketing > ActiveCampaign*
 
+![dashboard](../img/05-dashboard.png)
+
 Dla każdego połączenia: status, liczba rekordów zsynchronizowanych, oczekujących, błędnych,
 porzuconych i pominiętych według typu, ostatnie błędy, przerwa z powodu limitu zapytań, konfiguracja
 webhooków i śledzenia, otwarte prośby o ponowną synchronizację i ostatnie jej uruchomienie oraz
@@ -22,6 +24,8 @@ się co 30 sekund.
 
 > **Ścieżka w panelu**: *Marketing > ActiveCampaign > Raporty*
 > **Plan ActiveCampaign**: każdy plan; cele, konwersje i przychody zależą od planu
+
+![reports](../img/07-reports.png)
 
 | Zakładka | Liczby |
 |---|---|

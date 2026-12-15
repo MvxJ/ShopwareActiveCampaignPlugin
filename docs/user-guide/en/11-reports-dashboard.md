@@ -4,6 +4,8 @@
 
 > **Admin path**: *Marketing > ActiveCampaign*
 
+![dashboard](../img/05-dashboard.png)
+
 Per connection: status, synced, pending, failed, given-up and skipped records per type, the last
 errors, a rate limit pause, webhook and tracking setup, open resync prompts and the latest resync run,
 and the size of the plugin queues. Quick actions: *Retry failed* and *Resync*. The page refreshes every
@@ -21,6 +23,8 @@ and the size of the plugin queues. Quick actions: *Retry failed* and *Resync*. T
 
 > **Admin path**: *Marketing > ActiveCampaign > Reports*
 > **ActiveCampaign plan**: every plan; goals, conversions and revenue depend on the plan
+
+![reports](../img/07-reports.png)
 
 | Tab | Numbers |
 |---|---|

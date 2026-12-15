@@ -4,6 +4,10 @@
 > **Plan ActiveCampaign**: każdy plan
 > **Moduł**: *Kontakty i listy* (domyślnie włączony)
 
+![list mappings](../img/03-list-mappings.png)
+
+![storefront newsletter topics](../img/04-storefront-newsletter-topics.png)
+
 ## Kto staje się kontaktem
 
 - **Klienci** kanałów sprzedaży połączenia oraz **odbiorcy newslettera**. Kluczem jest adres e-mail:

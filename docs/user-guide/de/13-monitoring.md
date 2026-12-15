@@ -2,6 +2,8 @@
 
 > **Pfad in der Administration**: *Marketing > ActiveCampaign* (Dashboard, *Synchronisationseinträge*, *Ereignisprotokoll*)
 
+![sync records](../img/06-sync-records.png)
+
 ## Synchronisationsstatus
 
 Jeder Datensatz hat einen Status: **ausstehend** (in der Warteschlange), **synchronisiert**,

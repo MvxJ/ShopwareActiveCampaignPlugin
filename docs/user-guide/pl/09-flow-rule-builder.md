@@ -2,9 +2,11 @@
 
 ## Flow Builder
 
-> **Ścieżka w panelu**: *Ustawienia > Flow Builder*, grupa akcji i wyzwalacze **ActiveCampaign**
+> **Ścieżka w panelu**: *Automatyzacja > Flow Builder* (Shopware 6.6: *Ustawienia > Flow Builder*), grupa akcji i wyzwalacze **ActiveCampaign**
 > **Plan ActiveCampaign**: każdy plan; akcje automatyzacji wymagają planu z automatyzacjami
 > **Moduł**: *Flow Builder* (domyślnie wyłączony)
+
+![flow builder](../img/08-flow-builder.png)
 
 **Akcje** (przy każdym wyzwalaczu z klientem lub zamówieniem oraz przy wyzwalaczach ActiveCampaign):
 
@@ -27,9 +29,11 @@ grupę klientów „VIP”.
 
 ## Rule Builder
 
-> **Ścieżka w panelu**: *Ustawienia > Rule Builder*, grupa warunków **ActiveCampaign**
+> **Ścieżka w panelu**: *Automatyzacja > Rule Builder* (Shopware 6.6: *Ustawienia > Rule Builder*), grupa warunków **ActiveCampaign**
 > **Plan ActiveCampaign**: każdy plan; scoring wymaga lead scoringu
 > **Moduł**: *Rule Builder* (domyślnie wyłączony)
+
+![rule builder](../img/10-rule-builder.png)
 
 | Warunek | Przykład |
 |---|---|

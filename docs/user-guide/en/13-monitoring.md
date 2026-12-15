@@ -2,6 +2,8 @@
 
 > **Admin path**: *Marketing > ActiveCampaign* (dashboard, *Sync records*, *Event log*)
 
+![sync records](../img/06-sync-records.png)
+
 ## Sync status
 
 Every record has a status: **pending** (queued), **synced**, **failed** (retried after 1 min, 5 min,

@@ -4,6 +4,8 @@
 
 > **Pfad in der Administration**: *Marketing > ActiveCampaign*
 
+![dashboard](../img/05-dashboard.png)
+
 Je Verbindung: Status, synchronisierte, ausstehende, fehlgeschlagene, aufgegebene und übersprungene
 Datensätze je Typ, die letzten Fehler, eine Rate-Limit-Pause, die Einrichtung von Webhooks und
 Tracking, offene Hinweise zur Neusynchronisation und der letzte Neusynchronisationslauf sowie die
@@ -23,6 +25,8 @@ synchronisieren*. Die Seite aktualisiert sich alle 30 Sekunden.
 
 > **Pfad in der Administration**: *Marketing > ActiveCampaign > Berichte*
 > **ActiveCampaign-Tarif**: jeder Tarif; Ziele, Conversions und Umsatz hängen vom Tarif ab
+
+![reports](../img/07-reports.png)
 
 | Tab | Kennzahlen |
 |---|---|

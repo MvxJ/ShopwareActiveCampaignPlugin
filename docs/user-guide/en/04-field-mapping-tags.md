@@ -4,6 +4,8 @@
 > **ActiveCampaign plan**: every plan
 > **Module**: *Contacts and lists*
 
+![field mapping](../img/02-field-mapping.png)
+
 ## Field mapping
 
 Each mapping writes one Shopware value into one ActiveCampaign custom contact field.

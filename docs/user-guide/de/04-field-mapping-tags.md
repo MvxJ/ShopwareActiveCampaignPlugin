@@ -4,6 +4,8 @@
 > **ActiveCampaign-Tarif**: jeder Tarif
 > **Modul**: *Kontakte und Listen*
 
+![field mapping](../img/02-field-mapping.png)
+
 ## Feldzuordnung
 
 Jede Zuordnung schreibt einen Shopware-Wert in ein benutzerdefiniertes Kontaktfeld von ActiveCampaign.

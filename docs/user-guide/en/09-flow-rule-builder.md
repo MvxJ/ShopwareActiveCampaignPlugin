@@ -2,9 +2,11 @@
 
 ## Flow Builder
 
-> **Admin path**: *Settings > Flow Builder*, action group and triggers **ActiveCampaign**
+> **Admin path**: *Automation > Flow Builder* (Shopware 6.6: *Settings > Flow Builder*), action group and triggers **ActiveCampaign**
 > **ActiveCampaign plan**: every plan; automation actions need a plan with automations
 > **Module**: *Flow Builder* (off by default)
+
+![flow builder](../img/08-flow-builder.png)
 
 **Actions** (on every trigger with a customer or an order, and on the ActiveCampaign triggers):
 
@@ -26,9 +28,11 @@ every customer action. Example: tag `vip` added in ActiveCampaign → assign the
 
 ## Rule Builder
 
-> **Admin path**: *Settings > Rule Builder*, condition group **ActiveCampaign**
+> **Admin path**: *Automation > Rule Builder* (Shopware 6.6: *Settings > Rule Builder*), condition group **ActiveCampaign**
 > **ActiveCampaign plan**: every plan; scores need lead scoring
 > **Module**: *Rule Builder* (off by default)
+
+![rule builder](../img/10-rule-builder.png)
 
 | Condition | Example |
 |---|---|

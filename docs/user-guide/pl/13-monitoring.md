@@ -2,6 +2,8 @@
 
 > **Ścieżka w panelu**: *Marketing > ActiveCampaign* (pulpit, *Rekordy synchronizacji*, *Dziennik zdarzeń*)
 
+![sync records](../img/06-sync-records.png)
+
 ## Status synchronizacji
 
 Każdy rekord ma status: **oczekujące** (w kolejce), **zsynchronizowane**, **błędne** (ponawiane po

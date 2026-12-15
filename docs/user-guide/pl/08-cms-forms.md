@@ -5,6 +5,10 @@
 > **Plan ActiveCampaign**: każdy plan
 > **Moduł**: *Formularze CMS* (domyślnie wyłączony)
 
+![cms form element](../img/11-cms-form-element.png)
+
+![storefront cms form](../img/09-storefront-cms-form.png)
+
 ## Bloki
 
 | Blok | Zastosowanie |

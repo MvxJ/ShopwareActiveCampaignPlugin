@@ -4,6 +4,10 @@
 > **ActiveCampaign-Tarif**: jeder Tarif
 > **Modul**: *Kontakte und Listen* (standardmäßig eingeschaltet)
 
+![list mappings](../img/03-list-mappings.png)
+
+![storefront newsletter topics](../img/04-storefront-newsletter-topics.png)
+
 ## Wer zum Kontakt wird
 
 - **Kunden** der Verkaufskanäle der Verbindung und **Newsletter-Empfänger**. Die E-Mail-Adresse ist

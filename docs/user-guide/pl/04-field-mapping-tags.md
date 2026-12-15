@@ -4,6 +4,8 @@
 > **Plan ActiveCampaign**: każdy plan
 > **Moduł**: *Kontakty i listy*
 
+![field mapping](../img/02-field-mapping.png)
+
 ## Mapowanie pól
 
 Każde mapowanie zapisuje jedną wartość z Shopware w jednym niestandardowym polu kontaktu ActiveCampaign.

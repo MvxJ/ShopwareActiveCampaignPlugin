@@ -5,6 +5,10 @@
 > **ActiveCampaign-Tarif**: jeder Tarif
 > **Modul**: *CMS-Formulare* (standardmäßig aus)
 
+![cms form element](../img/11-cms-form-element.png)
+
+![storefront cms form](../img/09-storefront-cms-form.png)
+
 ## Blöcke
 
 | Block | Verwenden Sie ihn für |

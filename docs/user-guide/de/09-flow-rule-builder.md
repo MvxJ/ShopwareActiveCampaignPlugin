@@ -2,9 +2,11 @@
 
 ## Flow Builder
 
-> **Pfad in der Administration**: *Einstellungen > Flow Builder*, Aktionsgruppe und Auslöser **ActiveCampaign**
+> **Pfad in der Administration**: *Automation > Flow Builder* (Shopware 6.6: *Einstellungen > Flow Builder*), Aktionsgruppe und Auslöser **ActiveCampaign**
 > **ActiveCampaign-Tarif**: jeder Tarif; Automations-Aktionen erfordern einen Tarif mit Automationen
 > **Modul**: *Flow Builder* (standardmäßig aus)
+
+![flow builder](../img/08-flow-builder.png)
 
 **Aktionen** (bei jedem Auslöser mit einem Kunden oder einer Bestellung sowie bei den
 ActiveCampaign-Auslösern):
@@ -29,9 +31,11 @@ Kundengruppe „VIP“ zuweisen.
 
 ## Rule Builder
 
-> **Pfad in der Administration**: *Einstellungen > Rule Builder*, Bedingungsgruppe **ActiveCampaign**
+> **Pfad in der Administration**: *Automation > Rule Builder* (Shopware 6.6: *Einstellungen > Rule Builder*), Bedingungsgruppe **ActiveCampaign**
 > **ActiveCampaign-Tarif**: jeder Tarif; Scores erfordern Lead Scoring
 > **Modul**: *Rule Builder* (standardmäßig aus)
+
+![rule builder](../img/10-rule-builder.png)
 
 | Bedingung | Beispiel |
 |---|---|
