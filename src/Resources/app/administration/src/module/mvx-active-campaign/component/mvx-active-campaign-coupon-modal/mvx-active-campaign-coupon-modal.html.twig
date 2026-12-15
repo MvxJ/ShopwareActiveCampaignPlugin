@@ -1,0 +1,115 @@
+{% block mvx_active_campaign_coupon_modal %}
+<sw-modal
+    class="mvx-active-campaign-coupon-modal"
+    :title="$tc(isNew ? 'mvx-active-campaign.coupons.create' : 'mvx-active-campaign.coupons.edit')"
+    @modal-close="$emit('close')"
+>
+    <div class="mvx-active-campaign-coupon-modal__grid">
+        <sw-text-field
+            v-model:value="form.name"
+            name="mvx-coupon-name"
+            :label="$tc('mvx-active-campaign.coupons.name')"
+            :error="errors && errors.name ? { detail: $tc('mvx-active-campaign.coupons.error.required') } : null"
+            required
+        />
+        <sw-text-field
+            v-model:value="form.key"
+            name="mvx-coupon-key"
+            :label="$tc('mvx-active-campaign.coupons.key')"
+            :help-text="$tc('mvx-active-campaign.coupons.keyHelp')"
+            :disabled="!isNew"
+            :error="errors && errors.key ? { detail: $tc('mvx-active-campaign.coupons.error.invalidKey') } : null"
+            required
+            @blur="onKeyBlur"
+        />
+    </div>
+
+    <sw-single-select
+        class="mvx-active-campaign-coupon-modal__promotion"
+        :value="form.promotionId"
+        :options="promotionOptions"
+        :label="$tc('mvx-active-campaign.coupons.promotion')"
+        :help-text="$tc('mvx-active-campaign.coupons.promotionHelp')"
+        @update:value="form.promotionId = $event || null"
+    />
+
+    <sw-single-select
+        class="mvx-active-campaign-coupon-modal__field"
+        :value="form.fieldId"
+        :options="fieldOptions"
+        :label="$tc('mvx-active-campaign.coupons.field')"
+        :help-text="$tc('mvx-active-campaign.coupons.fieldHelp')"
+        :placeholder="$tc('mvx-active-campaign.coupons.fieldPlaceholder')"
+        @update:value="form.fieldId = $event || null"
+    />
+
+    <div class="mvx-active-campaign-coupon-modal__grid">
+        <sw-number-field
+            v-model:value="form.lowWatermark"
+            number-type="int"
+            :min="0"
+            :label="$tc('mvx-active-campaign.coupons.lowWatermark')"
+            :help-text="$tc('mvx-active-campaign.coupons.lowWatermarkHelp')"
+        />
+        <sw-number-field
+            v-model:value="form.refillBatch"
+            number-type="int"
+            :min="1"
+            :max="5000"
+            :label="$tc('mvx-active-campaign.coupons.refillBatch')"
+            :error="errors && errors.refillBatch ? { detail: $tc('mvx-active-campaign.coupons.error.invalidBatch') } : null"
+        />
+        <sw-number-field
+            v-model:value="form.maxCodes"
+            number-type="int"
+            :min="1"
+            :label="$tc('mvx-active-campaign.coupons.maxCodes')"
+            :help-text="$tc('mvx-active-campaign.coupons.maxCodesHelp')"
+        />
+        <sw-number-field
+            v-model:value="form.codeTtlDays"
+            number-type="int"
+            :min="1"
+            :max="3650"
+            :label="$tc('mvx-active-campaign.coupons.codeTtlDays')"
+            :help-text="$tc('mvx-active-campaign.coupons.codeTtlDaysHelp')"
+            :error="errors && errors.codeTtlDays ? { detail: $tc('mvx-active-campaign.coupons.error.invalidTtl') } : null"
+        />
+    </div>
+
+    <sw-text-field
+        v-model:value="form.redeemedTag"
+        name="mvx-coupon-tag"
+        :label="$tc('mvx-active-campaign.coupons.redeemedTag')"
+        :placeholder="`coupon-redeemed-${form.key || 'key'}`"
+        :help-text="$tc('mvx-active-campaign.coupons.redeemedTagHelp')"
+    />
+    <sw-switch-field
+        v-model:value="form.trackRedeemed"
+        :label="$tc('mvx-active-campaign.coupons.trackRedeemed')"
+        :help-text="$tc('mvx-active-campaign.coupons.trackRedeemedHelp')"
+    />
+    <sw-switch-field
+        v-model:value="form.active"
+        :label="$tc('mvx-active-campaign.coupons.active')"
+    />
+
+    <template #modal-footer>
+        <sw-button
+            size="small"
+            @click="$emit('close')"
+        >
+            {{ $tc('global.default.cancel') }}
+        </sw-button>
+        <sw-button
+            class="mvx-active-campaign-coupon-modal__save"
+            size="small"
+            variant="primary"
+            :disabled="isSaving"
+            @click="onSave"
+        >
+            {{ $tc('global.default.save') }}
+        </sw-button>
+    </template>
+</sw-modal>
+{% endblock %}

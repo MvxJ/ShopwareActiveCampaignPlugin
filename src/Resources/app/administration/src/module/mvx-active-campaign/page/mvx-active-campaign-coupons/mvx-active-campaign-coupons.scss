@@ -28,10 +28,10 @@
         gap: 8px;
         margin-top: 8px;
     }
+}
 
-    &__grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0 16px;
-    }
+.mvx-active-campaign-coupon-modal__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 16px;
 }

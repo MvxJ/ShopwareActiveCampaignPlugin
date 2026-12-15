@@ -157,129 +157,14 @@
             {% endblock %}
         </sw-card-view>
 
-        {% block mvx_active_campaign_coupons_modal %}
-        <sw-modal
+        <mvx-active-campaign-coupon-modal
             v-if="editing"
-            class="mvx-active-campaign-coupons__modal"
-            :title="$tc(isNew ? 'mvx-active-campaign.coupons.create' : 'mvx-active-campaign.coupons.edit')"
-            variant="large"
-            @modal-close="editing = null"
-        >
-            <div class="mvx-active-campaign-coupons__grid">
-                <sw-text-field
-                    v-model:value="editing.name"
-                    name="mvx-coupon-name"
-                    :label="$tc('mvx-active-campaign.coupons.name')"
-                    :error="errors && errors.name ? { detail: $tc('mvx-active-campaign.coupons.error.required') } : null"
-                    required
-                />
-                <sw-text-field
-                    v-model:value="editing.key"
-                    name="mvx-coupon-key"
-                    :label="$tc('mvx-active-campaign.coupons.key')"
-                    :help-text="$tc('mvx-active-campaign.coupons.keyHelp')"
-                    :disabled="!isNew"
-                    :error="errors && errors.key ? { detail: $tc('mvx-active-campaign.coupons.error.invalidKey') } : null"
-                    required
-                    @blur="onKeyBlur"
-                />
-            </div>
-
-            <sw-single-select
-                class="mvx-active-campaign-coupons__promotion"
-                :value="editing.promotionId"
-                :options="promotionOptions"
-                :label="$tc('mvx-active-campaign.coupons.promotion')"
-                :help-text="$tc('mvx-active-campaign.coupons.promotionHelp')"
-                @update:value="editing.promotionId = $event || null"
-            />
-            <router-link
-                v-if="editing.promotionId"
-                :to="{ name: 'sw.promotion.v2.detail', params: { id: editing.promotionId } }"
-            >
-                {{ $tc('mvx-active-campaign.coupons.openPromotion') }}
-            </router-link>
-
-            <sw-single-select
-                class="mvx-active-campaign-coupons__field"
-                :value="editing.fieldId"
-                :options="fieldOptions"
-                :label="$tc('mvx-active-campaign.coupons.field')"
-                :help-text="$tc('mvx-active-campaign.coupons.fieldHelp')"
-                :placeholder="$tc('mvx-active-campaign.coupons.fieldPlaceholder')"
-                @update:value="editing.fieldId = $event || null"
-            />
-
-            <div class="mvx-active-campaign-coupons__grid">
-                <sw-number-field
-                    v-model:value="editing.lowWatermark"
-                    number-type="int"
-                    :min="0"
-                    :label="$tc('mvx-active-campaign.coupons.lowWatermark')"
-                    :help-text="$tc('mvx-active-campaign.coupons.lowWatermarkHelp')"
-                />
-                <sw-number-field
-                    v-model:value="editing.refillBatch"
-                    number-type="int"
-                    :min="1"
-                    :max="5000"
-                    :label="$tc('mvx-active-campaign.coupons.refillBatch')"
-                    :error="errors && errors.refillBatch ? { detail: $tc('mvx-active-campaign.coupons.error.invalidBatch') } : null"
-                />
-                <sw-number-field
-                    v-model:value="editing.maxCodes"
-                    number-type="int"
-                    :min="1"
-                    :label="$tc('mvx-active-campaign.coupons.maxCodes')"
-                    :help-text="$tc('mvx-active-campaign.coupons.maxCodesHelp')"
-                />
-                <sw-number-field
-                    v-model:value="editing.codeTtlDays"
-                    number-type="int"
-                    :min="1"
-                    :max="3650"
-                    :label="$tc('mvx-active-campaign.coupons.codeTtlDays')"
-                    :help-text="$tc('mvx-active-campaign.coupons.codeTtlDaysHelp')"
-                    :error="errors && errors.codeTtlDays ? { detail: $tc('mvx-active-campaign.coupons.error.invalidTtl') } : null"
-                />
-            </div>
-
-            <sw-text-field
-                v-model:value="editing.redeemedTag"
-                name="mvx-coupon-tag"
-                :label="$tc('mvx-active-campaign.coupons.redeemedTag')"
-                :placeholder="`coupon-redeemed-${editing.key || 'key'}`"
-                :help-text="$tc('mvx-active-campaign.coupons.redeemedTagHelp')"
-            />
-            <sw-switch-field
-                v-model:value="editing.trackRedeemed"
-                :label="$tc('mvx-active-campaign.coupons.trackRedeemed')"
-                :help-text="$tc('mvx-active-campaign.coupons.trackRedeemedHelp')"
-            />
-            <sw-switch-field
-                v-model:value="editing.active"
-                :label="$tc('mvx-active-campaign.coupons.active')"
-            />
-
-            <template #modal-footer>
-                <sw-button
-                    size="small"
-                    @click="editing = null"
-                >
-                    {{ $tc('global.default.cancel') }}
-                </sw-button>
-                <sw-button
-                    class="mvx-active-campaign-coupons__save"
-                    size="small"
-                    variant="primary"
-                    :disabled="isWorking"
-                    @click="onSave"
-                >
-                    {{ $tc('global.default.save') }}
-                </sw-button>
-            </template>
-        </sw-modal>
-        {% endblock %}
+            :campaign="editing"
+            :options="options"
+            :is-saving="isWorking"
+            @close="editing = null"
+            @save="onSave"
+        />
     </template>
 </sw-page>
 {% endblock %}

@@ -23,6 +23,7 @@ import './component/mvx-active-campaign-field-preview-modal';
 import './page/mvx-active-campaign-tags';
 import './component/mvx-active-campaign-tag-card';
 import './page/mvx-active-campaign-coupons';
+import './component/mvx-active-campaign-coupon-modal';
 import './component/mvx-active-campaign-coupon-card';
 import './component/mvx-active-campaign-crm-card';
 import './component/mvx-active-campaign-custom-object-card';

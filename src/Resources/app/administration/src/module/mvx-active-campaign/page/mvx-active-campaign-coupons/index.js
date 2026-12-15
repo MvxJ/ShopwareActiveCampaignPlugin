@@ -1,6 +1,6 @@
 import template from './mvx-active-campaign-coupons.html.twig';
 import './mvx-active-campaign-coupons.scss';
-import { needsAttention, normalizeKey, perstagOf, statusVariant, validateCampaign } from '../../coupons';
+import { needsAttention, perstagOf, statusVariant } from '../../coupons';
 
 const EMPTY = {
     key: '',
@@ -42,7 +42,6 @@ Shopware.Component.register('mvx-active-campaign-coupons', {
             baseUrlWarning: null,
             options: { promotions: [], fields: [] },
             editing: null,
-            errors: null,
             urls: {},
             isLoading: false,
             isWorking: false,
@@ -62,21 +61,6 @@ Shopware.Component.register('mvx-active-campaign-coupons', {
 
         attention() {
             return this.campaigns.filter(needsAttention);
-        },
-
-        promotionOptions() {
-            return this.options.promotions.map((promotion) => ({
-                value: promotion.id,
-                label: promotion.active ? promotion.name : `${promotion.name} (${this.$tc('mvx-active-campaign.coupons.inactive')})`,
-            }));
-        },
-
-        fieldOptions() {
-            return this.options.fields.map((field) => ({ value: field.id, label: `${field.title} (%${field.perstag}%)` }));
-        },
-
-        isNew() {
-            return !this.editing?.id;
         },
     },
 
@@ -123,43 +107,17 @@ Shopware.Component.register('mvx-active-campaign-coupons', {
         },
 
         onCreate() {
-            this.errors = null;
             this.editing = { ...EMPTY };
         },
 
         onEdit(campaign) {
-            this.errors = null;
-            this.editing = {
-                ...EMPTY,
-                ...campaign,
-                redeemedTag: campaign.redeemedTag || '',
-            };
+            this.editing = { ...EMPTY, ...campaign };
         },
 
-        onKeyBlur() {
-            this.editing.key = normalizeKey(this.editing.key);
-        },
-
-        onSave() {
-            this.errors = validateCampaign(this.editing, this.isNew);
-            if (this.errors) {
-                return Promise.resolve();
-            }
-            const payload = {
-                name: this.editing.name,
-                promotionId: this.editing.promotionId || null,
-                fieldId: this.editing.fieldId || null,
-                lowWatermark: Number(this.editing.lowWatermark) || 0,
-                refillBatch: Number(this.editing.refillBatch),
-                maxCodes: this.editing.maxCodes ? Number(this.editing.maxCodes) : null,
-                codeTtlDays: this.editing.codeTtlDays ? Number(this.editing.codeTtlDays) : null,
-                redeemedTag: (this.editing.redeemedTag || '').trim() || null,
-                trackRedeemed: this.editing.trackRedeemed,
-                active: this.editing.active,
-            };
-            const request = this.isNew
-                ? this.mvxActiveCampaignCouponService.create(this.connectionId, { ...payload, key: this.editing.key })
-                : this.mvxActiveCampaignCouponService.update(this.connectionId, this.editing.id, payload);
+        onSave(body) {
+            const request = this.editing.id
+                ? this.mvxActiveCampaignCouponService.update(this.connectionId, this.editing.id, body)
+                : this.mvxActiveCampaignCouponService.create(this.connectionId, body);
 
             return this.run(() => request, this.$tc('mvx-active-campaign.coupons.saved')).then((result) => {
                 if (result) {
