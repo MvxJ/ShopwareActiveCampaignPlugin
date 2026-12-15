@@ -31,6 +31,7 @@ use Mvx\ActiveCampaign\Flow\Action\SubscribeListAction;
 use Mvx\ActiveCampaign\Flow\Action\TrackEventAction;
 use Mvx\ActiveCampaign\Flow\Action\UnsubscribeListAction;
 use Mvx\ActiveCampaign\Flow\Action\UpdateFieldAction;
+use Mvx\ActiveCampaign\Health\HealthCheckTask;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignContactIndexer;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignCustomObjectIndexer;
 use Mvx\ActiveCampaign\Indexer\ActiveCampaignOrderIndexer;
@@ -253,7 +254,7 @@ return static function (ContainerConfigurator $configurator): void {
             ->arg('$inner', service('.inner'));
     }
 
-    foreach ([SyncRetryTask::class, SyncPruneTask::class, MetadataRefreshTask::class, TagRecheckTask::class, CartScanTask::class, RuleDataRefreshTask::class, ReportSnapshotTask::class] as $task) {
+    foreach ([SyncRetryTask::class, SyncPruneTask::class, HealthCheckTask::class, MetadataRefreshTask::class, TagRecheckTask::class, CartScanTask::class, RuleDataRefreshTask::class, ReportSnapshotTask::class] as $task) {
         $services->set($task)->tag('shopware.scheduled.task');
     }
 

@@ -11,6 +11,7 @@ use Mvx\ActiveCampaign\Ecom\Cart\SyncCartHandler;
 use Mvx\ActiveCampaign\Ecom\Cart\SyncCartMessage;
 use Mvx\ActiveCampaign\Ecom\Delete\DeleteEcomRecordHandler;
 use Mvx\ActiveCampaign\Ecom\Delete\DeleteEcomRecordMessage;
+use Mvx\ActiveCampaign\Health\HealthCheckTask;
 use Mvx\ActiveCampaign\Report\RefreshReportHandler;
 use Mvx\ActiveCampaign\Report\RefreshReportMessage;
 use Mvx\ActiveCampaign\Report\ReportSnapshotTask;
@@ -129,6 +130,7 @@ final class QueueRoutingTest extends TestCase
         $tasks = $connection->fetchAllKeyValue('SELECT `name`, `run_interval` FROM `scheduled_task` WHERE `name` LIKE \'mvx_active_campaign.%\' ORDER BY `name`');
         static::assertEquals([
             CartScanTask::getTaskName() => 300,
+            HealthCheckTask::getTaskName() => 300,
             MetadataRefreshTask::getTaskName() => 3600,
             SyncPruneTask::getTaskName() => 86400,
             SyncRetryTask::getTaskName() => 300,

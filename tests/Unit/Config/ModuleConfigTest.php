@@ -7,6 +7,7 @@ namespace Mvx\ActiveCampaign\Tests\Unit\Config;
 use Mvx\ActiveCampaign\Config\ConfigKey;
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Config\ModuleConfig;
+use Mvx\ActiveCampaign\Health\HealthChecker;
 use Mvx\ActiveCampaign\Privacy\Retention\RetentionSettings;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -86,7 +87,7 @@ final class ModuleConfigTest extends TestCase
             );
         }
 
-        foreach ([ConfigKey::DEBUG_LOGGING, ConfigKey::LOG_PAYLOADS, ConfigKey::WEBHOOK_BASE_URL, ConfigKey::FORM_CONFIRM_URL, ConfigKey::FORM_RETENTION_DAYS, ConfigKey::LOG_RETENTION_DAYS, ConfigKey::REPORT_ATTRIBUTION_PREFIX, ...array_keys(RetentionSettings::DEFAULTS)] as $key) {
+        foreach ([ConfigKey::DEBUG_LOGGING, ConfigKey::LOG_PAYLOADS, ConfigKey::WEBHOOK_BASE_URL, ConfigKey::FORM_CONFIRM_URL, ConfigKey::FORM_RETENTION_DAYS, ConfigKey::LOG_RETENTION_DAYS, ConfigKey::REPORT_ATTRIBUTION_PREFIX, ConfigKey::HEALTH_ALERT_MINUTES, ...array_keys(RetentionSettings::DEFAULTS)] as $key) {
             static::assertArrayHasKey(substr($key, \strlen(ConfigKey::PREFIX)), $fields);
         }
 
@@ -94,7 +95,9 @@ final class ModuleConfigTest extends TestCase
             static::assertSame((string) $default, $fields[substr($key, \strlen(ConfigKey::PREFIX))], $key);
         }
 
-        static::assertCount(\count(Module::cases()) + 11, $fields, 'config.xml declares fields without a matching key.');
+        static::assertSame((string) HealthChecker::DEFAULT_ALERT_MINUTES, $fields[substr(ConfigKey::HEALTH_ALERT_MINUTES, \strlen(ConfigKey::PREFIX))]);
+
+        static::assertCount(\count(Module::cases()) + 12, $fields, 'config.xml declares fields without a matching key.');
     }
 
     /**
