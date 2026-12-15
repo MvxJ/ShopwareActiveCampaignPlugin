@@ -225,12 +225,13 @@ final class PrivacyTest extends TestCase
         static::assertSame([$order['email']], self::at($export, 'subject', 'emails'));
         static::assertIsArray(self::at($export, 'consents', 'newsletter'));
         static::assertFalse(self::at($export, 'consents', 'tracking', 'stored'));
-        foreach (['syncStates', 'remoteContacts', 'eventTags', 'carts', 'formSubmissions', 'webhookEvents', 'logEntries', 'erasures'] as $key) {
+        foreach (['syncStates', 'remoteContacts', 'eventTags', 'carts', 'formSubmissions', 'webhookEvents', 'logEntries', 'erasures', 'listPreferences'] as $key) {
             static::assertIsArray(self::at($export, 'local', $key), $key);
         }
         static::assertNotEmpty(self::at($export, 'local', 'syncStates'));
         static::assertArrayNotHasKey('payloadHash', (array) self::at($export, 'local', 'syncStates', 0));
         static::assertSame('I agree', self::at($export, 'local', 'formSubmissions', 0, 'consentText'));
+        static::assertSame(['11', 'subscribed', 'Offers'], [self::at($export, 'local', 'listPreferences', 0, 'listId'), self::at($export, 'local', 'listPreferences', 0, 'status'), self::at($export, 'local', 'listPreferences', 0, 'consentText')]);
         static::assertSame('http_500', self::at($export, 'remote', 0, 'error'), 'remote part is partial on API errors');
 
         $overview = $this->json('GET', '/api/_action/mvx-active-campaign/privacy/overview?customerId=' . $order['customerId']);
@@ -368,6 +369,10 @@ final class PrivacyTest extends TestCase
         $this->db()->executeStatement(
             'INSERT INTO `activecampaign_form_submission` (`id`, `connection_id`, `sales_channel_id`, `source`, `email`, `email_hash`, `payload`, `consent_given`, `consent_text`, `status`, `ip_hash`, `created_at`) VALUES (?, ?, ?, \'form\', ?, ?, \'{"firstName": "Noe"}\', 1, \'I agree\', \'queued\', \'iphash\', ?)',
             [Uuid::randomBytes(), $connection, Uuid::fromHexToBytes(TestDefaults::SALES_CHANNEL), $email, SubmissionStore::emailHash($email), $now],
+        );
+        $this->db()->executeStatement(
+            'INSERT INTO `activecampaign_list_preference` (`id`, `connection_id`, `sales_channel_id`, `email`, `customer_id`, `list_id`, `status`, `source`, `consent_text`, `created_at`) VALUES (?, ?, ?, ?, ?, \'11\', \'subscribed\', \'account\', \'Offers\', ?)',
+            [Uuid::randomBytes(), $connection, Uuid::fromHexToBytes(TestDefaults::SALES_CHANNEL), $email, $customer, $now],
         );
         $this->db()->executeStatement(
             'INSERT INTO `activecampaign_cart` (`id`, `connection_id`, `sales_channel_id`, `language_id`, `currency_id`, `customer_id`, `context_token`, `snapshot`, `snapshot_hash`, `status`, `last_change_at`, `created_at`) VALUES (?, ?, ?, ?, ?, ?, ?, \'{}\', ?, \'expired\', ?, ?)',

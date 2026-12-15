@@ -51,6 +51,7 @@ final readonly class ConsentReader
             ConsentType::Tracking->value => ['stored' => false, 'source' => 'cookie mvx-active-campaign-tracking or Store API context, decided in the browser'],
             ConsentType::FormsEmbed->value => ['stored' => false, 'source' => 'cookie mvx-active-campaign-forms, decided in the browser'],
             ConsentType::Form->value => self::formConsents($formSubmissions),
+            ConsentType::ListPreference->value => ['source' => 'activecampaign_list_preference, see local.listPreferences'],
             ConsentType::OtherLegalBasis->value => ['source' => 'merchant configuration (list mappings without consent, flow and cart options), see the event log'],
         ];
     }
