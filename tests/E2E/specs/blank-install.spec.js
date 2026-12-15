@@ -33,8 +33,30 @@ test.describe('installed but not configured', () => {
             ],
         });
         productId = products.data[0].id;
+        // Let the worker finish the messages of earlier tests before the fake starts counting
+        await expect.poll(async () => {
+            const { queues } = await api.get('/api/_action/mvx-active-campaign/dashboard');
+
+            return (queues.activecampaign ?? 0) + (queues.activecampaign_bulk ?? 0);
+        }, { timeout: 90_000 }).toBe(0);
+        // ... including a message the worker is still handling: wait until the fake gets no more requests
+        let seen = -1;
+        await expect.poll(async () => {
+            const count = (await fakeState()).requests.length;
+            const quiet = count === seen;
+            seen = count;
+
+            return quiet;
+        }, { timeout: 90_000, intervals: [5_000] }).toBe(true);
         await api.dispose();
         await resetFake();
+    });
+
+    // The pages of this test are in the HTTP cache without the plugin's tracking markup.
+    test.afterAll(async () => {
+        const api = await adminApi();
+        await api.delete('/api/_action/cache');
+        await api.dispose();
     });
 
     /** Records every server error of the shop. */
