@@ -9,15 +9,12 @@ use Mvx\ActiveCampaign\Api\BaseUrl;
 use Mvx\ActiveCampaign\Api\Logging\Redactor;
 use Mvx\ActiveCampaign\Api\RateLimit\CooldownRegistry;
 use Mvx\ActiveCampaign\Log\LogStore;
-use Mvx\ActiveCampaign\Sync\Queue\QueueName;
+use Mvx\ActiveCampaign\Sync\Queue\QueueInspector;
 use Mvx\ActiveCampaign\Sync\Resync\SyncRunStore;
 use Mvx\ActiveCampaign\Sync\State\SyncStatus;
 use Mvx\ActiveCampaign\Webhook\Inbox\WebhookEventStore;
-use Psr\Container\ContainerInterface;
 use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Uuid\Uuid;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
 
 /**
  * Data of the administration dashboard: per connection the status, sync counts and last sync per
@@ -27,7 +24,7 @@ use Symfony\Component\Messenger\Transport\Receiver\MessageCountAwareInterface;
  */
 final readonly class DashboardReader
 {
-    public const TRANSPORTS = [QueueName::LIVE, QueueName::BULK, 'failed'];
+    public const TRANSPORTS = QueueInspector::TRANSPORTS;
     private const LAST_ERRORS = 5;
 
     public function __construct(
@@ -37,8 +34,7 @@ final readonly class DashboardReader
         private WebhookEventStore $webhookEvents,
         private SyncRunStore $runs,
         private Redactor $redactor,
-        #[Autowire(service: 'messenger.receiver_locator')]
-        private ContainerInterface $receivers,
+        private QueueInspector $queues,
     ) {
     }
 
@@ -48,14 +44,14 @@ final readonly class DashboardReader
     public function read(\DateTimeImmutable $now): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT `id`, `name`, `active`, `status`, `api_url`, `account_name`, `last_tested_at`, `last_test_error`,
+            'SELECT `id`, `name`, `active`, `status`, `api_url`, `account_name`, `last_tested_at`, `last_test_error`, `unhealthy_since`,
                     `field_mapping_changed_at`, `tag_rules_changed_at`, `catalog_settings_changed_at`, `webhook_setup`, `tracking_setup`
              FROM `activecampaign_connection` ORDER BY `name`',
         );
 
         return [
             'connections' => array_map(fn (array $row): array => $this->connection($row, $now), $rows),
-            'queues' => $this->queues(),
+            'queues' => $this->queues->depths(),
         ];
     }
 
@@ -127,6 +123,7 @@ final readonly class DashboardReader
             'accountName' => $row['account_name'],
             'lastTestedAt' => self::atom($row['last_tested_at']),
             'lastTestError' => $row['last_test_error'],
+            'unhealthySince' => self::atom($row['unhealthy_since']),
             'salesChannels' => $salesChannels,
             'types' => $types,
             'lastErrors' => $errors,
@@ -146,30 +143,6 @@ final readonly class DashboardReader
             ],
             'latestRun' => $latestRun,
         ];
-    }
-
-    /**
-     * @return array<string, int|null>
-     */
-    private function queues(): array
-    {
-        $depth = [];
-        foreach (self::TRANSPORTS as $name) {
-            $depth[$name] = null;
-            try {
-                if (!$this->receivers->has($name)) {
-                    continue;
-                }
-                $receiver = $this->receivers->get($name);
-                if ($receiver instanceof MessageCountAwareInterface) {
-                    $depth[$name] = $receiver->getMessageCount();
-                }
-            } catch (\Throwable) {
-                // a transport that cannot count stays null
-            }
-        }
-
-        return $depth;
     }
 
     private static function accountKey(string $apiUrl): ?string
