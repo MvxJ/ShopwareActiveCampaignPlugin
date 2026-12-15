@@ -2,5 +2,6 @@
 
 {% block component_account_register_privacy %}
     {% sw_include '@MvxActiveCampaign/storefront/component/mvx-active-campaign/signup-consent.html.twig' with { mvxForm: null, mvxSuffix: 'Register' } %}
+    {% sw_include '@MvxActiveCampaign/storefront/component/mvx-active-campaign/channel-consent.html.twig' with { mvxForm: null, mvxSuffix: 'Register', mvxPoint: 'registration' } %}
     {{ parent() }}
 {% endblock %}

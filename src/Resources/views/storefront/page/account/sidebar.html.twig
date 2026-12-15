@@ -4,7 +4,7 @@
     {{ parent() }}
 
     {% block page_account_sidebar_link_mvx_active_campaign_preferences %}
-        {% if mvx_active_campaign_preferences_available(context) %}
+        {% if mvx_active_campaign_preferences_available(context) or mvx_active_campaign_channel_consents(context).available %}
             {% set mvxPreferencesRoute = 'frontend.account.mvx-active-campaign.preferences.page' %}
             <a href="{{ path(mvxPreferencesRoute) }}"
                title="{{ 'mvx-active-campaign.preferences.menu'|trans|striptags }}"

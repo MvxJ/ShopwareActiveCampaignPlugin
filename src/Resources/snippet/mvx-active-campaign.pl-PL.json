@@ -95,6 +95,25 @@
                 "pending": "Czeka na potwierdzenie",
                 "cancel": "Anuluj"
             }
+        },
+        "channelConsent": {
+            "legend": "Wiadomości tekstowe (opcjonalnie)",
+            "sms": {
+                "label": "Tak, chcę otrzymywać oferty i nowości SMS-em. Mogę w każdej chwili wycofać tę zgodę na koncie lub odpowiadając STOP."
+            },
+            "whatsapp": {
+                "label": "Tak, chcę otrzymywać oferty i nowości przez WhatsApp. Mogę w każdej chwili wycofać tę zgodę na koncie."
+            },
+            "phone": "Numer telefonu komórkowego",
+            "phoneHelp": "Używany tylko do wiadomości, na które wyrażasz zgodę. Podaj numer z kierunkowym kraju, np. +48 600 123 456.",
+            "error": {
+                "phone": "Podaj prawidłowy numer telefonu komórkowego (z kierunkowym kraju, np. +48 600 123 456)."
+            },
+            "cardTitle": "SMS i WhatsApp",
+            "cardIntro": "Te zgody są niezależne od newslettera e-mail. Odznacz pole, aby wycofać zgodę.",
+            "statusGranted": "Aktywna",
+            "save": "Zapisz",
+            "saved": "Ustawienia SMS i WhatsApp zostały zapisane."
         }
     }
 }

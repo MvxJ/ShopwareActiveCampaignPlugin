@@ -62,6 +62,18 @@
                                     "storefrontUrl": {
                                         "type": "string",
                                         "description": "Domain of the sales channel for the confirmation link."
+                                    },
+                                    "channelConsents": {
+                                        "type": "object",
+                                        "properties": {
+                                            "sms": {
+                                                "type": "boolean"
+                                            },
+                                            "whatsapp": {
+                                                "type": "boolean"
+                                            }
+                                        },
+                                        "description": "Ticked SMS/WhatsApp boxes of a form with SMS/WhatsApp checkboxes; need a phone field value that converts to E.164."
                                     }
                                 }
                             }
@@ -584,6 +596,92 @@
                     }
                 }
             }
+        },
+        "/mvx-active-campaign/channel-consents": {
+            "get": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "SMS and WhatsApp consents of the logged-in customer",
+                "operationId": "mvxActiveCampaignChannelConsentsLoad",
+                "description": "Local data only. available is false when the consents are off, not offered on the account page or phone numbers are not sent.",
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MvxActiveCampaignChannelConsents"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "No logged-in customer"
+                    }
+                }
+            },
+            "patch": {
+                "tags": [
+                    "ActiveCampaign"
+                ],
+                "summary": "Grant or withdraw SMS and WhatsApp consents",
+                "operationId": "mvxActiveCampaignChannelConsentsUpdate",
+                "description": "true grants (with the given phone, else the current consent phone or the billing number, in E.164), false withdraws. Stored with time, source, text and IP hash; synced through the queue.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": [
+                                    "channels"
+                                ],
+                                "properties": {
+                                    "channels": {
+                                        "type": "object",
+                                        "properties": {
+                                            "sms": {
+                                                "type": "boolean"
+                                            },
+                                            "whatsapp": {
+                                                "type": "boolean"
+                                            }
+                                        }
+                                    },
+                                    "phone": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MvxActiveCampaignChannelConsents"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid body, channel not offered or phone not convertible (MVX_AC_PHONE_INVALID)"
+                    },
+                    "403": {
+                        "description": "No logged-in customer"
+                    },
+                    "404": {
+                        "description": "Consents not available"
+                    },
+                    "429": {
+                        "description": "Too many requests"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -692,6 +790,22 @@
                             "type": "string"
                         },
                         "description": "Chosen lists offered at signup; empty = every offered list."
+                    },
+                    "channels": {
+                        "type": "object",
+                        "properties": {
+                            "sms": {
+                                "type": "boolean"
+                            },
+                            "whatsapp": {
+                                "type": "boolean"
+                            }
+                        },
+                        "description": "SMS/WhatsApp consent, separate from consent. A ticked channel needs a phone that converts to E.164 (400 MVX_AC_PHONE_INVALID at /mvxActiveCampaign/phone)."
+                    },
+                    "phone": {
+                        "type": "string",
+                        "description": "Phone for the SMS/WhatsApp consent; default: the billing address's number."
                     }
                 },
                 "description": "Optional field mvxActiveCampaign of POST /account/register and POST /checkout/order."
@@ -768,6 +882,58 @@
                                 "expiresAt": {
                                     "type": "string",
                                     "format": "date-time"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "MvxActiveCampaignChannelConsents": {
+                "type": "object",
+                "properties": {
+                    "available": {
+                        "type": "boolean"
+                    },
+                    "phone": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "E.164 phone of a granted consent, else the billing number."
+                    },
+                    "channels": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "channel": {
+                                    "type": "string",
+                                    "enum": [
+                                        "sms",
+                                        "whatsapp"
+                                    ]
+                                },
+                                "label": {
+                                    "type": "string",
+                                    "description": "Checkbox text, stored as proof."
+                                },
+                                "status": {
+                                    "type": "string",
+                                    "enum": [
+                                        "granted",
+                                        "withdrawn",
+                                        "none"
+                                    ]
+                                },
+                                "phone": {
+                                    "type": "string",
+                                    "nullable": true
+                                },
+                                "grantedAt": {
+                                    "type": "string",
+                                    "nullable": true
+                                },
+                                "withdrawnAt": {
+                                    "type": "string",
+                                    "nullable": true
                                 }
                             }
                         }

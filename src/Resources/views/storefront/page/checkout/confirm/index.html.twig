@@ -3,4 +3,5 @@
 {% block page_checkout_confirm_tos_control %}
     {{ parent() }}
     {% sw_include '@MvxActiveCampaign/storefront/component/mvx-active-campaign/signup-consent.html.twig' with { mvxForm: 'confirmOrderForm', mvxSuffix: 'Checkout' } %}
+    {% sw_include '@MvxActiveCampaign/storefront/component/mvx-active-campaign/channel-consent.html.twig' with { mvxForm: 'confirmOrderForm', mvxSuffix: 'Checkout', mvxPoint: 'checkout' } %}
 {% endblock %}

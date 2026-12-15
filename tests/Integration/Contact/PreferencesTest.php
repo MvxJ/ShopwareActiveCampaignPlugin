@@ -283,7 +283,7 @@ final class PreferencesTest extends TestCase
         static::assertSame(200, $this->browser->getResponse()->getStatusCode());
         $document = json_decode((string) $this->browser->getResponse()->getContent(), true);
         $paths = \is_array($document) && \is_array($document['paths'] ?? null) ? array_keys($document['paths']) : [];
-        foreach (['/mvx-active-campaign/preferences', '/mvx-active-campaign/track-event', '/mvx-active-campaign/tracking/identity', '/mvx-active-campaign/tracking-consent', '/mvx-active-campaign/form/{slotId}', '/mvx-active-campaign/form/confirm'] as $path) {
+        foreach (['/mvx-active-campaign/preferences', '/mvx-active-campaign/track-event', '/mvx-active-campaign/tracking/identity', '/mvx-active-campaign/tracking-consent', '/mvx-active-campaign/form/{slotId}', '/mvx-active-campaign/form/confirm', '/mvx-active-campaign/channel-consents'] as $path) {
             static::assertContains($path, $paths);
         }
     }

@@ -8,11 +8,12 @@
             <p>{{ 'mvx-active-campaign.preferences.intro'|trans|sw_sanitize }}</p>
         {% endblock %}
 
+        {% set mvxChannelConsents = mvx_active_campaign_channel_consents(context) %}
         {% block page_account_mvx_active_campaign_preferences_form %}
-            {% if preferences.lists is empty %}
+            {% if preferences.lists is empty and not mvxChannelConsents.available %}
                 <p>{{ 'mvx-active-campaign.preferences.empty'|trans|sw_sanitize }}</p>
-            {% else %}
-                <form method="post" action="{{ path('frontend.account.mvx-active-campaign.preferences.save') }}" class="card">
+            {% elseif preferences.lists is not empty %}
+                <form method="post" action="{{ path('frontend.account.mvx-active-campaign.preferences.save') }}" class="card mb-4">
                     <div class="card-body">
                         {% for list in preferences.lists %}
                             {% set inputId = 'mvxActiveCampaignList' ~ loop.index %}
@@ -51,6 +52,39 @@
                             <button type="submit" class="btn btn-primary">{{ 'mvx-active-campaign.preferences.save'|trans|sw_sanitize }}</button>
                             <button type="submit" name="unsubscribeAll" value="1" class="btn btn-outline-secondary">{{ 'mvx-active-campaign.preferences.unsubscribeAll'|trans|sw_sanitize }}</button>
                         </div>
+                    </div>
+                </form>
+            {% endif %}
+        {% endblock %}
+
+        {% block page_account_mvx_active_campaign_channel_consents %}
+            {% if mvxChannelConsents.available %}
+                <form method="post" action="{{ path('frontend.account.mvx-active-campaign.channel-consents.save') }}" class="card mvx-active-campaign-channel-consents">
+                    <div class="card-body">
+                        <h2 class="card-title h5">{{ 'mvx-active-campaign.channelConsent.cardTitle'|trans|sw_sanitize }}</h2>
+                        <p class="form-text">{{ 'mvx-active-campaign.channelConsent.cardIntro'|trans|sw_sanitize }}</p>
+                        {% for item in mvxChannelConsents.channels %}
+                            <div class="form-check mb-2">
+                                <input type="checkbox"
+                                       class="form-check-input"
+                                       id="mvxActiveCampaignChannelAccount{{ item.channel }}"
+                                       name="channels[{{ item.channel }}]"
+                                       value="1"
+                                       {% if item.status == 'granted' %}checked="checked"{% endif %}>
+                                <label class="form-check-label" for="mvxActiveCampaignChannelAccount{{ item.channel }}">
+                                    {{ item.label|sw_sanitize }}
+                                    {% if item.status == 'granted' %}
+                                        <span class="badge text-bg-success">{{ 'mvx-active-campaign.channelConsent.statusGranted'|trans|sw_sanitize }}</span>
+                                    {% endif %}
+                                </label>
+                            </div>
+                        {% endfor %}
+                        <div class="mb-3">
+                            <label class="form-label" for="mvxActiveCampaignChannelAccountPhone">{{ 'mvx-active-campaign.channelConsent.phone'|trans|sw_sanitize }}</label>
+                            <input type="tel" class="form-control" id="mvxActiveCampaignChannelAccountPhone" name="phone" autocomplete="tel" value="{{ mvxChannelConsents.phone }}">
+                            <div class="form-text">{{ 'mvx-active-campaign.channelConsent.phoneHelp'|trans|sw_sanitize }}</div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">{{ 'mvx-active-campaign.channelConsent.save'|trans|sw_sanitize }}</button>
                     </div>
                 </form>
             {% endif %}

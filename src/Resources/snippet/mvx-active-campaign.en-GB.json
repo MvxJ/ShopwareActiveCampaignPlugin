@@ -95,6 +95,25 @@
                 "pending": "Waiting for confirmation",
                 "cancel": "Cancel"
             }
+        },
+        "channelConsent": {
+            "legend": "Text messages (optional)",
+            "sms": {
+                "label": "Yes, I would like to receive offers and news by SMS. I can withdraw this consent at any time in my account or by replying STOP."
+            },
+            "whatsapp": {
+                "label": "Yes, I would like to receive offers and news via WhatsApp. I can withdraw this consent at any time in my account."
+            },
+            "phone": "Mobile number",
+            "phoneHelp": "Only used for the messages you agree to. Please include the country code, e.g. +44 7700 900123.",
+            "error": {
+                "phone": "Please enter a valid mobile number (with country code, e.g. +44 7700 900123)."
+            },
+            "cardTitle": "SMS & WhatsApp",
+            "cardIntro": "These consents are separate from the newsletter e-mails. Untick a box to withdraw.",
+            "statusGranted": "Active",
+            "save": "Save",
+            "saved": "Your SMS and WhatsApp settings have been saved."
         }
     }
 }

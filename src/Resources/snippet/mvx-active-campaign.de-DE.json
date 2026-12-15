@@ -95,6 +95,25 @@
                 "pending": "Wartet auf Bestätigung",
                 "cancel": "Beenden"
             }
+        },
+        "channelConsent": {
+            "legend": "Kurznachrichten (optional)",
+            "sms": {
+                "label": "Ja, ich möchte Angebote und Neuigkeiten per SMS erhalten. Ich kann diese Einwilligung jederzeit in meinem Konto oder durch Antwort mit STOP widerrufen."
+            },
+            "whatsapp": {
+                "label": "Ja, ich möchte Angebote und Neuigkeiten über WhatsApp erhalten. Ich kann diese Einwilligung jederzeit in meinem Konto widerrufen."
+            },
+            "phone": "Mobilnummer",
+            "phoneHelp": "Wird nur für die Nachrichten genutzt, denen Sie zustimmen. Bitte mit Ländervorwahl, z. B. +49 151 23456789.",
+            "error": {
+                "phone": "Bitte geben Sie eine gültige Mobilnummer ein (mit Ländervorwahl, z. B. +49 151 23456789)."
+            },
+            "cardTitle": "SMS & WhatsApp",
+            "cardIntro": "Diese Einwilligungen sind unabhängig vom Newsletter per E-Mail. Entfernen Sie den Haken, um sie zu widerrufen.",
+            "statusGranted": "Aktiv",
+            "save": "Speichern",
+            "saved": "Ihre SMS- und WhatsApp-Einstellungen wurden gespeichert."
         }
     }
 }

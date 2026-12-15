@@ -1,0 +1,37 @@
+{# SMS/WhatsApp checkboxes with phone input at registration and checkout, separate from the e-mail consent. Variables: mvxForm (form id of inputs outside the form), mvxSuffix (unique ids), mvxPoint (registration or checkout). #}
+{% block component_mvx_active_campaign_channel_consent %}
+    {% set mvxChannelConsent = mvx_active_campaign_channel_consent(context, mvxPoint) %}
+    {% if mvxChannelConsent %}
+        {% set mvxChannelId = 'mvxActiveCampaignChannel' ~ mvxSuffix %}
+        {% set mvxPhoneViolations = formViolations is defined and formViolations ? formViolations.getViolations('/mvxActiveCampaign/phone') : [] %}
+        <fieldset class="mvx-active-campaign-channel-consent mb-3">
+            <legend class="form-label">{{ 'mvx-active-campaign.channelConsent.legend'|trans|sw_sanitize }}</legend>
+            {% for item in mvxChannelConsent.channels %}
+                <div class="form-check">
+                    <input type="checkbox"
+                           class="form-check-input"
+                           id="{{ mvxChannelId ~ item.channel }}"
+                           name="mvxActiveCampaign[channels][{{ item.channel }}]"
+                           value="1"
+                           {% if mvxForm %}form="{{ mvxForm }}"{% endif %}>
+                    <label class="form-check-label" for="{{ mvxChannelId ~ item.channel }}">{{ item.label|sw_sanitize }}</label>
+                </div>
+            {% endfor %}
+            <div class="mt-2">
+                <label class="form-label" for="{{ mvxChannelId }}Phone">{{ 'mvx-active-campaign.channelConsent.phone'|trans|sw_sanitize }}</label>
+                <input type="tel"
+                       class="form-control{% if mvxPhoneViolations is not empty %} is-invalid{% endif %}"
+                       id="{{ mvxChannelId }}Phone"
+                       name="mvxActiveCampaign[phone]"
+                       autocomplete="tel"
+                       value="{{ mvxChannelConsent.phone }}"
+                       aria-describedby="{{ mvxChannelId }}PhoneHelp"
+                       {% if mvxForm %}form="{{ mvxForm }}"{% endif %}>
+                <div class="form-text" id="{{ mvxChannelId }}PhoneHelp">{{ 'mvx-active-campaign.channelConsent.phoneHelp'|trans|sw_sanitize }}</div>
+                {% if mvxPhoneViolations is not empty %}
+                    <div class="invalid-feedback d-block">{{ 'mvx-active-campaign.channelConsent.error.phone'|trans|sw_sanitize }}</div>
+                {% endif %}
+            </div>
+        </fieldset>
+    {% endif %}
+{% endblock %}

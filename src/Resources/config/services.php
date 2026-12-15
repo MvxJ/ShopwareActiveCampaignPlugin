@@ -50,18 +50,21 @@ use Mvx\ActiveCampaign\Rule\Condition\CustomerListRule;
 use Mvx\ActiveCampaign\Rule\Condition\CustomerTagRule;
 use Mvx\ActiveCampaign\Rule\Data\ContactDataContextFactory;
 use Mvx\ActiveCampaign\Rule\Refresh\RuleDataRefreshTask;
+use Mvx\ActiveCampaign\StoreApi\Route\AbstractChannelConsentRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractCustomerPreferencesRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractFormConfirmRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractFormSubmitRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractProductAlertRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractTrackingConsentRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\AbstractTrackingRoute;
+use Mvx\ActiveCampaign\StoreApi\Route\ChannelConsentRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\CustomerPreferencesRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\FormConfirmRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\FormSubmitRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\ProductAlertRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\TrackingConsentRoute;
 use Mvx\ActiveCampaign\StoreApi\Route\TrackingRoute;
+use Mvx\ActiveCampaign\Storefront\Account\ChannelConsentTwigExtension;
 use Mvx\ActiveCampaign\Storefront\Account\PreferencesController;
 use Mvx\ActiveCampaign\Storefront\Account\PreferencesPageLoader;
 use Mvx\ActiveCampaign\Storefront\Account\PreferencesTwigExtension;
@@ -185,6 +188,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->alias(AbstractCustomerPreferencesRoute::class, CustomerPreferencesRoute::class);
     $services->alias(AbstractTrackingRoute::class, TrackingRoute::class);
     $services->alias(AbstractProductAlertRoute::class, ProductAlertRoute::class);
+    $services->alias(AbstractChannelConsentRoute::class, ChannelConsentRoute::class);
 
     // Shared by all workers on hosts that share cache.app (and the lock store). Multi-host setups
     // need Redis for cache.app and LOCK_DSN.
@@ -252,6 +256,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(TrackingPageSubscriber::class);
     // Account menu entry and signup checkbox (Twig functions, one cached query per request).
     $services->set(PreferencesTwigExtension::class);
+    $services->set(ChannelConsentTwigExtension::class);
     $services->set(PreferencesPageLoader::class);
     $services->set(ProductAlertTwigExtension::class);
     $services->set(TrackingCookieAvailability::class);
