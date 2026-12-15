@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Contact\Preference;
 
+use Mvx\ActiveCampaign\Contact\ChannelConsent\ChannelConsentStore;
 use Shopware\Core\Checkout\Customer\CustomerEvents;
 use Shopware\Core\Framework\DataAbstractionLayer\Event\EntityWrittenEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
- * A customer's list preferences follow a changed e-mail address.
+ * A customer's list preferences and SMS/WhatsApp consents follow a changed e-mail address.
  */
 final readonly class CustomerEmailListener implements EventSubscriberInterface
 {
     public function __construct(
         private ListPreferenceStore $store,
+        private ?ChannelConsentStore $channelConsents = null,
     ) {
     }
 
@@ -30,6 +32,7 @@ final readonly class CustomerEmailListener implements EventSubscriberInterface
             $id = $result->getPrimaryKey();
             if (\is_string($email) && $email !== '' && \is_string($id)) {
                 $this->store->moveCustomer($id, $email);
+                $this->channelConsents?->moveCustomer($id, $email);
             }
         }
     }

@@ -14,6 +14,8 @@ use Mvx\ActiveCampaign\Connection\ConnectionClientProvider;
 use Mvx\ActiveCampaign\Connection\ConnectionResolver;
 use Mvx\ActiveCampaign\Connection\Credentials\ConnectionUnavailableException;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
+use Mvx\ActiveCampaign\Contact\ChannelConsent\ChannelConsent;
+use Mvx\ActiveCampaign\Contact\ChannelConsent\ChannelConsentStore;
 use Mvx\ActiveCampaign\Contact\Tag\Remote\TagIdStoreInterface;
 use Mvx\ActiveCampaign\Sync\Metadata\Remote\RemoteMetadataKind;
 use Mvx\ActiveCampaign\Sync\Metadata\Remote\RemoteMetadataStore;
@@ -50,6 +52,7 @@ final readonly class ContactInsightReader
         private TagIdStoreInterface $tagIds,
         #[Autowire(service: 'cache.app')]
         private CacheItemPoolInterface $cache,
+        private ?ChannelConsentStore $channelConsents = null,
     ) {
     }
 
@@ -67,12 +70,16 @@ final readonly class ContactInsightReader
         }
 
         $states = array_map(self::state(...), $this->states->findForEntities(SyncEntity::Customer, [$customerId]));
+        $channelConsents = array_values(array_map(
+            static fn (ChannelConsent $consent): array => $consent->toArray(),
+            $this->channelConsents?->forAddress(self::toString($customer['sales_channel_id']), self::toString($customer['email'])) ?? [],
+        ));
         $connection = $this->resolver->forSalesChannel(self::toString($customer['sales_channel_id']), $context);
         if ($connection === null) {
-            return ['connection' => null, 'states' => $states, 'contact' => null, 'error' => 'no_connection'];
+            return ['connection' => null, 'states' => $states, 'channelConsents' => $channelConsents, 'contact' => null, 'error' => 'no_connection'];
         }
 
-        $result = ['connection' => ['id' => $connection->getId(), 'name' => $connection->getName(), 'status' => $connection->getStatus()->value], 'states' => $states];
+        $result = ['connection' => ['id' => $connection->getId(), 'name' => $connection->getName(), 'status' => $connection->getStatus()->value], 'states' => $states, 'channelConsents' => $channelConsents];
         $item = $this->cache->getItem(self::cacheKey($connection->getId(), $customerId));
         $cached = $item->isHit() ? $item->get() : null;
         if (\is_array($cached)) {

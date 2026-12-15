@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Mvx\ActiveCampaign\Contact\Preference;
 
 /**
- * Where a list preference was set (stored with the preference as proof).
+ * Where a list preference or an SMS/WhatsApp consent was set (stored with it as proof).
  */
 enum PreferenceSource: string
 {
@@ -15,4 +15,5 @@ enum PreferenceSource: string
     case Checkout = 'checkout';
     case ActiveCampaign = 'activecampaign';
     case Admin = 'admin';
+    case Form = 'form';
 }

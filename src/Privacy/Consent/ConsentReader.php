@@ -53,6 +53,8 @@ final readonly class ConsentReader
             ConsentType::Form->value => self::formConsents($formSubmissions),
             ConsentType::ListPreference->value => ['source' => 'activecampaign_list_preference, see local.listPreferences'],
             ConsentType::ProductAlert->value => ['source' => 'activecampaign_product_alert, see local.productAlerts'],
+            ConsentType::Sms->value => ['source' => 'activecampaign_channel_consent (channel sms), see local.channelConsents'],
+            ConsentType::WhatsApp->value => ['source' => 'activecampaign_channel_consent (channel whatsapp), see local.channelConsents'],
             ConsentType::OtherLegalBasis->value => ['source' => 'merchant configuration (list mappings without consent, flow and cart options), see the event log'],
         ];
     }

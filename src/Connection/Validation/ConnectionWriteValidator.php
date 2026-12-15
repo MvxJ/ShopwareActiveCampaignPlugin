@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mvx\ActiveCampaign\Connection\Validation;
 
+use Doctrine\DBAL\Connection;
 use Mvx\ActiveCampaign\Config\BusinessEvent;
 use Mvx\ActiveCampaign\Config\EventTag;
 use Mvx\ActiveCampaign\Config\Module;
@@ -25,10 +26,16 @@ use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
 
 /**
- * Validates enum-like values of connections written through the plain DAL / Admin API.
+ * Validates enum-like values of connections written through the plain DAL / Admin API. The phone
+ * number (data minimisation) cannot be switched off while the SMS/WhatsApp consents are on.
  */
 final readonly class ConnectionWriteValidator implements EventSubscriberInterface
 {
+    public function __construct(
+        private ?Connection $connection = null,
+    ) {
+    }
+
     public static function getSubscribedEvents(): array
     {
         return [PreWriteValidationEvent::class => 'validate'];
@@ -56,6 +63,8 @@ final readonly class ConnectionWriteValidator implements EventSubscriberInterfac
             $personalData = \is_string($payload['personal_data'] ?? null) ? json_decode($payload['personal_data'], true) : [];
             if (!\is_array($personalData) || array_diff(array_keys($personalData), PersonalDataOptions::KEYS) !== [] || array_filter($personalData, static fn (mixed $value): bool => !\is_bool($value)) !== []) {
                 $violations->add(self::violation('Personal data options: true or false for ' . implode(', ', PersonalDataOptions::KEYS) . '.', '/personalData', null));
+            } elseif (($personalData['phone'] ?? true) === false && $this->channelConsentsOn($command->getPrimaryKey()['id'] ?? null)) {
+                $violations->add(self::violation('Phone numbers are needed by the SMS/WhatsApp consents. Switch them off first.', '/personalData', null));
             }
             $cancelledMode = $payload['ecom_cancelled_mode'] ?? null;
             if ($cancelledMode !== null && (!\is_string($cancelledMode) || EcomCancelledMode::tryFrom($cancelledMode) === null)) {
@@ -87,6 +96,17 @@ final readonly class ConnectionWriteValidator implements EventSubscriberInterfac
                 $event->getExceptions()->add(new WriteConstraintViolationException($violations, $command->getPath()));
             }
         }
+    }
+
+    private function channelConsentsOn(mixed $id): bool
+    {
+        if ($this->connection === null || !\is_string($id)) {
+            return false;
+        }
+        $json = $this->connection->fetchOne('SELECT `channel_consent_settings` FROM `activecampaign_connection` WHERE `id` = ?', [$id]);
+        $settings = \is_string($json) ? json_decode($json, true) : null;
+
+        return \is_array($settings) && ($settings['enabled'] ?? false) === true;
     }
 
     /**

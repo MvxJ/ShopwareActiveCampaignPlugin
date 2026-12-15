@@ -19,6 +19,9 @@ namespace Mvx\ActiveCampaign\Privacy\Consent;
  *  - form: consent checkbox of a CMS form, proof in activecampaign_form_submission (time, consent text);
  *  - product_alert: consent to one product alert (back in stock, price drop), proof in
  *    activecampaign_product_alert (time, confirmation, source); it is not a marketing consent;
+ *  - sms, whatsapp: consent to messages on that channel, separate from the e-mail consent (signup
+ *    checkboxes, account page, Store API, CMS forms; withdrawals also from ActiveCampaign), proof in
+ *    activecampaign_channel_consent (time, source, consent text and its hash, phone, history);
  *  - other_legal_basis: lists, flows and carts the merchant configured without consent (logged).
  */
 enum ConsentType: string
@@ -29,5 +32,7 @@ enum ConsentType: string
     case Form = 'form';
     case ListPreference = 'list_preference';
     case ProductAlert = 'product_alert';
+    case Sms = 'sms';
+    case WhatsApp = 'whatsapp';
     case OtherLegalBasis = 'other_legal_basis';
 }

@@ -6,6 +6,7 @@ namespace Mvx\ActiveCampaign\Contact\Builder;
 
 use Mvx\ActiveCampaign\Config\Module;
 use Mvx\ActiveCampaign\Connection\Entity\ConnectionEntity;
+use Mvx\ActiveCampaign\Contact\ChannelConsent\ChannelConsentPlanner;
 use Mvx\ActiveCampaign\Contact\Consent\ListStatusPlanner;
 use Mvx\ActiveCampaign\Contact\Consent\NewsletterConsent;
 use Mvx\ActiveCampaign\Contact\Consent\RemoteOptOutGuard;
@@ -17,6 +18,7 @@ use Mvx\ActiveCampaign\Contact\Settings\ContactSettingsProvider;
 use Mvx\ActiveCampaign\Contact\Source\ContactRecord;
 use Mvx\ActiveCampaign\Contact\Source\ContactRecordLoader;
 use Mvx\ActiveCampaign\Contact\Tag\ContactTagCollector;
+use Mvx\ActiveCampaign\Contact\Tag\TagPlan;
 use Mvx\ActiveCampaign\Sync\Payload\PayloadBuilderInterface;
 use Mvx\ActiveCampaign\Sync\Payload\PayloadDraft;
 use Mvx\ActiveCampaign\Sync\Payload\SkipReason;
@@ -27,8 +29,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Contact payloads of customers and newsletter recipients: standard fields, field values of the
  * contributors, list statuses (ListStatusPlanner), consent, the note link and the tags
- * (ContactTagCollector). Queries per batch are constant: records 1, settings 1 and mappings 2 per
- * connection (memoized), remote opt-outs 1, list preferences 1, plus the contributors' and the tag collector's.
+ * (ContactTagCollector), the phone number in E.164 and the SMS/WhatsApp consent fields, list and tags
+ * (ChannelConsentPlanner). Queries per batch are constant: records 1, settings 1 and mappings 2 per
+ * connection (memoized), remote opt-outs 1, list preferences 1, channel consents 1, plus the
+ * contributors' and the tag collector's.
  */
 abstract class AbstractContactBuilder implements PayloadBuilderInterface
 {
@@ -43,6 +47,7 @@ abstract class AbstractContactBuilder implements PayloadBuilderInterface
         private readonly ListPreferenceStore $preferences,
         #[Autowire('%env(default::APP_URL)%')]
         private readonly ?string $appUrl = null,
+        private readonly ?ChannelConsentPlanner $channelConsents = null,
     ) {
     }
 
@@ -82,17 +87,28 @@ abstract class AbstractContactBuilder implements PayloadBuilderInterface
         }
         $blocked = $this->optOutGuard->blockedLists($connectionId, $customerIds);
         $preferences = $this->preferences->forRecords($connectionId, $eligible);
+        // data minimisation: without phone numbers there is no phone and no SMS/WhatsApp consent either
+        $channels = $settings->personalData->phone ? ($this->channelConsents?->plan($eligible, $connectionId) ?? []) : [];
         foreach ($eligible as $entityId => $record) {
+            $channel = $channels[$entityId] ?? null;
+            $lists = $this->planner->plan($record, $connectionId, $blocked[$entityId] ?? [], $preferences[$entityId] ?? []);
+            $tagPlan = $tags[$entityId] ?? null;
+            if ($channel !== null) {
+                $lists = $channel->lists + $lists;
+                if ($channel->tags !== []) {
+                    $tagPlan = TagPlan::fromArray(['add' => [...($tagPlan->add ?? []), ...$channel->tags], 'keep' => $tagPlan->keep ?? []]);
+                }
+            }
             $results[$entityId] = new PayloadDraft($record->salesChannelId, $this->requests->payload(
                 $record->email,
                 $settings->personalData->names ? $record->firstName : null,
                 $settings->personalData->names ? $record->lastName : null,
-                $settings->personalData->phone ? $record->phone : null,
-                $fieldValues[$entityId] ?? [],
-                $this->planner->plan($record, $connectionId, $blocked[$entityId] ?? [], $preferences[$entityId] ?? []),
+                !$settings->personalData->phone ? null : ($this->channelConsents === null ? $record->phone : $channel?->phone),
+                ($channel->fieldValues ?? []) + ($fieldValues[$entityId] ?? []),
+                $lists,
                 NewsletterConsent::fromStatus($record->newsletterStatus),
                 $this->noteUrl($record, $settings),
-                $tags[$entityId] ?? null,
+                $tagPlan,
             ));
         }
 
