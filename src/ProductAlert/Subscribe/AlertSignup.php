@@ -11,8 +11,10 @@ use Mvx\ActiveCampaign\ProductAlert\Alert\NewAlert;
 use Mvx\ActiveCampaign\ProductAlert\Alert\ProductAlertStore;
 use Mvx\ActiveCampaign\ProductAlert\Delivery\AlertContentBuilder;
 use Mvx\ActiveCampaign\ProductAlert\Delivery\RegisterAlertMessage;
+use Mvx\ActiveCampaign\ProductAlert\Detection\AlertStateStore;
+use Mvx\ActiveCampaign\ProductAlert\Detection\Observation;
 use Mvx\ActiveCampaign\ProductAlert\Detection\ObservationLoader;
-use Mvx\ActiveCampaign\ProductAlert\Detection\ProductAlertCheckMessage;
+use Mvx\ActiveCampaign\ProductAlert\Detection\Transition;
 use Mvx\ActiveCampaign\ProductAlert\ProductAlertException;
 use Mvx\ActiveCampaign\ProductAlert\ProductAlertModule;
 use Mvx\ActiveCampaign\ProductAlert\Settings\AlertSettings;
@@ -31,9 +33,9 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
  * Validates and stores a subscription. Logged-in customers subscribe with their account e-mail;
  * guests confirm by e-mail first (double opt-in per the connection's settings). Nothing reaches
  * ActiveCampaign in the request: an active alert queues its registration (contact, notification
- * list, tag), and the product's state is checked once so its current price and availability are the
- * baseline. With the marketing checkbox ticked (when offered) the person also subscribes to the
- * newsletter (Shopware's consent and double opt-in).
+ * list, tag). The product's current price and availability are stored as the baseline in the request,
+ * so a change right after the subscribe counts. With the marketing checkbox ticked (when offered) the
+ * person also subscribes to the newsletter (Shopware's consent and double opt-in).
  */
 final readonly class AlertSignup
 {
@@ -42,6 +44,7 @@ final readonly class AlertSignup
         private AlertSettingsProvider $settings,
         private ProductAlertStore $alerts,
         private ObservationLoader $loader,
+        private AlertStateStore $states,
         private AlertContentBuilder $content,
         private AlertUrlBuilder $urls,
         private SyncDispatcher $dispatcher,
@@ -117,6 +120,8 @@ final readonly class AlertSignup
             $now->modify('+' . $settings->ttlDays . ' days'),
         ), $now);
 
+        $this->baseline($request->productId, $context, $observation, $now);
+
         if ($settings->consentMode->subscribesNewsletter($request->marketingConsent) && $baseUrl !== null) {
             $this->subscribeNewsletter($email, $baseUrl, $context);
         }
@@ -138,10 +143,24 @@ final readonly class AlertSignup
 
         if ($created) {
             $this->dispatcher->dispatch(new RegisterAlertMessage($connection->getId(), $alert->id));
-            $this->dispatcher->dispatch(new ProductAlertCheckMessage([$request->productId]));
         }
 
         return new SignupResult(SignupResult::ACTIVE, $alert);
+    }
+
+    /**
+     * The product's state when the person subscribed (request and default currency); an existing state
+     * is kept.
+     */
+    private function baseline(string $productId, SalesChannelContext $context, Observation $observation, \DateTimeImmutable $now): void
+    {
+        $channelId = $context->getSalesChannelId();
+        $this->states->saveBaseline(Transition::evaluate(null, $productId, $channelId, $context->getCurrencyId(), $observation, 0.0, $now)->state, $now);
+        $default = $this->loader->context($channelId);
+        if ($default->getCurrencyId() !== $context->getCurrencyId()) {
+            $current = $this->loader->observe($default, [$productId])[$productId];
+            $this->states->saveBaseline(Transition::evaluate(null, $productId, $channelId, $default->getCurrencyId(), $current, 0.0, $now)->state, $now);
+        }
     }
 
     private function subscribeNewsletter(string $email, string $baseUrl, SalesChannelContext $context): void

@@ -69,6 +69,27 @@ final readonly class AlertStateStore
     }
 
     /**
+     * Stores the state as the baseline unless the product already has one (subscribe request).
+     */
+    public function saveBaseline(AlertState $state, \DateTimeImmutable $now): void
+    {
+        $this->connection->executeStatement(
+            'INSERT IGNORE INTO `' . self::TABLE . '` (`product_id`, `sales_channel_id`, `currency_id`, `available`, `reference_price`, `last_price`, `available_since`, `updated_at`)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+                Uuid::fromHexToBytes($state->productId),
+                Uuid::fromHexToBytes($state->salesChannelId),
+                Uuid::fromHexToBytes($state->currencyId),
+                $state->available ? 1 : 0,
+                $state->referencePrice,
+                $state->lastPrice,
+                $state->availableSince === null ? null : ProductAlertStore::date($state->availableSince),
+                ProductAlertStore::date($now),
+            ],
+        );
+    }
+
+    /**
      * Marks the back in stock report of an availability that started at $availableSince: true for
      * exactly one caller, and only after the cooldown since the last report.
      */

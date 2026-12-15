@@ -191,6 +191,10 @@ final class ProductAlertTest extends TestCase
         $again = $this->subscribe(['productId' => $productId, 'type' => 'back_in_stock'], $this->context($customerId));
         static::assertSame($response->getData()['alert'], $again->getData()['alert'], 'a repeated subscribe keeps the alert');
 
+        $this->setStock($productId, 3);
+        $this->drain();
+        static::assertCount(1, $this->settles, 'a change right after the subscribe counts (the baseline is written in the request)');
+
         $list = $this->route()->list($this->context($customerId))->getData()['alerts'] ?? [];
         static::assertIsArray($list);
         static::assertCount(1, $list);
